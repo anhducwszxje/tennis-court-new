@@ -1,16 +1,99 @@
 package com.group5.TennisCourtManagementSystem.service.impl;
 
+import com.group5.TennisCourtManagementSystem.DTO.mapper.UserMapper;
+import com.group5.TennisCourtManagementSystem.DTO.request.UserCreateRequest;
+import com.group5.TennisCourtManagementSystem.DTO.request.UserUpdateRequest;
+import com.group5.TennisCourtManagementSystem.DTO.response.UserResponse;
+import com.group5.TennisCourtManagementSystem.entity.Role;
+import com.group5.TennisCourtManagementSystem.entity.User;
+import com.group5.TennisCourtManagementSystem.exception.AppException;
+import com.group5.TennisCourtManagementSystem.exception.ErrorCode;
+import com.group5.TennisCourtManagementSystem.repository.RoleRepository;
 import com.group5.TennisCourtManagementSystem.repository.UserRepository;
 import com.group5.TennisCourtManagementSystem.service.UserService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE,makeFinal=true)
+@Slf4j
 public class UserServiceImpl implements UserService {
     UserRepository userRepository;
+    UserMapper userMapper;
+    RoleRepository roleRepository;
+    PasswordEncoder passwordEncoder;
+
+    public List<UserResponse> getUsers() {
+        var users =  userRepository.findAll();
+        return users.stream().map(x -> userMapper.toUserResponse(x)).toList();
+    }
+
+    public UserResponse getUserById(Long id) {
+        var user = userRepository.findById(id).orElseThrow(()-> new AppException(ErrorCode.USER_NOT_FOUND));
+        return userMapper.toUserResponse(user);
+    }
+
+    public UserResponse createUser(UserCreateRequest request){
+        log.info("UserServiceImpl : createUser");
+        User user = userMapper.toUser(request);
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
+        Set<Role> roles = new HashSet<>();
+        Optional<Role> roleUser = roleRepository.findById("USER");
+        roles.add(roleUser.get());
+        user.setRoles(roles);
+
+        user =  userRepository.save(user);
+        return userMapper.toUserResponse(user);
+    }
+
+    public UserResponse updateUser(Long userID, UserUpdateRequest request){
+        log.info("UserServiceImpl : updateUser");
+        User user = userRepository.findById(userID).orElseThrow(()-> new AppException(ErrorCode.USER_NOT_FOUND));
+        userMapper.updateUser(user,request);
+
+        if(request.getRoles() != null && !request.getRoles().isEmpty()){
+            var roles = roleRepository.findAllById(request.getRoles());
+            user.setRoles(new HashSet<>(roles));
+        }
+
+        if (request.getPassword() != null && !request.getPassword().isEmpty()) {
+            user.setPassword(passwordEncoder.encode(request.getPassword()));
+        }
+
+        user = userRepository.save(user);
+        return userMapper.toUserResponse(user);
+    }
+
+    @Override
+    public void deleteUser(Long id) {
+        log.info("UserServiceImpl : deleteUser");
+        if (!userRepository.existsById(id)) {
+            throw new AppException(ErrorCode.USER_NOT_FOUND);
+        }
+        userRepository.deleteById(id);
+    }
+
+    @Override
+    public UserResponse getMyInfo() {
+        log.info("UserServiceImpl : getMyInfo");
+        var context = SecurityContextHolder.getContext();
+        String username = context.getAuthentication().getName();
+        
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        
+        return userMapper.toUserResponse(user);
+    }
 
 }
