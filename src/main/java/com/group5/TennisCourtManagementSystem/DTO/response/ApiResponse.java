@@ -6,16 +6,6 @@ import lombok.*;
 /**
  * API Response wrapper chuẩn cho toàn bộ hệ thống.
  * Tất cả các endpoint đều phải trả về định dạng này.
- *
- * // Trả về thành công với data
- * return ResponseEntity.ok(ApiResponse.success(userList));
- *
- * // Trả về thành công với message
- * return ResponseEntity.ok(ApiResponse.success("Đăng ký thành công", user));
- *
- * // Trả về lỗi
- * return ResponseEntity.badRequest().body(ApiResponse.error(1200, "User không tồn tại"));
- *
  * @param <T> Kiểu dữ liệu của result
  */
 @Data
