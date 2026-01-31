@@ -24,6 +24,8 @@ public class Court {
 
     private Double pricePerHour;
 
+    private String surfaceType;
+
     private String imageUrl;
 
     private Boolean isActive;
