@@ -13,7 +13,9 @@ export const getAllCourts = async (search, surfaceTypes, minPrice, maxPrice) => 
         if (maxPrice) params.append('maxPrice', maxPrice);
 
         const response = await axios.get(`${API_URL}`, { params });
-        return response.data;
+        // Backend returns ApiResponse { code, message, result }
+        // We need to return the 'result' field which contains the data
+        return response.data.result || [];
     } catch (error) {
         console.error("Error fetching courts:", error);
         throw error;
@@ -23,7 +25,7 @@ export const getAllCourts = async (search, surfaceTypes, minPrice, maxPrice) => 
 const getCourtById = async (id) => {
     try {
         const response = await axios.get(`${API_URL}/${id}`);
-        return response.data;
+        return response.data.result;
     } catch (error) {
         console.error(`Error fetching court ${id}`, error);
         throw error;
@@ -45,7 +47,7 @@ const createCourt = async (courtData, imageFile) => {
                 'Content-Type': 'multipart/form-data',
             },
         });
-        return response.data;
+        return response.data.result;
     } catch (error) {
         console.error("Error creating court", error);
         throw error;
@@ -67,7 +69,7 @@ const updateCourt = async (id, courtData, imageFile) => {
                 'Content-Type': 'multipart/form-data',
             },
         });
-        return response.data;
+        return response.data.result;
     } catch (error) {
         console.error(`Error updating court ${id}`, error);
         throw error;
