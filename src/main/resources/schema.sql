@@ -1,11 +1,3 @@
--- ============================================================
--- TENNIS COURT MANAGEMENT SYSTEM - DATABASE SCHEMA (PostgreSQL/Supabase)
--- Compatible with: Supabase (PostgreSQL)
--- ============================================================
-
--- ============================================================
--- BƯỚC 1: XÓA TẤT CẢ BẢNG CŨ (theo thứ tự dependency)
--- ============================================================
 DROP TABLE IF EXISTS promotions CASCADE;
 DROP TABLE IF EXISTS reviews CASCADE;
 DROP TABLE IF EXISTS payments CASCADE;
@@ -13,11 +5,6 @@ DROP TABLE IF EXISTS bookings CASCADE;
 DROP TABLE IF EXISTS courts CASCADE;
 DROP TABLE IF EXISTS users CASCADE;
 
--- ============================================================
--- BƯỚC 2: TẠO BẢNG MỚI
--- ============================================================
-
--- TABLE: users
 CREATE TABLE users (
     user_id BIGSERIAL PRIMARY KEY,
     username VARCHAR(100) NOT NULL UNIQUE,
@@ -31,7 +18,6 @@ CREATE TABLE users (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- TABLE: courts
 CREATE TABLE courts (
     id BIGSERIAL PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
@@ -44,7 +30,6 @@ CREATE TABLE courts (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- TABLE: bookings
 CREATE TABLE bookings (
     id BIGSERIAL PRIMARY KEY,
     user_id BIGINT NOT NULL,
@@ -59,7 +44,6 @@ CREATE TABLE bookings (
     CONSTRAINT fk_bookings_court FOREIGN KEY (court_id) REFERENCES courts(id) ON DELETE CASCADE
 );
 
--- TABLE: payments
 CREATE TABLE payments (
     id BIGSERIAL PRIMARY KEY,
     booking_id BIGINT NOT NULL,
@@ -72,7 +56,6 @@ CREATE TABLE payments (
     CONSTRAINT fk_payments_booking FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE CASCADE
 );
 
--- TABLE: reviews
 CREATE TABLE reviews (
     id BIGSERIAL PRIMARY KEY,
     user_id BIGINT NOT NULL,
@@ -84,7 +67,6 @@ CREATE TABLE reviews (
     CONSTRAINT fk_reviews_court FOREIGN KEY (court_id) REFERENCES courts(id) ON DELETE CASCADE
 );
 
--- TABLE: promotions
 CREATE TABLE promotions (
     id BIGSERIAL PRIMARY KEY,
     code VARCHAR(50) NOT NULL UNIQUE,
@@ -96,9 +78,6 @@ CREATE TABLE promotions (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- ============================================================
--- BƯỚC 3: TẠO INDEXES
--- ============================================================
 CREATE INDEX idx_users_username ON users(username);
 CREATE INDEX idx_users_email ON users(email);
 CREATE INDEX idx_courts_name ON courts(name);
@@ -110,9 +89,6 @@ CREATE INDEX idx_reviews_user_id ON reviews(user_id);
 CREATE INDEX idx_reviews_court_id ON reviews(court_id);
 CREATE INDEX idx_promotions_code ON promotions(code);
 
--- ============================================================
--- BƯỚC 4: SAMPLE DATA
--- ============================================================
 INSERT INTO users (username, email, password, first_name, last_name, phone_number, role)
 VALUES ('admin', 'admin@tennis.com', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjqQBWRQAROMPabcdef', 'Admin', 'System', '0123456789', 'ADMIN');
 
@@ -126,4 +102,3 @@ INSERT INTO promotions (code, discount_percent, valid_from, valid_until, usage_l
 VALUES
     ('NEWUSER10', 10.0, '2026-01-01', '2026-12-31', 100, true),
     ('SUMMER20', 20.0, '2026-06-01', '2026-08-31', 50, true);
-

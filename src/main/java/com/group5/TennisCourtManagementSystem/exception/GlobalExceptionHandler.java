@@ -11,22 +11,16 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import java.util.Map;
 import java.util.Objects;
 
-/**
- * Global Exception Handler - Xử lý tất cả exception trong ứng dụng.
- * Đảm bảo mọi lỗi đều trả về format ApiResponse thống nhất.
- */
+// Bắt tất cả exception, trả về ApiResponse cho frontend dễ xử lý
 @ControllerAdvice
 @Slf4j
 public class GlobalExceptionHandler {
 
-    // Các thuộc tính để map từ annotation validation
     private static final String MIN_ATTRIBUTE = "min";
     private static final String MAX_ATTRIBUTE = "max";
     private static final String FIELD_ATTRIBUTE = "field";
 
-    /**
-     * Xử lý AppException - Exception tùy chỉnh của ứng dụng
-     */
+    // xử lý AppException của mình
     @ExceptionHandler(value = AppException.class)
     public ResponseEntity<ApiResponse<Void>> handlingAppException(AppException exception) {
         ErrorCode errorCode = exception.getErrorCode();
@@ -38,9 +32,7 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error(errorCode.getCode(), exception.getMessage()));
     }
 
-    /**
-     * Xử lý Validation Exception - Lỗi từ @Valid annotation
-     */
+    // xử lý lỗi validation từ @Valid
     @ExceptionHandler(value = MethodArgumentNotValidException.class)
     public ResponseEntity<ApiResponse<Void>> handlingValidation(MethodArgumentNotValidException exception) {
         String enumKey = null;
@@ -48,7 +40,6 @@ public class GlobalExceptionHandler {
         Map<String, Object> attributes = null;
 
         try {
-            // Lấy message từ field error
             if (exception.getFieldError() != null) {
                 enumKey = exception.getFieldError().getDefaultMessage();
             }
@@ -56,7 +47,7 @@ public class GlobalExceptionHandler {
             if (enumKey != null) {
                 errorCode = ErrorCode.valueOf(enumKey);
 
-                // Lấy attributes từ ConstraintViolation (min, max, field, etc.)
+                // lấy attributes từ annotation (min, max,...)
                 var constraintViolation = exception.getBindingResult()
                         .getAllErrors()
                         .get(0)
@@ -82,9 +73,6 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error(errorCode.getCode(), message));
     }
 
-    /**
-     * Xử lý IllegalArgumentException
-     */
     @ExceptionHandler(value = IllegalArgumentException.class)
     public ResponseEntity<ApiResponse<Void>> handlingIllegalArgumentException(IllegalArgumentException exception) {
         log.error("IllegalArgumentException: {}", exception.getMessage());
@@ -94,9 +82,6 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error(ErrorCode.INVALID_REQUEST.getCode(), exception.getMessage()));
     }
 
-    /**
-     * Xử lý RuntimeException
-     */
     @ExceptionHandler(value = RuntimeException.class)
     public ResponseEntity<ApiResponse<Void>> handlingRuntimeException(RuntimeException exception) {
         log.error("RuntimeException: ", exception);
@@ -108,9 +93,7 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error(errorCode.getCode(), exception.getMessage()));
     }
 
-    /**
-     * Xử lý tất cả Exception còn lại (Fallback)
-     */
+    // fallback cho mọi exception khác
     @ExceptionHandler(value = Exception.class)
     public ResponseEntity<ApiResponse<Void>> handlingException(Exception exception) {
         log.error("Unhandled Exception: ", exception);
@@ -122,23 +105,18 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error(errorCode));
     }
 
-    /**
-     * Map các thuộc tính vào message (ví dụ: {min}, {max}, {field})
-     */
+    // thay {min}, {max}, {field} trong message
     private String mapAttribute(String message, Map<String, Object> attributes) {
         String result = message;
 
-        // Replace {min}
         if (attributes.containsKey(MIN_ATTRIBUTE)) {
             result = result.replace("{" + MIN_ATTRIBUTE + "}", attributes.get(MIN_ATTRIBUTE).toString());
         }
 
-        // Replace {max}
         if (attributes.containsKey(MAX_ATTRIBUTE)) {
             result = result.replace("{" + MAX_ATTRIBUTE + "}", attributes.get(MAX_ATTRIBUTE).toString());
         }
 
-        // Replace {field}
         if (attributes.containsKey(FIELD_ATTRIBUTE)) {
             result = result.replace("{" + FIELD_ATTRIBUTE + "}", attributes.get(FIELD_ATTRIBUTE).toString());
         }

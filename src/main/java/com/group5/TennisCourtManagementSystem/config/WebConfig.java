@@ -8,13 +8,8 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import java.time.format.DateTimeFormatter;
 
-/**
- * Web Configuration - Cấu hình bổ sung cho Spring MVC.
- * Bao gồm:
- * - Date/Time formatting
- * - Static resources handling
- * - Custom converters
- */
+// Config thêm cho Spring MVC
+
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
 
@@ -26,10 +21,7 @@ public class WebConfig implements WebMvcConfigurer {
         registrar.setTimeFormatter(DateTimeFormatter.ofPattern("HH:mm:ss"));
         registrar.registerFormatters(registry);
     }
-
-    /**
-     * Cấu hình static resources (images, files upload) - cái này có vẻ sẽ không dùng đến
-     */
+    // serve static file, chắc ko dùng đến nhưng cứ để đây
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         // Serve uploaded files từ folder uploads/

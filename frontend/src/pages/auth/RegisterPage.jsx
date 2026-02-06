@@ -7,9 +7,7 @@ import { ROUTES } from '../../utils/constants';
 import api from '../../services/api';
 import './AuthPages.css';
 
-/**
- * RegisterPage Component - Trang đăng ký theo style Fuzio.
- */
+// trang đăng ký
 const RegisterPage = () => {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
@@ -133,7 +131,7 @@ const RegisterPage = () => {
                     if (!value || getFieldValue('password') === value) {
                       return Promise.resolve();
                     }
-                    return Promise.reject(new Error('Mật khẩu xác nhận không khớp!'));
+                    return Promise.reject(new Error('Mật khẩu không khớp!'));
                   },
                 }),
               ]}
@@ -150,11 +148,15 @@ const RegisterPage = () => {
               name="agreement"
               valuePropName="checked"
               rules={[
-                { validator: (_, value) => value ? Promise.resolve() : Promise.reject(new Error('Bạn phải đồng ý với điều khoản!')) }
+                {
+                  validator: (_, value) =>
+                    value ? Promise.resolve() : Promise.reject(new Error('Vui lòng đồng ý với điều khoản!')),
+                },
               ]}
             >
               <Checkbox className="auth-checkbox">
-                Tôi đồng ý với <Link to="/terms" className="auth-link-primary">Điều khoản sử dụng</Link> và <Link to="/privacy" className="auth-link-primary">Chính sách bảo mật</Link>
+                Tôi đồng ý với <Link to="/terms">Điều khoản sử dụng</Link> và{' '}
+                <Link to="/privacy">Chính sách bảo mật</Link>
               </Checkbox>
             </Form.Item>
 

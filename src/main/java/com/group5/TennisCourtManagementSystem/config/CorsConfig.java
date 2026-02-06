@@ -10,17 +10,11 @@ import org.springframework.web.filter.CorsFilter;
 import java.util.Arrays;
 import java.util.List;
 
-/**
- * CORS Configuration - Cho phép Frontend (React) kết nối với Backend (Spring Boot).
- * Giải thích:
- * - Frontend chạy trên localhost:5173 (Vite)
- * - Backend chạy trên localhost:8080 (Spring Boot)
- * - Trình duyệt chặn cross-origin requests nếu không cấu hình CORS
- */
+ // Config CORS để frontend React gọi được API backend
 @Configuration
 public class CorsConfig {
 
-    // 5173 cho React Vite, 3000 cho React Create App
+    // port 5173 cho Vite, 3000 cho CRA
     @Value("${app.cors.allowed-origins:http://localhost:5173,http://localhost:3000}")
     private String allowedOrigins;
 
@@ -28,16 +22,16 @@ public class CorsConfig {
     public CorsFilter corsFilter() {
         CorsConfiguration corsConfiguration = new CorsConfiguration();
 
-        // Cho phép các origin (frontend URLs)
+        // set origin cho phép
         List<String> origins = Arrays.asList(allowedOrigins.split(","));
         corsConfiguration.setAllowedOrigins(origins);
 
-        // Cho phép tất cả các HTTP methods
+        // cho phép các method HTTP
         corsConfiguration.setAllowedMethods(Arrays.asList(
                 "GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"
         ));
 
-        // Cho phép tất cả headers
+        // headers được phép
         corsConfiguration.setAllowedHeaders(Arrays.asList(
                 "Authorization",
                 "Content-Type",
@@ -48,23 +42,22 @@ public class CorsConfig {
                 "Access-Control-Request-Headers"
         ));
 
-        // Cho phép gửi credentials (cookies, authorization headers)
+        // cho phép gửi cookie, token
         corsConfiguration.setAllowCredentials(true);
 
-        // Expose headers để frontend có thể đọc
+        // headers frontend đọc được
         corsConfiguration.setExposedHeaders(Arrays.asList(
                 "Authorization",
                 "Content-Disposition"
         ));
 
-        // Cache preflight request trong 1 giờ
+        // cache preflight 1 tiếng
         corsConfiguration.setMaxAge(3600L);
 
-        // Áp dụng CORS cho tất cả endpoints
+        // áp dụng cho tất cả endpoint
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", corsConfiguration);
 
         return new CorsFilter(source);
     }
 }
-

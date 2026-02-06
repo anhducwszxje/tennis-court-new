@@ -1,16 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import api from '../services/api';
 
-/**
- * Custom Hook để fetch data từ API.
- * Tự động xử lý loading, error states.
- *
- *
- * @param {string} url - API endpoint
- * @param {object} params - Query parameters
- * @param {boolean} immediate - Fetch ngay khi mount (default: true)
- * @returns {object} { data, loading, error, refetch }
- */
+// hook fetch data từ API, tự handle loading/error
 const useFetch = (url, params = {}, immediate = true) => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(immediate);
@@ -25,7 +16,7 @@ const useFetch = (url, params = {}, immediate = true) => {
         params: { ...params, ...overrideParams }
       });
 
-      // ApiResponse format: { code, message, result }
+      // format: { code, message, result }
       if (response.code === 0) {
         setData(response.result);
       } else {
@@ -42,7 +33,7 @@ const useFetch = (url, params = {}, immediate = true) => {
     }
   }, [url, JSON.stringify(params)]);
 
-  // Fetch data on mount if immediate is true
+  // fetch khi mount nếu immediate = true
   useEffect(() => {
     if (immediate && url) {
       fetchData();

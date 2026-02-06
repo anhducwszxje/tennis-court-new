@@ -3,17 +3,12 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { ROUTES } from '../../utils/constants';
 
-/**
- * PrivateRoute Component - Bảo vệ các route cần đăng nhập hoặc phân quyền.
- *
- *
- * @param {string[]} allowedRoles - Danh sách roles được phép truy cập
- */
+// bảo vệ route cần đăng nhập hoặc phân quyền
 const PrivateRoute = ({ allowedRoles }) => {
   const { user, isAuthenticated } = useApp();
   const location = useLocation();
 
-  // Chưa đăng nhập -> Redirect về Login
+  // chưa login -> về trang login
   if (!isAuthenticated || !user) {
     return (
       <Navigate
@@ -24,14 +19,13 @@ const PrivateRoute = ({ allowedRoles }) => {
     );
   }
 
-  // Đã đăng nhập nhưng không có quyền -> Redirect về 403
+  // không có quyền -> về 403 hoặc home
   if (allowedRoles && !allowedRoles.includes(user.role)) {
-    return <Navigate to={ROUTES.FORBIDDEN} replace />;
+    return <Navigate to={ROUTES.HOME} replace />;
   }
 
-  // Đủ điều kiện -> Render children
+  // ok -> render children
   return <Outlet />;
 };
 
 export default PrivateRoute;
-

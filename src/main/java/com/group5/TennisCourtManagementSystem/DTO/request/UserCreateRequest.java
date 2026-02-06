@@ -6,10 +6,8 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.*;
 
-/**
- * DTO cho việc tạo User mới (Đăng ký).
- * Chỉ chứa các trường cần thiết, KHÔNG chứa role, id, password hash.
- */
+// DTO cho việc tạo User mới (Đăng ký)
+// Chỉ chứa các trường cần thiết, KHÔNG chứa role, id, password hash
 @Data
 @Builder
 @NoArgsConstructor

@@ -15,20 +15,14 @@ import lombok.*;
 @JsonInclude(JsonInclude.Include.NON_NULL) // Không trả về field null nếu bị lỗi
 public class ApiResponse<T> {
 
-    /**
-     * Mã lỗi (0 = thành công, các mã khác là lỗi)
-     */
+    // Mã lỗi (0 = thành công, các mã khác là lỗi)
     @Builder.Default
     private int code = 0;
 
-    /**
-     * Thông báo mô tả kết quả
-     */
+    // Thông báo mô tả kết quả
     private String message;
 
-    /**
-     * Dữ liệu trả về (có thể là object, list, hoặc null)
-     */
+    // Thông báo mô tả kết quả
     private T result;
 
 

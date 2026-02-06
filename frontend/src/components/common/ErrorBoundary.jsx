@@ -2,10 +2,7 @@ import React from 'react';
 import { Result, Button } from 'antd';
 import { ReloadOutlined, HomeOutlined } from '@ant-design/icons';
 
-/**
- * ErrorBoundary Component - Bắt lỗi JavaScript và hiển thị UI thay thế.
- * Ngăn không cho toàn bộ ứng dụng bị crash khi có lỗi.
- */
+// bắt lỗi JS, tránh crash cả app
 class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
@@ -17,21 +14,16 @@ class ErrorBoundary extends React.Component {
   }
 
   static getDerivedStateFromError(error) {
-    // Cập nhật state để render UI thay thế
     return { hasError: true };
   }
 
   componentDidCatch(error, errorInfo) {
-    // Log lỗi để debug
     console.error('ErrorBoundary caught an error:', error, errorInfo);
 
     this.setState({
       error: error,
       errorInfo: errorInfo
     });
-
-    // Có thể gửi lỗi lên server monitoring ở đây
-    // logErrorToService(error, errorInfo);
   }
 
   handleReload = () => {

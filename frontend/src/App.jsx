@@ -3,15 +3,15 @@ import { Routes, Route } from 'react-router-dom';
 import { Spin } from 'antd';
 import { LoadingOutlined } from '@ant-design/icons';
 
-// Layout Components
+// layout
 import Header from './components/layout/Header';
 import Footer from './components/layout/Footer';
 
-// Common Components
+// common
 import PrivateRoute from './components/common/PrivateRoute';
 import ErrorBoundary from './components/common/ErrorBoundary';
 
-// Pages - Lazy loaded for better performance
+// pages - lazy load cho nhanh
 const HomePage = lazy(() => import('./pages/HomePage'));
 const LoginPage = lazy(() => import('./pages/auth/LoginPage'));
 const RegisterPage = lazy(() => import('./pages/auth/RegisterPage'));
@@ -22,13 +22,12 @@ const MyBookingsPage = lazy(() => import('./pages/booking/MyBookingsPage'));
 const ProfilePage = lazy(() => import('./pages/user/ProfilePage'));
 const NotFoundPage = lazy(() => import('./pages/errors/NotFoundPage'));
 
-// Admin Pages
+// admin
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
 
-// Constants
 import { ROUTES } from './utils/constants';
 
-// Loading Spinner Component
+// loading spinner
 const PageLoader = () => (
   <div className="page-loader">
     <Spin
@@ -38,51 +37,41 @@ const PageLoader = () => (
   </div>
 );
 
-/**
- * Main Application Component
- * Cấu trúc: Header + Main Content + Footer
- *
- * @author Person 4 - Infrastructure Lead
- * @version 1.0
- */
+// App chính: Header + Content + Footer
 function App() {
   return (
     <ErrorBoundary>
       <div className="app">
-        {/* Header - Fixed Navigation */}
         <Header />
 
-        {/* Main Content */}
         <main className="main-content">
           <Suspense fallback={<PageLoader />}>
             <Routes>
-              {/* ==================== PUBLIC ROUTES ==================== */}
+              {/* public routes */}
               <Route path={ROUTES.HOME} element={<HomePage />} />
               <Route path={ROUTES.LOGIN} element={<LoginPage />} />
               <Route path={ROUTES.REGISTER} element={<RegisterPage />} />
               <Route path={ROUTES.COURTS} element={<CourtsPage />} />
               <Route path={ROUTES.COURT_DETAIL} element={<CourtDetailPage />} />
 
-              {/* ==================== PROTECTED ROUTES (All authenticated users) ==================== */}
+              {/* cần đăng nhập */}
               <Route element={<PrivateRoute allowedRoles={['CUSTOMER', 'ADMIN', 'STAFF']} />}>
                 <Route path={ROUTES.BOOKING} element={<BookingPage />} />
                 <Route path={ROUTES.MY_BOOKINGS} element={<MyBookingsPage />} />
                 <Route path={ROUTES.PROFILE} element={<ProfilePage />} />
               </Route>
 
-              {/* ==================== ADMIN ROUTES ==================== */}
+              {/* admin only */}
               <Route element={<PrivateRoute allowedRoles={['ADMIN']} />}>
                 <Route path={ROUTES.ADMIN.DASHBOARD} element={<AdminDashboard />} />
-                {/* Thêm các route admin khác ở đây */}
               </Route>
 
-              {/* ==================== ERROR ROUTES ==================== */}
+              {/* 404 */}
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </Suspense>
         </main>
 
-        {/* Footer */}
         <Footer />
       </div>
     </ErrorBoundary>
@@ -90,4 +79,3 @@ function App() {
 }
 
 export default App;
-

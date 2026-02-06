@@ -6,35 +6,25 @@ import com.group5.TennisCourtManagementSystem.exception.ErrorCode;
 import java.time.LocalDateTime;
 import java.util.regex.Pattern;
 
-/**
- * Check valid toàn dự án
- */
-
+// check valid toàn dự án
 public class ValidationUtil {
-    /**
-     * Email pattern: abc@domain.com
-     */
+
+    // email: abc@domain.com
     private static final Pattern EMAIL_PATTERN = Pattern.compile(
             "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$"
     );
 
-    /**
-     * Phone pattern: 10-11 số, bắt đầu bằng 0
-     */
+    // phone: 10-11 số, bắt đầu bằng 0
     private static final Pattern PHONE_PATTERN = Pattern.compile(
             "^0[0-9]{9,10}$"
     );
 
-    /**
-     * Username pattern: 3-50 ký tự, chỉ chứa chữ, số và underscore
-     */
+    // username: 3-50 ký tự, chỉ chứa chữ, số và _
     private static final Pattern USERNAME_PATTERN = Pattern.compile(
             "^[a-zA-Z0-9_]{3,50}$"
     );
 
-    /**
-     * Password pattern: ít nhất 6 ký tự, có chữ và số
-     */
+    // password: ít nhất 6 ký tự, có chữ và số
     private static final Pattern PASSWORD_PATTERN = Pattern.compile(
             "^(?=.*[A-Za-z])(?=.*\\d)[A-Za-z\\d@$!%*#?&]{6,}$"
     );
@@ -113,7 +103,7 @@ public class ValidationUtil {
             throw new AppException(ErrorCode.BOOKING_TIME_PAST);
         }
 
-        // Kiểm tra endTime phải sau startTime
+        // endTime phải sau startTime
         if (endTime.isBefore(startTime) || endTime.isEqual(startTime)) {
             throw new AppException(ErrorCode.BOOKING_TIME_INVALID,
                     "Thời gian kết thúc phải sau thời gian bắt đầu");
@@ -200,7 +190,6 @@ public class ValidationUtil {
     // Check trả về true/false
 
     /**
-     * Kiểm tra email có hợp lệ không (không throw exception)
      * @param email Email cần kiểm tra
      * @return true nếu hợp lệ
      */
@@ -209,7 +198,6 @@ public class ValidationUtil {
     }
 
     /**
-     * Kiểm tra phone có hợp lệ không (không throw exception)
      * @param phone Số điện thoại cần kiểm tra
      * @return true nếu hợp lệ
      */
@@ -218,7 +206,6 @@ public class ValidationUtil {
     }
 
     /**
-     * Kiểm tra username có hợp lệ không (không throw exception)
      * @param username Username cần kiểm tra
      * @return true nếu hợp lệ
      */

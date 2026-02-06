@@ -3,15 +3,7 @@ package com.group5.TennisCourtManagementSystem.exception;
 import lombok.Getter;
 import lombok.Setter;
 
-/**
- * Exception dùng chung không phải tự code từng cái
- * // Ném exception
- * throw new AppException(ErrorCode.USER_NOT_FOUND);
- *
- * // Ném exception với message tùy chỉnh
- * throw new AppException(ErrorCode.FIELD_REQUIRED, "username");
- *
- */
+// Exception dùng chung, không phải tự code từng cái
 @Getter
 @Setter
 public class AppException extends RuntimeException {

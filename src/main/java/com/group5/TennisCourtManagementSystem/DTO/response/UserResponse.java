@@ -4,10 +4,8 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.group5.TennisCourtManagementSystem.enums.Role;
 import lombok.*;
 
-/**
- * DTO cho việc trả về thông tin User.
- * KHÔNG chứa password để đảm bảo bảo mật.
- */
+// DTO trả về thông tin User
+// KHÔNG chứa password để đảm bảo bảo mật
 @Data
 @Builder
 @NoArgsConstructor

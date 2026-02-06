@@ -3,9 +3,7 @@ import { Result, Button } from 'antd';
 import { Link } from 'react-router-dom';
 import { HomeOutlined } from '@ant-design/icons';
 
-/**
- * NotFoundPage - Trang 404 theo style Fuzio
- */
+// trang 404
 const NotFoundPage = () => {
   return (
     <div style={{

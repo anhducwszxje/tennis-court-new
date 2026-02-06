@@ -7,37 +7,37 @@ import App from './App.jsx'
 import { AppProvider } from './context/AppContext.jsx'
 import './index.css'
 
-// Ant Design theme configuration - Matching Fuzio style
+// config theme Ant Design theo style Fuzio
 const theme = {
   token: {
-    // Primary color - Tennis green/lime
+    // màu chính - xanh lá tennis
     colorPrimary: '#c9f31d',
     colorPrimaryHover: '#b8e019',
 
-    // Background colors
+    // màu nền - dark theme
     colorBgBase: '#0a0a0a',
     colorBgContainer: '#141414',
     colorBgElevated: '#1a1a1a',
 
-    // Text colors
+    // màu chữ
     colorText: '#ffffff',
     colorTextSecondary: '#a0a0a0',
     colorTextTertiary: '#666666',
 
-    // Border
+    // border
     colorBorder: '#333333',
     colorBorderSecondary: '#222222',
 
-    // Font
+    // font
     fontFamily: "'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
     fontSize: 14,
 
-    // Border radius
+    // bo góc
     borderRadius: 8,
     borderRadiusLG: 12,
     borderRadiusSM: 6,
 
-    // Spacing
+    // spacing
     padding: 16,
     paddingLG: 24,
     paddingSM: 12,
@@ -73,4 +73,3 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     </BrowserRouter>
   </React.StrictMode>,
 )
-
