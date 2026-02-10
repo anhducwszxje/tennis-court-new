@@ -1,9 +1,11 @@
 package com.group5.TennisCourtManagementSystem.entity;
 
-import com.group5.TennisCourtManagementSystem.enums.Role;
 import jakarta.persistence.*;
 import lombok.*;
 import java.time.LocalDateTime;
+
+import java.time.LocalDate;
+import java.util.Set;
 
 @Entity
 @Getter
@@ -19,7 +21,7 @@ public class User {
     @Column(name = "user_id")
     private Long userID;
 
-    @Column(name = "username", unique = true, nullable = false)
+    @Column(name = "username", unique = true, columnDefinition = "VARCHAR(255) COLLATE utf8mb4_unicode_ci")
     private String username;
 
     @Column(name = "first_name")
@@ -37,24 +39,9 @@ public class User {
     @Column(name = "phone_number")
     private String phoneNumber;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "role")
-    private Role role;
+    LocalDate dob;
 
-    @Column(name = "created_at")
-    private LocalDateTime createdAt;
+    @ManyToMany
+    Set<Role> roles;
 
-    @Column(name = "updated_at")
-    private LocalDateTime updatedAt;
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-        updatedAt = LocalDateTime.now();
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
-    }
 }
