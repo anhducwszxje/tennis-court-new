@@ -3,7 +3,6 @@ package com.group5.TennisCourtManagementSystem.exception;
 import com.group5.TennisCourtManagementSystem.DTO.response.ApiResponse;
 import jakarta.validation.ConstraintViolation;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -12,60 +11,116 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import java.util.Map;
 import java.util.Objects;
 
-@Slf4j
+// Bắt tất cả exception, trả về ApiResponse cho frontend dễ xử lý
 @ControllerAdvice
+@Slf4j
 public class GlobalExceptionHandler {
-    private static final String MIN_AGE = "minAge";
 
+    private static final String MIN_ATTRIBUTE = "min";
+    private static final String MAX_ATTRIBUTE = "max";
+    private static final String FIELD_ATTRIBUTE = "field";
+
+    // xử lý AppException của mình
     @ExceptionHandler(value = AppException.class)
-    public ResponseEntity<ApiResponse<Void>> handleAppException(AppException ex) {
-        ErrorCode errorCode = ex.getErrorCode();
-        ApiResponse<Void> apiResponse = new ApiResponse<>();
+    public ResponseEntity<ApiResponse<Void>> handlingAppException(AppException exception) {
+        ErrorCode errorCode = exception.getErrorCode();
 
-        apiResponse.setMessage(ex.getMessage());
-        apiResponse.setCode(errorCode.getCode());
+        log.error("AppException: {} - {}", errorCode.getCode(), exception.getMessage());
 
-        return ResponseEntity.status(errorCode.getStatusCode()).body(apiResponse);
+        return ResponseEntity
+                .status(errorCode.getStatusCode())
+                .body(ApiResponse.error(errorCode.getCode(), exception.getMessage()));
     }
 
-    @SuppressWarnings("unchecked") // Tắt cảnh báo liên quan đến việc ép kiểu không an toàn
+    // xử lý lỗi validation từ @Valid
     @ExceptionHandler(value = MethodArgumentNotValidException.class)
-    public ResponseEntity<ApiResponse<Void>> handleValidationException(MethodArgumentNotValidException ex) {
-        ApiResponse<Void> apiResponse = new ApiResponse<>();
-
-        String enumKey = ex.getFieldError().getDefaultMessage();
+    public ResponseEntity<ApiResponse<Void>> handlingValidation(MethodArgumentNotValidException exception) {
+        String enumKey = null;
         ErrorCode errorCode = ErrorCode.INVALID_KEY;
         Map<String, Object> attributes = null;
 
         try {
-            errorCode = ErrorCode.valueOf(enumKey);
-            var constraintViolation = ex.getBindingResult().getAllErrors().get(0).unwrap(ConstraintViolation.class);
-            attributes = constraintViolation.getConstraintDescriptor().getAttributes();
+            if (exception.getFieldError() != null) {
+                enumKey = exception.getFieldError().getDefaultMessage();
+            }
+
+            if (enumKey != null) {
+                errorCode = ErrorCode.valueOf(enumKey);
+
+                // lấy attributes từ annotation (min, max,...)
+                var constraintViolation = exception.getBindingResult()
+                        .getAllErrors()
+                        .get(0)
+                        .unwrap(ConstraintViolation.class);
+
+                attributes = constraintViolation.getConstraintDescriptor().getAttributes();
+
+                log.warn("Validation failed: {} - attributes: {}", enumKey, attributes);
+            }
+
         } catch (IllegalArgumentException e) {
-            // Nếu message không phải ErrorCode enum, trả về message validation gốc
-            log.info("Validation error with custom message: {}", enumKey);
-            apiResponse.setCode(ErrorCode.INVALID_KEY.getCode());
-            apiResponse.setMessage(enumKey); // Trả về message gốc từ @NotBlank, @Min, etc.
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(apiResponse);
+            log.error("Invalid ErrorCode key: {}", enumKey);
+        } catch (Exception e) {
+            log.error("Error processing validation: {}", e.getMessage());
         }
 
-        apiResponse.setCode(errorCode.getCode());
-        apiResponse.setMessage(Objects.nonNull(attributes) ? mapAttribute(errorCode.getMessage(), attributes)
-                : errorCode.getMessage());
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(apiResponse);
+        String message = Objects.nonNull(attributes)
+                ? mapAttribute(errorCode.getMessage(), attributes)
+                : errorCode.getMessage();
+
+        return ResponseEntity
+                .status(errorCode.getStatusCode())
+                .body(ApiResponse.error(errorCode.getCode(), message));
     }
 
-    private String mapAttribute(String message, Map<String, Object> attributes) {
-        String result = attributes.get(MIN_AGE).toString();
-        return message.replace("{minAge}", result);
+    @ExceptionHandler(value = IllegalArgumentException.class)
+    public ResponseEntity<ApiResponse<Void>> handlingIllegalArgumentException(IllegalArgumentException exception) {
+        log.error("IllegalArgumentException: {}", exception.getMessage());
+
+        return ResponseEntity
+                .badRequest()
+                .body(ApiResponse.error(ErrorCode.INVALID_REQUEST.getCode(), exception.getMessage()));
     }
 
-    // lỗi ko xđ
+    @ExceptionHandler(value = RuntimeException.class)
+    public ResponseEntity<ApiResponse<Void>> handlingRuntimeException(RuntimeException exception) {
+        log.error("RuntimeException: ", exception);
+
+        ErrorCode errorCode = ErrorCode.UNCATEGORIZED_EXCEPTION;
+
+        return ResponseEntity
+                .status(errorCode.getStatusCode())
+                .body(ApiResponse.error(errorCode.getCode(), exception.getMessage()));
+    }
+
+    // fallback cho mọi exception khác
     @ExceptionHandler(value = Exception.class)
-    public ResponseEntity<ApiResponse<Void>> handleException(Exception ex) {
-        ApiResponse<Void> apiResponse = new ApiResponse<>();
-        apiResponse.setMessage(ErrorCode.UNCATEGORIZED_EXCEPTION.getMessage());
-        apiResponse.setCode(ErrorCode.UNCATEGORIZED_EXCEPTION.getCode());
-        return ResponseEntity.status(ErrorCode.UNCATEGORIZED_EXCEPTION.getStatusCode()).body(apiResponse);
+    public ResponseEntity<ApiResponse<Void>> handlingException(Exception exception) {
+        log.error("Unhandled Exception: ", exception);
+
+        ErrorCode errorCode = ErrorCode.UNCATEGORIZED_EXCEPTION;
+
+        return ResponseEntity
+                .status(errorCode.getStatusCode())
+                .body(ApiResponse.error(errorCode));
+    }
+
+    // thay {min}, {max}, {field} trong message
+    private String mapAttribute(String message, Map<String, Object> attributes) {
+        String result = message;
+
+        if (attributes.containsKey(MIN_ATTRIBUTE)) {
+            result = result.replace("{" + MIN_ATTRIBUTE + "}", attributes.get(MIN_ATTRIBUTE).toString());
+        }
+
+        if (attributes.containsKey(MAX_ATTRIBUTE)) {
+            result = result.replace("{" + MAX_ATTRIBUTE + "}", attributes.get(MAX_ATTRIBUTE).toString());
+        }
+
+        if (attributes.containsKey(FIELD_ATTRIBUTE)) {
+            result = result.replace("{" + FIELD_ATTRIBUTE + "}", attributes.get(FIELD_ATTRIBUTE).toString());
+        }
+
+        return result;
     }
 }
