@@ -1,30 +1,37 @@
 package com.group5.TennisCourtManagementSystem.DTO.request;
 
-import com.group5.TennisCourtManagementSystem.validator.DobConstraint;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.*;
-import lombok.experimental.FieldDefaults;
 
-import java.time.LocalDate;
-
+// DTO cho việc tạo User mới (Đăng ký)
+// Chỉ chứa các trường cần thiết, KHÔNG chứa role, id, password hash
 @Data
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
-@FieldDefaults(level = AccessLevel.PRIVATE)
 public class UserCreateRequest {
-    @Size(min = 4, message = "INVALID_USERNAME")
-    String username;
 
-    @Size(min = 8, message = "INVALID_PASSWORD")
-    String password;
+    @NotBlank(message = "USERNAME_INVALID")
+    @Size(min = 3, max = 50, message = "USERNAME_INVALID")
+    private String username;
 
-    String firstName;
-    String lastName;
+    @NotBlank(message = "PASSWORD_INVALID")
+    @Size(min = 6, message = "PASSWORD_INVALID")
+    private String password;
 
-    String email;
-    String phone;
+    @NotBlank(message = "EMAIL_INVALID")
+    @Email(message = "EMAIL_INVALID")
+    private String email;
 
-    @DobConstraint(min = 16, message="INVALID_DOB")
-    LocalDate dob;
+    @Size(max = 50, message = "FIELD_TOO_LONG")
+    private String firstName;
+
+    @Size(max = 50, message = "FIELD_TOO_LONG")
+    private String lastName;
+
+    @Pattern(regexp = "^0[0-9]{9,10}$", message = "PHONE_INVALID")
+    private String phoneNumber;
 }

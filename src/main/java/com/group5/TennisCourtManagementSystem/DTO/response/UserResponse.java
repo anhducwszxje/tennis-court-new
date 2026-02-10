@@ -1,16 +1,30 @@
 package com.group5.TennisCourtManagementSystem.DTO.response;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.group5.TennisCourtManagementSystem.enums.Role;
 import lombok.*;
-import lombok.experimental.FieldDefaults;
 
-import java.time.LocalDate;
+// DTO trả về thông tin User
+// KHÔNG chứa password để đảm bảo bảo mật
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@FieldDefaults(level = AccessLevel.PRIVATE)
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class UserResponse {
-    String username;
-    LocalDate dob;
-    String fullName;
+
+    private Long id;
+
+    private String username;
+
+    private String email;
+
+    private String firstName;
+
+    private String lastName;
+
+    private String phoneNumber;
+
+    private Role role;
+
 }
