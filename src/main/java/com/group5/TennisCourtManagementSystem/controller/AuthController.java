@@ -29,7 +29,7 @@ public class AuthController {
     public ApiResponse<AuthResponse> register(@RequestBody @Valid RegisterRequest request) {
         AuthResponse result = authService.register(request);
         return ApiResponse.<AuthResponse>builder()
-                .code(1000)
+                .code(0)
                 .message("Đăng ký thành công")
                 .result(result)
                 .build();
@@ -39,7 +39,7 @@ public class AuthController {
     public ApiResponse<AuthResponse> login(@RequestBody @Valid LoginRequest request) {
         AuthResponse result = authService.login(request);
         return ApiResponse.<AuthResponse>builder()
-                .code(1000)
+                .code(0)
                 .message("Đăng nhập thành công")
                 .result(result)
                 .build();
@@ -49,7 +49,7 @@ public class AuthController {
     public ApiResponse<AuthResponse> refreshToken(@RequestBody TokenRefreshRequest request) {
         AuthResponse result = authService.refreshToken(request.getRefreshToken());
         return ApiResponse.<AuthResponse>builder()
-                .code(1000)
+                .code(0)
                 .message("Refresh token thành công")
                 .result(result)
                 .build();
@@ -79,7 +79,7 @@ public class AuthController {
         }
 
         return ApiResponse.<TokenValidationResponse>builder()
-                .code(1000)
+                .code(0)
                 .message("Token hợp lệ")
                 .result(new TokenValidationResponse(
                         true,

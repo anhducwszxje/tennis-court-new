@@ -25,11 +25,11 @@ import javax.crypto.spec.SecretKeySpec;
 public class SecurityConfig {
 
     private final String[] PUBLIC_ENDPOINTS = {
-            "/users",
-            "/auth/login",
-            "/auth/register",
-            "/auth/refresh",
-            "/auth/introspect"
+            "/api/users",
+            "/api/auth/login",
+            "/api/auth/register",
+            "/api/auth/refresh",
+            "/api/auth/introspect"
     };
 
     @Value(value = "${jwt.SIGNKEY}")

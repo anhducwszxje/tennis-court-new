@@ -28,7 +28,7 @@ public class UserController {
     public ApiResponse<UserResponse> createUser(@RequestBody @Valid UserCreateRequest request) {
         UserResponse result = userService.createUser(request);
         return ApiResponse.<UserResponse>builder()
-                .code(1000)
+                .code(0)
                 .message("User created successfully")
                 .result(result)
                 .build();
@@ -45,7 +45,7 @@ public class UserController {
         List<UserResponse> result = userService.getUsers();
 
         return ApiResponse.<List<UserResponse>>builder()
-                .code(1000)
+                .code(0)
                 .message("Users retrieved successfully")
                 .result(result)
                 .build();
@@ -56,7 +56,7 @@ public class UserController {
         UserResponse result = userService.getUserById(userId);
 
         return ApiResponse.<UserResponse>builder()
-                .code(1000)
+                .code(0)
                 .message("User retrieved successfully")
                 .result(result)
                 .build();
@@ -67,7 +67,7 @@ public class UserController {
         UserResponse result = userService.getMyInfo();
 
         return ApiResponse.<UserResponse>builder()
-                .code(1000)
+                .code(0)
                 .message("Thông tin user hiện tại lấy thành công")
                 .result(result)
                 .build();
@@ -80,7 +80,7 @@ public class UserController {
         UserResponse result = userService.updateUser(userId, request);
 
         return ApiResponse.<UserResponse>builder()
-                .code(1000)
+                .code(0)
                 .message("User updated thành công")
                 .result(result)
                 .build();
@@ -91,7 +91,7 @@ public class UserController {
         userService.deleteUser(userId);
 
         return ApiResponse.<Void>builder()
-                .code(1000)
+                .code(0)
                 .message("User deleted thành công")
                 .build();
     }

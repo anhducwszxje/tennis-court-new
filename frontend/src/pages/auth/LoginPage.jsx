@@ -31,8 +31,17 @@ const LoginPage = () => {
       });
 
       if (response.code === 0) {
-        const { user, token } = response.result;
-        login(user, token);
+        // API trả về: accessToken, refreshToken, username, email, userId
+        const { accessToken, username, email, userId } = response.result;
+
+        // Tạo user object để lưu vào context
+        const userData = {
+          userId,
+          username,
+          email,
+        };
+
+        login(userData, accessToken);
         navigate(from, { replace: true });
       }
     } catch (error) {

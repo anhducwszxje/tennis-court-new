@@ -40,7 +40,7 @@ public class CourtController {
                 .collect(Collectors.toList());
         
         return ApiResponse.<List<CourtResponse>>builder()
-                .code(1000)
+                .code(0)
                 .message("Courts retrieved successfully")
                 .result(responses)
                 .build();
@@ -52,7 +52,7 @@ public class CourtController {
                 .orElseThrow(() -> new AppException(ErrorCode.COURT_NOT_FOUND));
         
         return ApiResponse.<CourtResponse>builder()
-                .code(1000)
+                .code(0)
                 .message("Court retrieved successfully")
                 .result(courtMapper.toResponse(court))
                 .build();
@@ -66,7 +66,7 @@ public class CourtController {
         Court createdCourt = courtService.createCourt(court, image);
         
         return ApiResponse.<CourtResponse>builder()
-                .code(1000)
+                .code(0)
                 .message("Court created successfully")
                 .result(courtMapper.toResponse(createdCourt))
                 .build();
@@ -81,7 +81,7 @@ public class CourtController {
         Court updatedCourt = courtService.updateCourt(id, courtDetails, image);
         
         return ApiResponse.<CourtResponse>builder()
-                .code(1000)
+                .code(0)
                 .message("Court updated successfully")
                 .result(courtMapper.toResponse(updatedCourt))
                 .build();
@@ -91,7 +91,7 @@ public class CourtController {
     public ApiResponse<Void> deleteCourt(@PathVariable Long id) {
         courtService.deleteCourt(id);
         return ApiResponse.<Void>builder()
-                .code(1000)
+                .code(0)
                 .message("Court deleted successfully")
                 .build();
     }
