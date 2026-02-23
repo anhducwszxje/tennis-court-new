@@ -28,9 +28,9 @@ public class BookingServiceImpl implements BookingService {
 
      // Tạo mới một đơn đặt sân
     @Transactional
-    public Booking createBooking(Long userId, Long courtId, LocalDateTime start, LocalDateTime end, String note) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng với ID: " + userId));
+    public Booking createBooking(String username, Long courtId, LocalDateTime start, LocalDateTime end, String note) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng với tên: " + username));
 
         Court court = courtRepository.findById(courtId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy sân với ID: " + courtId));

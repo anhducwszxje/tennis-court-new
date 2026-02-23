@@ -46,9 +46,9 @@ public class CourtController {
                 .build();
     }
 
-    @GetMapping("/{id}")
-    public ApiResponse<CourtResponse> getCourtById(@PathVariable Long id) {
-        Court court = courtService.getCourtById(id)
+    @GetMapping("/{courtId}")
+    public ApiResponse<CourtResponse> getCourtById(@PathVariable Long courtId) {
+        Court court = courtService.getCourtById(courtId)
                 .orElseThrow(() -> new AppException(ErrorCode.COURT_NOT_FOUND));
         
         return ApiResponse.<CourtResponse>builder()
@@ -72,13 +72,13 @@ public class CourtController {
                 .build();
     }
 
-    @PutMapping("/{id}")
+    @PutMapping("/{courtId}")
     public ApiResponse<CourtResponse> updateCourt(
-            @PathVariable Long id,
+            @PathVariable Long courtId,
             @Valid @ModelAttribute CourtRequest request,
             @RequestParam(value = "image", required = false) MultipartFile image) {
         Court courtDetails = courtMapper.toEntity(request);
-        Court updatedCourt = courtService.updateCourt(id, courtDetails, image);
+        Court updatedCourt = courtService.updateCourt(courtId, courtDetails, image);
         
         return ApiResponse.<CourtResponse>builder()
                 .code(0)
@@ -87,9 +87,9 @@ public class CourtController {
                 .build();
     }
 
-    @DeleteMapping("/{id}")
-    public ApiResponse<Void> deleteCourt(@PathVariable Long id) {
-        courtService.deleteCourt(id);
+    @DeleteMapping("/{courtId}")
+    public ApiResponse<Void> deleteCourt(@PathVariable Long courtId) {
+        courtService.deleteCourt(courtId);
         return ApiResponse.<Void>builder()
                 .code(0)
                 .message("Court deleted successfully")

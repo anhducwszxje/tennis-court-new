@@ -85,7 +85,7 @@ api.interceptors.response.use(
 
         case 403:
           // Forbidden - Không có quyền
-          message.error(data?.message || 'Bạn không có quyền thực hiện hành động n��y');
+          message.error(data?.message || 'Bạn không có quyền thực hiện hành động này');
           break;
 
         case 404:

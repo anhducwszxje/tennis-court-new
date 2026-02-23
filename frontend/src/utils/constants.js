@@ -22,7 +22,7 @@ export const API_ENDPOINTS = {
   // Courts
   COURTS: {
     BASE: '/courts',
-    BY_ID: (id) => `/courts/${id}`,
+    BY_ID: (courtId) => `/courts/${courtId}`,
     AVAILABLE: '/courts/available',
   },
 
@@ -71,12 +71,13 @@ export const ROUTES = {
 
   // Courts
   COURTS: '/courts',
-  COURT_DETAIL: '/courts/:id',
+  COURT_DETAIL: '/courts/:courtId',
 
   // Bookings
+  BOOKINGPAGE: '/booking-page',
   BOOKING: '/booking/:courtId',
   MY_BOOKINGS: '/my-bookings',
-  BOOKING_DETAIL: '/booking/detail/:id',
+  BOOKING_DETAIL: '/booking/detail/:bookingId',
 
   // User
   PROFILE: '/profile',

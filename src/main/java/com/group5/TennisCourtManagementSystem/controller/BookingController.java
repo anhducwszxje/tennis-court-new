@@ -10,6 +10,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -27,15 +29,18 @@ public class BookingController {
 
     // POST /api/bookings
     @PostMapping
-    public ResponseEntity<BookingResponse> createBooking(@RequestBody BookingRequest request) {
-        Booking booking = bookingServiceImpl.createBooking(
-                request.getUserId(),
-                request.getCourtId(),
-                request.getStartTime(),
-                request.getEndTime(),
-                request.getNote()
-        );
-        return ResponseEntity.ok(convertToResponse(booking));
+    public ResponseEntity<BookingResponse> createBooking(@RequestBody BookingRequest request, @AuthenticationPrincipal UserDetails userDetails) {
+            String username = userDetails.getUsername();
+
+            Booking booking = bookingServiceImpl.createBooking(
+                    username,
+                    request.getCourtId(),
+                    request.getStartTime(),
+                    request.getEndTime(),
+                    request.getNote()
+            );
+
+            return ResponseEntity.ok(convertToResponse(booking));
     }
 
     // Cập nhật/Sửa thông tin đặt sân

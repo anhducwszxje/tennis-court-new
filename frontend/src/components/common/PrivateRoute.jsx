@@ -8,6 +8,11 @@ const PrivateRoute = ({ allowedRoles }) => {
   const { user, isAuthenticated } = useApp();
   const location = useLocation();
 
+  console.log("AUTH:", isAuthenticated);
+  console.log("USER:", user);
+  console.log("ROLE:", user?.role);
+  console.log("ALLOWED:", allowedRoles);  
+  console.log("USER FULL:", JSON.stringify(user, null, 2));
   // chưa login -> về trang login
   if (!isAuthenticated || !user) {
     return (
@@ -20,9 +25,14 @@ const PrivateRoute = ({ allowedRoles }) => {
   }
 
   // không có quyền -> về 403 hoặc home
-  if (allowedRoles && !allowedRoles.includes(user.role)) {
-    return <Navigate to={ROUTES.HOME} replace />;
-  }
+  const userRole = user.roles?.[0]?.name;
+
+  if (
+    allowedRoles &&
+    !allowedRoles.includes(userRole)
+  ) {
+    return <Navigate to={ROUTES.HOME} replace />; //xem lại phân quyền
+  } 
 
   // ok -> render children
   return <Outlet />;

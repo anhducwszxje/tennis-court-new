@@ -1,8 +1,13 @@
  import React, { useState } from 'react';
 import BookingForm from '../../components/booking/BookingForm';
+import CourtInfoCard from '../../components/court/CourtInfoCard';
 import './BookingPage.css';
+import { useParams } from 'react-router-dom';
 
 const BookingPage = () => {
+  const { courtId } = useParams(); // Get courtId from URL
+  console.log("Court ID:", courtId);
+  console.log("Booking component rendered");
   const [bookingSuccess, setBookingSuccess] = useState(false);
   const [bookingDetails, setBookingDetails] = useState(null);
 
@@ -76,9 +81,18 @@ const BookingPage = () => {
         </div>
       </section>
 
+      <section className="court-info-section">
+        <CourtInfoCard
+         courtId = {courtId}
+         />
+      </section>
+
       {/* Booking Form Section */}
       <section className="booking-form-section">
-        <BookingForm onSubmit={handleBookingSubmit} />
+        <BookingForm
+         courtId = {courtId}
+         onSubmit={handleBookingSubmit} 
+         />
       </section>
 
       {/* Why Book With Us */}

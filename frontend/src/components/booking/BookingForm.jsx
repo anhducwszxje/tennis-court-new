@@ -1,15 +1,20 @@
 import React, { useState } from "react";
 import { Form, Input, Button, DatePicker, TimePicker, message } from "antd";
 import dayjs from "dayjs";
-import { checkAvailable, createBooking } from "../../api/bookingAPI";
+import { checkAvailable, createBooking } from "../../services/bookingAPI.js";
 import "./BookingForm.css";
 
-export default function BookingForm() {
+export default function BookingForm({ courtId }) {
   const [form] = Form.useForm();
 
   const [loadingCheck, setLoadingCheck] = useState(false);
   const [loadingCreate, setLoadingCreate] = useState(false);
 
+  React.useEffect(() => {
+      if (courtId) {
+        form.setFieldsValue({ courtId });
+      }
+    }, [courtId, form]);
   // Check available sân
   const handleCheckAvailable = async () => {
     try {
@@ -47,8 +52,7 @@ export default function BookingForm() {
       const values = await form.validateFields();
 
       const bookingData = {
-        userId: values.userId,
-        courtId: values.courtId,
+        courtId: courtId,
         startTime: `${values.date.format("YYYY-MM-DD")}T${values.startTime.format(
           "HH:mm:ss"
         )}`,
@@ -95,37 +99,21 @@ export default function BookingForm() {
             date: dayjs(),
           }}
         >
-          {/* User ID */}
-          <div className="form-section">
-            {/* <h3 className="section-title">Thông tin người dùng</h3> */}
-            <Form.Item
-              label="User ID"
-              name="userId"
-              rules={[{ required: true, message: "Vui lòng nhập userId!" }]}
-            >
-              <Input 
-                placeholder="Nhập userId..." 
-                className="custom-input"
-                size="large"
-              />
-            </Form.Item>
-          </div>
-
           {/* Court ID */}
-          <div className="form-section">
-            {/* <h3 className="section-title">Thông tin sân</h3> */}
-            <Form.Item
-              label="Court ID"
-              name="courtId"
-              rules={[{ required: true, message: "Vui lòng nhập courtId!" }]}
-            >
-              <Input 
-                placeholder="Nhập courtId..." 
-                className="custom-input"
-                size="large"
-              />
-            </Form.Item>
-          </div>
+                    <div className="form-section">
+                      <h3 className="section-title">Thông tin sân</h3>
+                      <Form.Item
+                        label="Court ID"
+                        name="courtId"
+                        rules={[{ required: true, message: "Vui lòng nhập courtId!" }]}
+                      >
+                        <Input 
+                          placeholder="Nhập courtId..." 
+                          className="custom-input"
+                          size="large"
+                        />
+                      </Form.Item>
+                    </div>
 
           {/* Date & Time */}
           <div className="form-section">

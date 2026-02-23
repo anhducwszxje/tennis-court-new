@@ -1,0 +1,667 @@
+/* ============================================================
+   COURT DETAIL PAGE STYLES
+   Theme: Dark + Lime Green (Fuzio Golf inspired)
+   ============================================================ */
+
+:root {
+  --primary-color: #c9f31d;
+  --primary-hover: #d4f542;
+  --primary-dark: #b0d919;
+  --bg-dark: #0a0e1a;
+  --bg-card: #12172b;
+  --bg-elevated: #1a2035;
+  --text-primary: #ffffff;
+  --text-secondary: #b4bcd0;
+  --text-muted: rgba(255, 255, 255, 0.6);
+  --text-dark: #0a0e1a;
+  --border-color: #2a3142;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-full: 9999px;
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.15);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.2);
+  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.3);
+  --shadow-glow: 0 0 20px rgba(201, 243, 29, 0.3);
+  --transition-normal: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.court-detail-page {
+  min-height: 100vh;
+  background: var(--bg-dark);
+  padding-top: 80px;
+  padding-bottom: 60px;
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* ==================== LOADING & ERROR ==================== */
+.loading-container,
+.error-container {
+  min-height: 60vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ==================== BACK BUTTON ==================== */
+.back-button-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px 20px;
+}
+
+.back-button {
+  background: var(--bg-card) !important;
+  border: 1px solid var(--border-color) !important;
+  color: var(--text-primary) !important;
+  border-radius: var(--radius-md) !important;
+  transition: all var(--transition-normal);
+}
+
+.back-button:hover {
+  border-color: var(--primary-color) !important;
+  color: var(--primary-color) !important;
+  background: var(--bg-elevated) !important;
+}
+
+/* ==================== HERO SECTION ==================== */
+.court-hero {
+  padding: 40px 0;
+}
+
+/* Image Gallery */
+.image-gallery {
+  position: relative;
+}
+
+.main-image {
+  position: relative;
+  width: 100%;
+  height: 500px;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+}
+
+.main-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.main-image:hover img {
+  transform: scale(1.05);
+}
+
+.image-tags {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  display: flex;
+  gap: 10px;
+  z-index: 2;
+}
+
+.type-tag,
+.surface-tag {
+  font-weight: 700 !important;
+  font-size: 13px !important;
+  padding: 6px 16px !important;
+  border-radius: var(--radius-full) !important;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.type-tag {
+  background: var(--primary-color) !important;
+  color: var(--text-dark) !important;
+  border: none !important;
+}
+
+.thumbnail-gallery {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.thumbnail {
+  height: 100px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  cursor: pointer;
+  border: 2px solid var(--border-color);
+  transition: all var(--transition-normal);
+}
+
+.thumbnail:hover {
+  border-color: var(--primary-color);
+  transform: translateY(-2px);
+}
+
+.thumbnail.active {
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px rgba(201, 243, 29, 0.2);
+}
+
+.thumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Info Card */
+.court-info-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-xl);
+  padding: 32px;
+  position: sticky;
+  top: 100px;
+  box-shadow: var(--shadow-md);
+}
+
+.court-header {
+  margin-bottom: 20px;
+}
+
+.court-title {
+  font-size: 32px;
+  font-weight: 900;
+  color: var(--text-primary);
+  margin: 0 0 12px;
+  line-height: 1.2;
+}
+
+.court-rating-section {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.star-icon {
+  color: var(--primary-color);
+  font-size: 18px;
+}
+
+.rating-value {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.rating-count {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.court-location {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 15px;
+  margin-bottom: 20px;
+}
+
+.location-icon {
+  color: var(--primary-color);
+  font-size: 16px;
+}
+
+/* Details */
+.court-details {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.detail-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.detail-icon {
+  font-size: 20px;
+  color: var(--primary-color);
+  margin-top: 4px;
+}
+
+.detail-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.detail-label {
+  font-size: 13px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 600;
+}
+
+.detail-value {
+  font-size: 16px;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.detail-value.price {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--primary-color);
+}
+
+.price-unit {
+  font-size: 16px;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+/* Booking Section */
+.booking-section {
+  margin-top: 20px;
+}
+
+.booking-button {
+  height: 52px !important;
+  background: var(--primary-color) !important;
+  border: none !important;
+  color: var(--text-dark) !important;
+  font-weight: 700 !important;
+  font-size: 16px !important;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  border-radius: var(--radius-full) !important;
+  transition: all var(--transition-normal);
+}
+
+.booking-button:hover:not(:disabled) {
+  background: var(--primary-hover) !important;
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-glow) !important;
+}
+
+.booking-button:disabled {
+  background: var(--bg-elevated) !important;
+  color: var(--text-muted) !important;
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.booking-note {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 13px;
+  margin-top: 12px;
+  margin-bottom: 0;
+}
+
+/* ==================== DETAILS SECTION ==================== */
+.court-details-section {
+  padding: 60px 0;
+}
+
+.detail-tabs {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-xl);
+  padding: 32px;
+}
+
+.detail-tabs .ant-tabs-nav {
+  margin-bottom: 24px;
+}
+
+.detail-tabs .ant-tabs-tab {
+  color: var(--text-secondary) !important;
+  font-weight: 600;
+  font-size: 15px;
+  padding: 12px 24px;
+}
+
+.detail-tabs .ant-tabs-tab:hover {
+  color: var(--text-primary) !important;
+}
+
+.detail-tabs .ant-tabs-tab.ant-tabs-tab-active {
+  color: var(--primary-color) !important;
+}
+
+.detail-tabs .ant-tabs-ink-bar {
+  background: var(--primary-color) !important;
+  height: 3px !important;
+}
+
+.tab-content {
+  padding: 20px 0;
+}
+
+.tab-content h3 {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 20px;
+}
+
+.description-text {
+  font-size: 16px;
+  line-height: 1.8;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+/* Amenities */
+.amenities-grid {
+  margin-top: 24px;
+}
+
+.amenity-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 20px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  text-align: center;
+  transition: all var(--transition-normal);
+  position: relative;
+}
+
+.amenity-item.available:hover {
+  border-color: var(--primary-color);
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-md);
+}
+
+.amenity-item.unavailable {
+  opacity: 0.5;
+}
+
+.amenity-icon {
+  font-size: 32px;
+}
+
+.amenity-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.amenity-item .check-icon {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  color: var(--primary-color);
+  font-size: 16px;
+}
+
+/* Reviews */
+.reviews-header {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 32px;
+}
+
+.overall-rating {
+  text-align: center;
+}
+
+.rating-number {
+  font-size: 48px;
+  font-weight: 900;
+  color: var(--primary-color);
+  margin-bottom: 12px;
+}
+
+.rating-text {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin-top: 8px;
+}
+
+.reviews-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.review-card {
+  background: var(--bg-elevated) !important;
+  border: 1px solid var(--border-color) !important;
+  border-radius: var(--radius-lg) !important;
+}
+
+.review-card .ant-card-body {
+  padding: 20px;
+}
+
+.review-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.review-user-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.user-name {
+  font-weight: 700;
+  color: var(--text-primary);
+  font-size: 15px;
+}
+
+.review-date {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.review-comment {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+/* ==================== CTA SECTION ==================== */
+.cta-section {
+  padding: 80px 0;
+  background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary-color) 50%, var(--primary-hover) 100%);
+  position: relative;
+  overflow: hidden;
+}
+
+.cta-section::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: 
+    radial-gradient(circle at 30% 50%, rgba(255, 255, 255, 0.1) 0%, transparent 50%),
+    radial-gradient(circle at 70% 80%, rgba(255, 255, 255, 0.08) 0%, transparent 50%);
+  pointer-events: none;
+}
+
+.cta-content {
+  text-align: center;
+  position: relative;
+  z-index: 1;
+}
+
+.cta-title {
+  font-size: 42px;
+  font-weight: 900;
+  color: var(--text-dark);
+  margin: 0 0 16px;
+  letter-spacing: -1px;
+}
+
+.cta-description {
+  font-size: 18px;
+  color: rgba(10, 14, 26, 0.85);
+  margin-bottom: 32px;
+  max-width: 600px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.cta-button {
+  height: 56px !important;
+  padding: 0 48px !important;
+  background: var(--text-dark) !important;
+  border: none !important;
+  color: var(--primary-color) !important;
+  font-weight: 700 !important;
+  font-size: 16px !important;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  border-radius: var(--radius-full) !important;
+  box-shadow: 0 8px 24px rgba(10, 14, 26, 0.2);
+  transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.cta-button:hover:not(:disabled) {
+  transform: translateY(-4px) scale(1.05) !important;
+  box-shadow: 0 12px 32px rgba(10, 14, 26, 0.3) !important;
+}
+
+.cta-button:disabled {
+  background: rgba(10, 14, 26, 0.3) !important;
+  color: rgba(10, 14, 26, 0.6) !important;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+/* ==================== RESPONSIVE ==================== */
+@media (max-width: 992px) {
+  .court-info-card {
+    position: static;
+  }
+
+  .main-image {
+    height: 400px;
+  }
+}
+
+@media (max-width: 768px) {
+  .court-detail-page {
+    padding-top: 60px;
+  }
+
+  .court-title {
+    font-size: 24px;
+  }
+
+  .main-image {
+    height: 300px;
+  }
+
+  .thumbnail-gallery {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .court-info-card {
+    padding: 24px;
+  }
+
+  .detail-value.price {
+    font-size: 24px;
+  }
+
+  .amenities-grid .ant-col {
+    flex: 0 0 50%;
+    max-width: 50%;
+  }
+
+  .cta-title {
+    font-size: 32px;
+  }
+
+  .cta-description {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .back-button-container {
+    padding-bottom: 16px;
+  }
+
+  .court-title {
+    font-size: 20px;
+  }
+
+  .main-image {
+    height: 250px;
+  }
+
+  .thumbnail-gallery {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .court-info-card {
+    padding: 20px;
+  }
+
+  .detail-tabs {
+    padding: 20px;
+  }
+
+  .rating-number {
+    font-size: 36px;
+  }
+
+  .cta-title {
+    font-size: 24px;
+  }
+}
+
+/* ==================== ANT DESIGN OVERRIDES ==================== */
+.ant-divider {
+  border-color: var(--border-color) !important;
+  margin: 20px 0 !important;
+}
+
+.ant-tag {
+  margin: 0 !important;
+}
+
+.ant-rate {
+  color: var(--primary-color) !important;
+}
+
+.ant-rate-star:not(.ant-rate-star-full) {
+  color: var(--border-color) !important;
+}
+
+.ant-avatar {
+  background: var(--bg-elevated) !important;
+  border: 1px solid var(--border-color);
+}
+
+.ant-empty-description {
+  color: var(--text-secondary) !important;
+}
+
+.ant-spin {
+  color: var(--primary-color) !important;
+}

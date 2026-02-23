@@ -1,6 +1,5 @@
 package com.group5.TennisCourtManagementSystem.service;
 
-
 import com.group5.TennisCourtManagementSystem.entity.Booking;
 import com.group5.TennisCourtManagementSystem.enums.BookingStatus;
 
@@ -8,7 +7,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 public interface BookingService{
-    Booking createBooking(Long userId, Long courtId, LocalDateTime start, LocalDateTime end, String note);
+    Booking createBooking(String username, Long courtId, LocalDateTime start, LocalDateTime end, String note);
     Booking updateBooking(Long bookingId, Long courtId, LocalDateTime start, LocalDateTime end, String note, BookingStatus status);
     List<Booking> getMyHistory(Long userId);
     Booking getBookingById(Long bookingId);

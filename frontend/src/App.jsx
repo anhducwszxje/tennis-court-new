@@ -17,8 +17,8 @@ const LoginPage = lazy(() => import('./pages/auth/LoginPage'));
 const RegisterPage = lazy(() => import('./pages/auth/RegisterPage'));
 const CourtsPage = lazy(() => import('./pages/courts/CourtsPage'));
 const CourtDetailPage = lazy(() => import('./pages/courts/CourtDetailPage'));
-const BookingPage = lazy(() => import('./pages/booking/BookingPage'));
-const MyBookingsPage = lazy(() => import('./pages/booking/MyBookingsPage'));
+const BookingPage = lazy(() => import('./pages/booking/BookingPage.jsx'));
+const MyBookingsHistoryPage = lazy(() => import('./pages/booking/MyBookingsHistoryPage'));
 const ProfilePage = lazy(() => import('./pages/user/ProfilePage'));
 const NotFoundPage = lazy(() => import('./pages/errors/NotFoundPage'));
 
@@ -57,7 +57,7 @@ function App() {
               {/* cần đăng nhập */}
               <Route element={<PrivateRoute allowedRoles={['CUSTOMER', 'ADMIN', 'STAFF']} />}>
                 <Route path={ROUTES.BOOKING} element={<BookingPage />} />
-                <Route path={ROUTES.MY_BOOKINGS} element={<MyBookingsPage />} />
+                <Route path={ROUTES.MY_BOOKINGS} element={<MyBookingsHistoryPage />} />
                 <Route path={ROUTES.PROFILE} element={<ProfilePage />} />
               </Route>
 
