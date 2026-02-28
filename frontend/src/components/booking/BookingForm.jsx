@@ -19,13 +19,12 @@ export default function BookingForm({ courtId }) {
   const handleCheckAvailable = async () => {
     try {
       const values = await form.validateFields([
-        "courtId",
         "date",
         "startTime",
         "endTime",
       ]);
 
-      const courtId = values.courtId;
+      // const courtId = courtId;
       const date = values.date.format("YYYY-MM-DD");
       const startTime = values.startTime.format("HH:mm");
       const endTime = values.endTime.format("HH:mm");
@@ -71,7 +70,21 @@ export default function BookingForm({ courtId }) {
 
       form.resetFields();
     } catch (error) {
-      message.error("Đặt sân thất bại! Kiểm tra lại dữ liệu.");
+      // message.error("Đặt sân thất bại! Kiểm tra lại dữ liệu.");
+      if (error.response) {
+        // Backend trả về status 4xx / 5xx
+        console.log("Status:", error.response.status);
+        console.log("Data:", error.response.data);
+        console.log("Headers:", error.response.headers);
+      } else if (error.request) {
+        // Gửi request nhưng không nhận được response
+        console.log("No response:", error.request);
+      } else {
+        // Lỗi cấu hình trước khi gửi request
+        console.log("Error message:", error.message);
+      }
+
+      message.error("Đặt sân thất bại!");
     } finally {
       setLoadingCreate(false);
     }
@@ -99,7 +112,7 @@ export default function BookingForm({ courtId }) {
             date: dayjs(),
           }}
         >
-          {/* Court ID */}
+          {/* Court ID
                     <div className="form-section">
                       <h3 className="section-title">Thông tin sân</h3>
                       <Form.Item
@@ -113,7 +126,7 @@ export default function BookingForm({ courtId }) {
                           size="large"
                         />
                       </Form.Item>
-                    </div>
+                    </div> */}
 
           {/* Date & Time */}
           <div className="form-section">

@@ -3,7 +3,6 @@ package com.group5.TennisCourtManagementSystem.controller;
 import com.group5.TennisCourtManagementSystem.DTO.request.BookingRequest;
 import com.group5.TennisCourtManagementSystem.DTO.response.BookingResponse;
 import com.group5.TennisCourtManagementSystem.entity.Booking;
-import com.group5.TennisCourtManagementSystem.enums.BookingStatus;
 import com.group5.TennisCourtManagementSystem.service.impl.BookingServiceImpl;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -11,7 +10,7 @@ import lombok.experimental.FieldDefaults;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -24,14 +23,14 @@ import java.util.List;
 @RequestMapping("/api/bookings")
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE,makeFinal=true)
+@CrossOrigin(origins = "http://localhost:5173")
 public class BookingController {
     BookingServiceImpl bookingServiceImpl;
 
     // POST /api/bookings
     @PostMapping
-    public ResponseEntity<BookingResponse> createBooking(@RequestBody BookingRequest request, @AuthenticationPrincipal UserDetails userDetails) {
-            String username = userDetails.getUsername();
-
+    public ResponseEntity<BookingResponse> createBooking(@RequestBody BookingRequest request, @AuthenticationPrincipal Jwt jwt) {
+            String username = jwt.getSubject();
             Booking booking = bookingServiceImpl.createBooking(
                     username,
                     request.getCourtId(),
