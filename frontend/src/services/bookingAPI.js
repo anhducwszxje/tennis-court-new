@@ -23,8 +23,8 @@ export const getBookingById = async (id) => {
   return response.data;
 };
 
-export const getBookingsByUserId = async (userId) => {
-  const response = await axios.get(`${BASE_URL}/user/${userId}`);
+export const getBookingsByUserId = async () => {
+  const response = await axios.get(`${BASE_URL}/user`);
   return response.data;
 };
 

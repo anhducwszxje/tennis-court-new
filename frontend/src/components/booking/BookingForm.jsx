@@ -112,21 +112,6 @@ export default function BookingForm({ courtId }) {
             date: dayjs(),
           }}
         >
-          {/* Court ID
-                    <div className="form-section">
-                      <h3 className="section-title">Thông tin sân</h3>
-                      <Form.Item
-                        label="Court ID"
-                        name="courtId"
-                        rules={[{ required: true, message: "Vui lòng nhập courtId!" }]}
-                      >
-                        <Input 
-                          placeholder="Nhập courtId..." 
-                          className="custom-input"
-                          size="large"
-                        />
-                      </Form.Item>
-                    </div> */}
 
           {/* Date & Time */}
           <div className="form-section">

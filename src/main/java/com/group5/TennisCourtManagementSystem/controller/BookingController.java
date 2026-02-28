@@ -3,7 +3,10 @@ package com.group5.TennisCourtManagementSystem.controller;
 import com.group5.TennisCourtManagementSystem.DTO.request.BookingRequest;
 import com.group5.TennisCourtManagementSystem.DTO.response.BookingResponse;
 import com.group5.TennisCourtManagementSystem.entity.Booking;
+import com.group5.TennisCourtManagementSystem.entity.User;
+import com.group5.TennisCourtManagementSystem.repository.UserRepository;
 import com.group5.TennisCourtManagementSystem.service.impl.BookingServiceImpl;
+import com.group5.TennisCourtManagementSystem.service.impl.UserServiceImpl;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -62,9 +65,10 @@ public class BookingController {
     public ResponseEntity<BookingResponse> getBookingById(@PathVariable Long bookingId) {
         return ResponseEntity.ok(convertToResponse(bookingServiceImpl.getBookingById(bookingId)));
     }
-    @GetMapping("/user/{userId}")
-    public ResponseEntity<List<BookingResponse>> getBookingsByUserId(@PathVariable Long userId) {
-        return ResponseEntity.ok(convertListToResponse(bookingServiceImpl.getMyHistory(userId)));
+    @GetMapping("/user")
+    public ResponseEntity<List<BookingResponse>> getBookingsByUserId(@AuthenticationPrincipal Jwt jwt) {
+        String username = jwt.getSubject();
+        return ResponseEntity.ok(convertListToResponse(bookingServiceImpl.getMyHistory(username)));
     }
 
 

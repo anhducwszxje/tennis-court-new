@@ -51,7 +51,7 @@ const Header = () => {
   const navItems = [
     { key: 'home', label: 'Trang chủ', path: ROUTES.HOME, icon: <HomeOutlined /> },
     { key: 'courts', label: 'Sân Tennis', path: ROUTES.COURTS, icon: <ScheduleOutlined /> },
-    { key: 'booking', label: 'Đặt sân', path: ROUTES.COURT_DETAIL, icon: <ScheduleOutlined /> },
+    { key: 'booking history', label: 'Lịch sử đặt sân', path: ROUTES.MY_BOOKINGS, icon: <ScheduleOutlined /> },
     { key: 'about', label: 'Giới thiệu', path: '/about', icon: <CustomerServiceOutlined /> },
     { key: 'contact', label: 'Liên hệ', path: '/contact', icon: <CustomerServiceOutlined /> },
   ];

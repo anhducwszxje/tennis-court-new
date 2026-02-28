@@ -1,117 +1,33 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Button, Spin, Empty } from 'antd';
+import useFetch from '../../hooks/useFetch';
 import './MyBookingsHistoryPage.css';
 
 const MyHistoryBookingPage = () => {
+  const navigate = useNavigate();
+
+  // Fetch bookings from API - backend will get userId from authentication token
+  const { data: bookingsData, loading, error } = useFetch(
+    '/bookings/user', // Backend endpoint that uses auth token to get userId
+    {},
+    true // Always fetch when component mounts
+  );
+
   const [bookings, setBookings] = useState([]);
   const [filteredBookings, setFilteredBookings] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all'); // all, upcoming, past, cancelled
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [showCancelModal, setShowCancelModal] = useState(false);
 
-  // Mock data - Replace with actual API call
+  // Update bookings when data is fetched
   useEffect(() => {
-    const fetchBookings = async () => {
-      setLoading(true);
-      try {
-        // Simulate API call
-        await new Promise(resolve => setTimeout(resolve, 1500));
-        
-        const mockBookings = [
-          {
-            id: 'BK-2026-001',
-            courtType: 'tennis',
-            courtName: 'Tennis Court',
-            date: '2026-02-15',
-            timeSlot: '14:00',
-            duration: '2',
-            numberOfPeople: '4',
-            status: 'upcoming',
-            fullName: 'Nguyen Van A',
-            email: 'nguyenvana@email.com',
-            phone: '+84 123 456 789',
-            notes: 'Please prepare extra tennis balls',
-            bookingDate: '2026-02-01',
-            totalPrice: 500000
-          },
-          {
-            id: 'BK-2026-002',
-            courtType: 'badminton',
-            courtName: 'Badminton Court',
-            date: '2026-02-08',
-            timeSlot: '10:00',
-            duration: '1.5',
-            numberOfPeople: '2',
-            status: 'upcoming',
-            fullName: 'Tran Thi B',
-            email: 'tranthib@email.com',
-            phone: '+84 987 654 321',
-            notes: '',
-            bookingDate: '2026-01-25',
-            totalPrice: 300000
-          },
-          {
-            id: 'BK-2026-003',
-            courtType: 'basketball',
-            courtName: 'Basketball Court',
-            date: '2026-01-28',
-            timeSlot: '18:00',
-            duration: '2',
-            numberOfPeople: '10',
-            status: 'completed',
-            fullName: 'Le Van C',
-            email: 'levanc@email.com',
-            phone: '+84 111 222 333',
-            notes: 'Team practice session',
-            bookingDate: '2026-01-20',
-            totalPrice: 600000
-          },
-          {
-            id: 'BK-2026-004',
-            courtType: 'golf',
-            courtName: 'Golf Course',
-            date: '2026-01-15',
-            timeSlot: '08:00',
-            duration: '3',
-            numberOfPeople: '4',
-            status: 'completed',
-            fullName: 'Pham Thi D',
-            email: 'phamthid@email.com',
-            phone: '+84 444 555 666',
-            notes: 'Early morning tee time',
-            bookingDate: '2026-01-05',
-            totalPrice: 1200000
-          },
-          {
-            id: 'BK-2026-005',
-            courtType: 'tennis',
-            courtName: 'Tennis Court',
-            date: '2026-01-20',
-            timeSlot: '16:00',
-            duration: '1',
-            numberOfPeople: '2',
-            status: 'cancelled',
-            fullName: 'Hoang Van E',
-            email: 'hoangvane@email.com',
-            phone: '+84 777 888 999',
-            notes: 'Weather concerns',
-            bookingDate: '2026-01-10',
-            totalPrice: 250000
-          }
-        ];
-
-        setBookings(mockBookings);
-        setFilteredBookings(mockBookings);
-      } catch (error) {
-        console.error('Error fetching bookings:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchBookings();
-  }, []);
+    if (bookingsData) {
+      setBookings(bookingsData);
+      setFilteredBookings(bookingsData);
+    }
+  }, [bookingsData]);
 
   // Filter bookings
   useEffect(() => {
@@ -127,7 +43,7 @@ const MyHistoryBookingPage = () => {
       filtered = filtered.filter(booking =>
         booking.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
         booking.courtName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        booking.fullName.toLowerCase().includes(searchQuery.toLowerCase())
+        booking.userName?.toLowerCase().includes(searchQuery.toLowerCase())
       );
     }
 
@@ -191,6 +107,46 @@ const MyHistoryBookingPage = () => {
       currency: 'VND'
     }).format(amount);
   };
+
+  const handleGoBack = () => {
+    navigate('/');
+  };
+
+  if (loading) {
+    return (
+      <div className="history-page">
+        <div className="loading-container">
+          <Spin size="large" />
+          <p style={{ color: 'var(--text-secondary)', marginTop: 16 }}>
+            Đang tải lịch sử đặt sân...
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="history-page">
+        <div className="error-container">
+          <Empty 
+            description={
+              error.status === 401 
+                ? "Vui lòng đăng nhập để xem lịch sử đặt sân"
+                : "Không thể tải lịch sử đặt sân"
+            } 
+          />
+          <Button 
+            type="primary" 
+            onClick={() => error.status === 401 ? navigate('/login') : handleGoBack()} 
+            style={{ marginTop: 20 }}
+          >
+            {error.status === 401 ? 'Đăng nhập' : 'Quay lại trang chủ'}
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="history-page">

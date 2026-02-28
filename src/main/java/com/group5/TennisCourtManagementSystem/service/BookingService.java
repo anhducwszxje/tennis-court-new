@@ -9,7 +9,7 @@ import java.util.List;
 public interface BookingService{
     Booking createBooking(String username, Long courtId, LocalDateTime start, LocalDateTime end, String note);
     Booking updateBooking(Long bookingId, Long courtId, LocalDateTime start, LocalDateTime end, String note, BookingStatus status);
-    List<Booking> getMyHistory(Long userId);
+    List<Booking> getMyHistory(String username);
     Booking getBookingById(Long bookingId);
     List<Booking> getBookingsByCourtId(Long courtId);
     Booking cancelBooking(Long bookingId);

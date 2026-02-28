@@ -76,7 +76,7 @@ export const ROUTES = {
   // Bookings
   BOOKINGPAGE: '/booking-page',
   BOOKING: '/booking/:courtId',
-  MY_BOOKINGS: '/my-bookings',
+  MY_BOOKINGS: '/bookings/user',
   BOOKING_DETAIL: '/booking/detail/:bookingId',
 
   // User

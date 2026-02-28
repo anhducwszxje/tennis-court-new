@@ -96,8 +96,10 @@ public class BookingServiceImpl implements BookingService {
     }
 
     //Lấy lịch sử đặt sân của một người dùng
-    public List<Booking> getMyHistory(Long userId) {
-        return bookingRepository.findByUserUserID(userId);
+    public List<Booking> getMyHistory(String username) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng với tên: " + username));
+        return bookingRepository.findByUserUserID(user.getUserID());
     }
 
     // Tìm Booking từ ID
