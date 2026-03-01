@@ -24,7 +24,6 @@ export default function BookingForm({ courtId }) {
         "endTime",
       ]);
 
-      // const courtId = courtId;
       const date = values.date.format("YYYY-MM-DD");
       const startTime = values.startTime.format("HH:mm");
       const endTime = values.endTime.format("HH:mm");

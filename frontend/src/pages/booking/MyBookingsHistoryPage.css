@@ -438,13 +438,21 @@
   font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
 }
 
 .status-icon {
   font-size: 14px;
 }
 
-.status-upcoming {
+.status-pending {
+  background: rgba(251, 191, 36, 0.15);
+  color: #fbbf24;
+  border: 1px solid rgba(251, 191, 36, 0.3);
+}
+
+.status-confirmed {
   background: rgba(59, 130, 246, 0.15);
   color: var(--status-upcoming);
   border: 1px solid rgba(59, 130, 246, 0.3);

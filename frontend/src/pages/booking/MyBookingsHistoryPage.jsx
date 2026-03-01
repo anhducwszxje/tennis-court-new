@@ -13,7 +13,9 @@ const MyHistoryBookingPage = () => {
     {},
     true // Always fetch when component mounts
   );
-
+  console.log("loading:", loading);
+  console.log("error:", error);
+  console.log("bookingsData:", bookingsData);
   const [bookings, setBookings] = useState([]);
   const [filteredBookings, setFilteredBookings] = useState([]);
   const [filter, setFilter] = useState('all'); // all, upcoming, past, cancelled
@@ -41,8 +43,8 @@ const MyHistoryBookingPage = () => {
     // Filter by search query
     if (searchQuery) {
       filtered = filtered.filter(booking =>
-        booking.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        booking.courtName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        booking.id?.toString().includes(searchQuery) ||
+        booking.courtName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         booking.userName?.toLowerCase().includes(searchQuery.toLowerCase())
       );
     }
@@ -63,9 +65,11 @@ const MyHistoryBookingPage = () => {
       // Update booking status
       setBookings(prev => prev.map(booking =>
         booking.id === selectedBooking.id
-          ? { ...booking, status: 'cancelled' }
+          ? { ...booking, status: 'CANCELLED' }
           : booking
+          
       ));
+      
 
       setShowCancelModal(false);
       setSelectedBooking(null);
@@ -73,15 +77,29 @@ const MyHistoryBookingPage = () => {
       console.error('Error cancelling booking:', error);
     }
   };
+  
+  {filteredBookings.map((booking) => {
+
+    const isUpcoming =
+      new Date(booking.startTime) > new Date() &&
+      booking.status !== 'CANCELLED';
+
+    return (
+      <div key={booking.id}>
+        {isUpcoming && <button>Cancel</button>}
+      </div>
+    );
+  })}
 
   const getStatusBadge = (status) => {
     const statusConfig = {
-      upcoming: { label: 'Upcoming', class: 'status-upcoming', icon: '📅' },
-      completed: { label: 'Completed', class: 'status-completed', icon: '✓' },
-      cancelled: { label: 'Cancelled', class: 'status-cancelled', icon: '✕' }
+      PENDING: { label: 'PENDING', class: 'status-PENDING', icon: '📅' },
+      COMPLETED: { label: 'COMPLETED', class: 'status-COMPLETED', icon: '✓' },
+      CANCELLED: { label: 'CANCELLED', class: 'status-CANCELLED', icon: '✕' },
+      CONFIRMED : {label: "CONFIRMED", class: 'status-CONFIRMED', icon: '✓'}
     };
 
-    const config = statusConfig[status] || statusConfig.upcoming;
+    const config = statusConfig[status] || statusConfig.PENDING;
 
     return (
       <span className={`status-badge ${config.class}`}>
@@ -91,15 +109,6 @@ const MyHistoryBookingPage = () => {
     );
   };
 
-  const getCourtIcon = (courtType) => {
-    const icons = {
-      tennis: '🎾',
-      badminton: '🏸',
-      basketball: '🏀',
-      golf: '⛳'
-    };
-    return icons[courtType] || '🏟️';
-  };
 
   const formatCurrency = (amount) => {
     return new Intl.NumberFormat('vi-VN', {
@@ -157,7 +166,7 @@ const MyHistoryBookingPage = () => {
             <h1 className="page-title">My Bookings</h1>
             <p className="page-subtitle">Track and manage all your court reservations</p>
           </div>
-          <button className="btn-new-booking" onClick={() => window.location.href = '/booking'}>
+          <button className="btn-new-booking" onClick={() => window.location.href = '/courts'}>
             <span>+ New Booking</span>
           </button>
         </div>
@@ -175,30 +184,39 @@ const MyHistoryBookingPage = () => {
               <span className="tab-count">{bookings.length}</span>
             </button>
             <button
-              className={`filter-tab ${filter === 'upcoming' ? 'active' : ''}`}
-              onClick={() => setFilter('upcoming')}
+              className={`filter-tab ${filter === 'PENDING' ? 'active' : ''}`}
+              onClick={() => setFilter('PENDING')}
             >
               Upcoming
               <span className="tab-count">
-                {bookings.filter(b => b.status === 'upcoming').length}
+                {bookings.filter(b => b.status === 'PENDING').length}
               </span>
             </button>
             <button
-              className={`filter-tab ${filter === 'completed' ? 'active' : ''}`}
-              onClick={() => setFilter('completed')}
+              className={`filter-tab ${filter === 'CONFIRMED' ? 'active' : ''}`}
+              onClick={() => setFilter('CONFIRMED')}
             >
-              Completed
+              CONFIRMED
               <span className="tab-count">
-                {bookings.filter(b => b.status === 'completed').length}
+                {bookings.filter(b => b.status === 'CONFIRMED').length}
               </span>
             </button>
             <button
-              className={`filter-tab ${filter === 'cancelled' ? 'active' : ''}`}
-              onClick={() => setFilter('cancelled')}
+              className={`filter-tab ${filter === 'COMPLETED' ? 'active' : ''}`}
+              onClick={() => setFilter('COMPLETED')}
             >
-              Cancelled
+              COMPLETED
               <span className="tab-count">
-                {bookings.filter(b => b.status === 'cancelled').length}
+                {bookings.filter(b => b.status === 'COMPLETED').length}
+              </span>
+            </button>
+            <button
+              className={`filter-tab ${filter === 'CANCELLED' ? 'active' : ''}`}
+              onClick={() => setFilter('CANCELLED')}
+            >
+              CANCELLED
+              <span className="tab-count">
+                {bookings.filter(b => b.status === 'CANCELLED').length}
               </span>
             </button>
           </div>
@@ -250,7 +268,6 @@ const MyHistoryBookingPage = () => {
                 >
                   <div className="card-header">
                     <div className="court-info">
-                      <div className="court-icon-large">{getCourtIcon(booking.courtType)}</div>
                       <div>
                         <h3 className="court-name">{booking.courtName}</h3>
                         <span className="booking-id">#{booking.id}</span>
@@ -264,7 +281,7 @@ const MyHistoryBookingPage = () => {
                       <div className="info-item">
                         <span className="info-label">Date</span>
                         <span className="info-value">
-                          {new Date(booking.date).toLocaleDateString('en-US', {
+                          {new Date(booking.startTime).toLocaleDateString('en-US', {
                             weekday: 'short',
                             year: 'numeric',
                             month: 'short',
@@ -275,12 +292,19 @@ const MyHistoryBookingPage = () => {
 
                       <div className="info-item">
                         <span className="info-label">Time</span>
-                        <span className="info-value">{booking.timeSlot}</span>
+                        <span className="info-value">
+                          {new Date(booking.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          {' - '}
+                          {new Date(booking.endTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        </span>
                       </div>
 
                       <div className="info-item">
                         <span className="info-label">Duration</span>
-                        <span className="info-value">{booking.duration}h</span>
+                        <span className="info-value">{(
+                          (new Date(booking.endTime) - new Date(booking.startTime))
+                          / (1000 * 60 * 60)
+                        ).toFixed(1)}h</span>
                       </div>
 
                       <div className="info-item">
@@ -304,7 +328,7 @@ const MyHistoryBookingPage = () => {
                     </div>
 
                     <div className="card-actions">
-                      {booking.status === 'upcoming' && (
+                      {isUpcoming && (
                         <>
                           <button className="btn-action btn-edit">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
@@ -345,7 +369,7 @@ const MyHistoryBookingPage = () => {
             <h2 className="modal-title">Cancel Booking?</h2>
             <p className="modal-description">
               Are you sure you want to cancel this booking for <strong>{selectedBooking?.courtName}</strong> on{' '}
-              <strong>{new Date(selectedBooking?.date).toLocaleDateString()}</strong>?
+              <strong>{new Date(selectedBooking?.startTime).toLocaleDateString()}</strong>?
             </p>
             <p className="modal-warning">
               This action cannot be undone. Refund policies may apply.
