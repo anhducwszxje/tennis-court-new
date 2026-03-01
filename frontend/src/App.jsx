@@ -53,11 +53,12 @@ function App() {
               <Route path={ROUTES.REGISTER} element={<RegisterPage />} />
               <Route path={ROUTES.COURTS} element={<CourtsPage />} />
               <Route path={ROUTES.COURT_DETAIL} element={<CourtDetailPage />} />
+                <Route path={ROUTES.BOOKING} element={<BookingPage />} />
+                <Route path={ROUTES.MY_BOOKINGS} element={<MyBookingsHistoryPage />} />
 
               {/* cần đăng nhập */}
               <Route element={<PrivateRoute allowedRoles={['CUSTOMER', 'ADMIN', 'STAFF']} />}>
-                <Route path={ROUTES.BOOKING} element={<BookingPage />} />
-                <Route path={ROUTES.MY_BOOKINGS} element={<MyBookingsHistoryPage />} />
+
                 <Route path={ROUTES.PROFILE} element={<ProfilePage />} />
               </Route>
 

@@ -16,11 +16,19 @@ const useFetch = (url, params = {}, immediate = true) => {
         params: { ...params, ...overrideParams }
       });
 
-      // format: { code, message, result }
-      if (response.code === 0) {
-        setData(response.result);
+      // Hỗ trợ 2 format:
+      // 1. { code: 0, result: [...] }  - AuthController, v.v.
+      // 2. [...] hoặc {...}            - BookingController trả về trực tiếp
+      if (response && typeof response === 'object' && 'code' in response) {
+        // Format có wrapper
+        if (response.code === 0) {
+          setData(response.result);
+        } else {
+          setError(response.message || 'Có lỗi xảy ra');
+        }
       } else {
-        setError(response.message || 'Có lỗi xảy ra');
+        // Format trả về trực tiếp (array hoặc object)
+        setData(response);
       }
 
       return response;
