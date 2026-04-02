@@ -21,6 +21,7 @@ const BookingPage = lazy(() => import('./pages/booking/BookingPage.jsx'));
 const MyBookingsHistoryPage = lazy(() => import('./pages/booking/MyBookingsHistoryPage'));
 const ProfilePage = lazy(() => import('./pages/user/ProfilePage'));
 const NotFoundPage = lazy(() => import('./pages/errors/NotFoundPage'));
+const ForbiddenPage = lazy(() => import('./pages/errors/ForbiddenPage'));
 
 // admin
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
@@ -57,7 +58,7 @@ function App() {
                 <Route path={ROUTES.MY_BOOKINGS} element={<MyBookingsHistoryPage />} />
 
               {/* cần đăng nhập */}
-              <Route element={<PrivateRoute allowedRoles={['CUSTOMER', 'ADMIN', 'STAFF']} />}>
+              <Route element={<PrivateRoute allowedRoles={['USER', 'CUSTOMER', 'ADMIN', 'STAFF']} />}>
 
                 <Route path={ROUTES.PROFILE} element={<ProfilePage />} />
               </Route>
@@ -68,6 +69,7 @@ function App() {
               </Route>
 
               {/* 404 */}
+              <Route path={ROUTES.FORBIDDEN} element={<ForbiddenPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </Suspense>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Form, Input, Button, Checkbox, Divider, message } from 'antd';
 import { UserOutlined, LockOutlined, GoogleOutlined, FacebookOutlined } from '@ant-design/icons';
@@ -13,9 +13,15 @@ import './AuthPages.css';
  */
 const LoginPage = () => {
   const [loading, setLoading] = useState(false);
-  const { login } = useApp();
+  const { login, isAuthenticated, authInitialized } = useApp();
   const navigate = useNavigate();
   const location = useLocation();
+
+  useEffect(() => {
+    if (authInitialized && isAuthenticated) {
+      navigate(ROUTES.HOME, { replace: true });
+    }
+  }, [authInitialized, isAuthenticated, navigate]);
 
   // Redirect về trang trước đó sau khi login
   const from = location.state?.from || ROUTES.HOME;

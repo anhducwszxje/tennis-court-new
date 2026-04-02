@@ -52,6 +52,7 @@ public class UserController {
     }
 
     @GetMapping("/{userId}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ApiResponse<UserResponse> getUser(@PathVariable("userId") Long userId) {
         UserResponse result = userService.getUserById(userId);
 
@@ -74,6 +75,7 @@ public class UserController {
     }
 
     @PutMapping("/{userId}")
+    @PreAuthorize("hasRole('ADMIN') or #userId == principal.id")
     public ApiResponse<UserResponse> updateUser(
             @PathVariable Long userId,
             @RequestBody @Valid UserUpdateRequest request) {
@@ -87,6 +89,7 @@ public class UserController {
     }
 
     @DeleteMapping("/{userId}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ApiResponse<Void> deleteUser(@PathVariable Long userId) {
         userService.deleteUser(userId);
 
