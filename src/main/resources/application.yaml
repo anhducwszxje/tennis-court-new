@@ -1,15 +1,15 @@
 server:
-  port: 8080
+  port: 8000
 
 spring:
   application:
     name: Tennis Court Management System
 
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/tennis_court}
-    username: ${DB_USERNAME:postgres}
-    password: ${DB_PASSWORD:password}
-    driver-class-name: org.postgresql.Driver
+    url: ${DB_URL:jdbc:mysql://localhost:3306/tennis_court?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=utf8}
+    username: ${DB_USERNAME:tennis_user}
+    password: ${DB_PASSWORD:tennis_password}
+    driver-class-name: com.mysql.cj.jdbc.Driver
     hikari:
       maximum-pool-size: 5
       minimum-idle: 2
@@ -24,12 +24,13 @@ spring:
     properties:
       hibernate:
         format_sql: true
+        dialect: org.hibernate.dialect.MySQLDialect
     generate-ddl: true
 
   sql:
     init:
       mode: never
-      platform: postgresql
+      platform: mysql
 
   mail:
     host: smtp.gmail.com
@@ -58,7 +59,7 @@ momo:
   secret-key: ${MOMO_SECRET_KEY:your-secret-key}
   endpoint: https://test-payment.momo.vn/v2/gateway/api/create
   redirect-url: http://localhost:5173/payment/callback
-  ipn-url: http://localhost:8080/api/payment/momo/ipn
+  ipn-url: http://localhost:8000/api/payment/momo/ipn
 
 gemini:
   api-key: ${GEMINI_API_KEY:your-gemini-api-key}
