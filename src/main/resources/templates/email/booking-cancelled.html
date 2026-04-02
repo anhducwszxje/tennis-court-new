@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Hủy đặt sân</title>
+</head>
+
+<body style="font-family: Arial, sans-serif; color: #222;">
+    <h2>Xin chào <span th:text="${fullName}">Khách hàng</span>,</h2>
+    <p>Đơn đặt sân của bạn đã được hủy.</p>
+    <ul>
+        <li>Mã booking: <strong th:text="${bookingId}">0</strong></li>
+        <li>Sân: <strong th:text="${courtName}">Sân A1</strong></li>
+        <li>Bắt đầu: <strong th:text="${startTime}">2026-01-01T08:00</strong></li>
+        <li>Kết thúc: <strong th:text="${endTime}">2026-01-01T09:00</strong></li>
+        <li>Lý do: <strong th:text="${reason}">Theo yêu cầu khách hàng</strong></li>
+    </ul>
+    <p>Nếu cần hỗ trợ, vui lòng liên hệ quản trị viên.</p>
+</body>
+
+</html>

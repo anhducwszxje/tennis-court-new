@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Xác nhận đặt sân</title>
+</head>
+
+<body style="font-family: Arial, sans-serif; color: #222;">
+    <h2>Xin chào <span th:text="${fullName}">Khách hàng</span>,</h2>
+    <p>Đặt sân của bạn đã được xác nhận thành công.</p>
+    <ul>
+        <li>Mã booking: <strong th:text="${bookingId}">0</strong></li>
+        <li>Sân: <strong th:text="${courtName}">Sân A1</strong></li>
+        <li>Địa điểm: <strong th:text="${address}">Địa chỉ sân</strong></li>
+        <li>Bắt đầu: <strong th:text="${startTime}">2026-01-01T08:00</strong></li>
+        <li>Kết thúc: <strong th:text="${endTime}">2026-01-01T09:00</strong></li>
+        <li>Tổng tiền: <strong th:text="${totalPrice}">150000</strong> VND</li>
+    </ul>
+    <p>Cảm ơn bạn đã sử dụng hệ thống.</p>
+</body>
+
+</html>

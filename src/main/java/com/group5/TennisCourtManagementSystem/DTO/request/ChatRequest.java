@@ -1,0 +1,20 @@
+package com.group5.TennisCourtManagementSystem.DTO.request;
+
+import jakarta.validation.constraints.NotBlank;
+import lombok.*;
+import lombok.experimental.FieldDefaults;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+@FieldDefaults(level = AccessLevel.PRIVATE)
+public class ChatRequest {
+
+    @NotBlank(message = "Message must not be blank")
+    String message;
+
+    Long userId;
+
+    String sessionId;
+}

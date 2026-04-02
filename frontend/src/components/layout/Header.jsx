@@ -1,11 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, Button, Dropdown, Badge, Avatar, Drawer } from 'antd';
+import { Button, Dropdown, Avatar, Drawer } from 'antd';
 import {
   UserOutlined,
   LogoutOutlined,
   SettingOutlined,
-  BellOutlined,
   MenuOutlined,
   CloseOutlined,
   HomeOutlined,
@@ -18,6 +17,7 @@ import {
 } from '@ant-design/icons';
 import { useApp } from '../../context/AppContext';
 import { ROUTES } from '../../utils/constants';
+import NotificationBell from '../notification/NotificationBell';
 import './Header.css';
 
 /**
@@ -133,14 +133,7 @@ const Header = () => {
         <div className="header-actions desktop-actions">
           {isAuthenticated ? (
             <>
-              {/* Notifications */}
-              <Badge count={3} size="small">
-                <Button
-                  type="text"
-                  icon={<BellOutlined />}
-                  className="action-btn"
-                />
-              </Badge>
+              <NotificationBell />
 
               {/* User Menu */}
               <Dropdown

@@ -10,6 +10,7 @@ import Footer from './components/layout/Footer';
 // common
 import PrivateRoute from './components/common/PrivateRoute';
 import ErrorBoundary from './components/common/ErrorBoundary';
+import ChatbotWidget from './components/chatbot/ChatbotWidget';
 
 // pages - lazy load cho nhanh
 const HomePage = lazy(() => import('./pages/HomePage'));
@@ -53,8 +54,8 @@ function App() {
               <Route path={ROUTES.REGISTER} element={<RegisterPage />} />
               <Route path={ROUTES.COURTS} element={<CourtsPage />} />
               <Route path={ROUTES.COURT_DETAIL} element={<CourtDetailPage />} />
-                <Route path={ROUTES.BOOKING} element={<BookingPage />} />
-                <Route path={ROUTES.MY_BOOKINGS} element={<MyBookingsHistoryPage />} />
+              <Route path={ROUTES.BOOKING} element={<BookingPage />} />
+              <Route path={ROUTES.MY_BOOKINGS} element={<MyBookingsHistoryPage />} />
 
               {/* cần đăng nhập */}
               <Route element={<PrivateRoute allowedRoles={['CUSTOMER', 'ADMIN', 'STAFF']} />}>
@@ -73,6 +74,7 @@ function App() {
           </Suspense>
         </main>
 
+        <ChatbotWidget />
         <Footer />
       </div>
     </ErrorBoundary>

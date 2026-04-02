@@ -33,7 +33,9 @@ public class SecurityConfig {
             "/api/auth/login",
             "/api/auth/register",
             "/api/auth/refresh",
-            "/api/auth/introspect"
+            "/api/auth/introspect",
+            "/api/chatbot/chat",
+            "/api/dev/test/**"
     };
 
     @Value(value = "${jwt.SIGNKEY}")

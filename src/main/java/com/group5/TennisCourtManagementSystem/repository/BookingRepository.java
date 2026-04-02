@@ -1,7 +1,6 @@
 package com.group5.TennisCourtManagementSystem.repository;
 
 import com.group5.TennisCourtManagementSystem.entity.Booking;
-import com.group5.TennisCourtManagementSystem.enums.BookingStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -25,4 +24,10 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     );
 
     List<Booking> findByUserUserID(long userId);
+
+    @Query("SELECT b FROM Booking b WHERE b.status <> 'CANCELLED' AND b.startTime BETWEEN :fromTime AND :toTime")
+    List<Booking> findUpcomingBookingsForReminder(
+            @Param("fromTime") LocalDateTime fromTime,
+            @Param("toTime") LocalDateTime toTime
+    );
 }
