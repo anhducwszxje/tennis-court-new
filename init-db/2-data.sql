@@ -1,6 +1,3 @@
-INSERT INTO users (username, email, password, first_name, last_name, phone_number, role)
-VALUES ('admin', 'admin@tennis.com', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjqQBWRQAROMPabcdef', 'Admin', 'System', '0123456789', 'ADMIN');
-
 INSERT INTO courts (name, address, description, price_per_hour, image_url, is_active)
 VALUES
     ('San A1', '123 Duong ABC, Quan 1', 'San tennis tieu chuan quoc te', 150000.00, '/images/court-a1.jpg', true),
