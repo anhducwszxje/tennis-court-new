@@ -116,7 +116,7 @@ const CourtDetailPage = () => {
               >
                 <div className="main-image">
                   <img
-                    src={displayCourt.images?.[selectedImage] || displayCourt.imageUrl}
+                    src={displayCourt.images?.length > 0 ? (displayCourt.images[selectedImage]?.url ? `/${displayCourt.images[selectedImage].url}` : displayCourt.images[selectedImage]) : (displayCourt.imageUrl || 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=800')}
                     alt={displayCourt.name}
                   />
                   <div className="image-tags">
@@ -136,7 +136,7 @@ const CourtDetailPage = () => {
                         className={`thumbnail ${selectedImage === index ? 'active' : ''}`}
                         onClick={() => setSelectedImage(index)}
                       >
-                        <img src={img} alt={`View ${index + 1}`} />
+                        <img src={img.url ? `/${img.url}` : img} alt={`View ${index + 1}`} />
                       </div>
                     ))}
                   </div>
