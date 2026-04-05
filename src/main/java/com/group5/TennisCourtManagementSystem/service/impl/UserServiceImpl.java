@@ -49,8 +49,31 @@ public class UserServiceImpl implements UserService {
         User user = userMapper.toUser(request);
         user.setPassword(passwordEncoder.encode(request.getPassword()));
         Set<Role> roles = new HashSet<>();
+        
         Optional<Role> roleUser = roleRepository.findById("USER");
-        roles.add(roleUser.get());
+        
+        boolean isAdmin = false;
+        boolean isStaff = false;
+        var auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated() && !auth.getName().equals("anonymousUser")) {
+            isAdmin = auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+            isStaff = auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_STAFF"));
+        }
+
+        if (request.getRoles() != null && !request.getRoles().isEmpty()) {
+            if (isAdmin) {
+                var requestedRoles = roleRepository.findAllById(request.getRoles());
+                roles.addAll(requestedRoles);
+            } else if (isStaff) {
+                // Staff only creates USER
+                roles.add(roleUser.get()); 
+            } else {
+                roles.add(roleUser.get());
+            }
+        } else {
+            roles.add(roleUser.get());
+        }
+        
         user.setRoles(roles);
 
         user =  userRepository.save(user);
@@ -60,11 +83,32 @@ public class UserServiceImpl implements UserService {
     public UserResponse updateUser(Long userID, UserUpdateRequest request){
         log.info("UserServiceImpl : updateUser");
         User user = userRepository.findById(userID).orElseThrow(()-> new AppException(ErrorCode.USER_NOT_FOUND));
+
+        var auth = SecurityContextHolder.getContext().getAuthentication();
+        boolean isAdmin = false;
+        boolean isStaff = false;
+        if (auth != null && auth.isAuthenticated() && !auth.getName().equals("anonymousUser")) {
+            isAdmin = auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+            isStaff = auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_STAFF"));
+        }
+        
+        // Cấm nhân viên STAFF thay đổi thông tin của quản trị viên ADMIN hoặc nhân viên STAFF khác
+        if (isStaff && !isAdmin) {
+            boolean isUpdatingAdminOrStaff = user.getRoles().stream()
+                .anyMatch(r -> r.getName().equals("ADMIN") || r.getName().equals("STAFF"));
+            if (isUpdatingAdminOrStaff && !auth.getName().equals(user.getUsername())) {
+                throw new AppException(ErrorCode.UNAUTHORIZED);
+            }
+        }
+
         userMapper.updateUser(user,request);
 
-        if(request.getRoles() != null && !request.getRoles().isEmpty()){
-            var roles = roleRepository.findAllById(request.getRoles());
-            user.setRoles(new HashSet<>(roles));
+        // Chỉ ADMIN mới cho phép thay đổi quyền hạn được chỉ định, các cấp độ khác không có quyền đổi Role của bất kz tài khoản nào.
+        if (isAdmin) {
+            if(request.getRoles() != null && !request.getRoles().isEmpty()){
+                var roles = roleRepository.findAllById(request.getRoles());
+                user.setRoles(new HashSet<>(roles));
+            }
         }
 
         if (request.getPassword() != null && !request.getPassword().isEmpty()) {
