@@ -1,21 +1,98 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
-
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Nhắc lịch đặt sân</title>
+    <style>
+        body { margin: 0; padding: 0; background-color: #f3f5f7; font-family: Arial, Helvetica, sans-serif; color: #1f2937; }
+        .container { width: 100%; padding: 24px 12px; }
+        .card { width: 100%; max-width: 640px; margin: 0 auto; background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 14px; overflow: hidden; }
+        .header { padding: 22px 28px; background-color: #1d4ed8; color: #ffffff; }
+        .brand { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.6px; text-transform: uppercase; opacity: 0.9; }
+        .title { margin: 0; font-size: 24px; line-height: 1.3; }
+        .content { padding: 24px 28px; font-size: 15px; line-height: 1.65; }
+        .alert { margin: 14px 0 18px; padding: 12px 14px; border: 1px solid #bfdbfe; border-radius: 8px; background-color: #eff6ff; color: #1e40af; }
+        .info-box { width: 100%; border-collapse: collapse; margin: 16px 0; background-color: #f8fafc; border: 1px solid #e5e7eb; border-radius: 10px; overflow: hidden; }
+        .info-box th { text-align: left; padding: 12px 14px; background-color: #dbeafe; color: #1e3a8a; font-size: 14px; }
+        .info-box td { padding: 10px 14px; border-top: 1px solid #e5e7eb; font-size: 14px; vertical-align: top; }
+        .label { width: 38%; color: #6b7280; }
+        .value { width: 62%; color: #111827; font-weight: 600; }
+        .footer { padding: 16px 28px; background-color: #f8fafc; border-top: 1px solid #e5e7eb; font-size: 12px; color: #6b7280; }
+        @media (max-width: 640px) {
+            .header, .content, .footer { padding: 18px 16px; }
+            .title { font-size: 20px; }
+        }
+    </style>
 </head>
+<body>
+    <table role="presentation" class="container" cellpadding="0" cellspacing="0">
+        <tr>
+            <td align="center">
+                <table role="presentation" class="card" cellpadding="0" cellspacing="0">
+                    <tr>
+                        <td class="header">
+                            <p class="brand">Tennis Court Management</p>
+                            <h1 class="title">Nhắc lịch đặt sân sắp tới</h1>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="content">
+                            <p>Xin chào <strong th:text="${fullName}">Khách hàng</strong>,</p>
+                            <p>Bạn có lịch đặt sân trong vòng 24 giờ tới. Vui lòng kiểm tra lại thông tin bên dưới:</p>
 
-<body style="font-family: Arial, sans-serif; color: #222;">
-    <h2>Xin chào <span th:text="${fullName}">Khách hàng</span>,</h2>
-    <p>Đây là email nhắc lịch: bạn có lịch đặt sân trong vòng 24 giờ tới.</p>
-    <ul>
-        <li>Sân: <strong th:text="${courtName}">Sân A1</strong></li>
-        <li>Địa điểm: <strong th:text="${address}">Địa chỉ sân</strong></li>
-        <li>Thời gian bắt đầu: <strong th:text="${startTime}">2026-01-01T08:00</strong></li>
-        <li>Thời gian kết thúc: <strong th:text="${endTime}">2026-01-01T09:00</strong></li>
-    </ul>
-    <p>Chúc bạn có buổi tập hiệu quả.</p>
+                            <div class="alert">
+                                <strong>Khung giờ thi đấu:</strong> <span th:text="${formattedTimeRange}">18:00 - 19:30</span>
+                                (<span th:text="${formattedBookingDate}">01/04/2026</span>)
+                            </div>
+
+                            <table role="presentation" class="info-box" cellpadding="0" cellspacing="0">
+                                <tr>
+                                    <th colspan="2">Chi tiết lịch đặt sân</th>
+                                </tr>
+                                <tr>
+                                    <td class="label">Mã booking</td>
+                                    <td class="value" th:text="${bookingId}">0</td>
+                                </tr>
+                                <tr>
+                                    <td class="label">Tên sân</td>
+                                    <td class="value" th:text="${courtName}">Sân A1</td>
+                                </tr>
+                                <tr>
+                                    <td class="label">Địa chỉ sân</td>
+                                    <td class="value" th:text="${address}">Địa chỉ sân</td>
+                                </tr>
+                                <tr>
+                                    <td class="label">Bắt đầu</td>
+                                    <td class="value" th:text="${formattedStartTime}">18:00 ngày 01/04/2026</td>
+                                </tr>
+                                <tr>
+                                    <td class="label">Kết thúc</td>
+                                    <td class="value" th:text="${formattedEndTime}">19:30 ngày 01/04/2026</td>
+                                </tr>
+                                <tr>
+                                    <td class="label">Thời lượng</td>
+                                    <td class="value" th:text="${bookingDuration}">1 giờ 30 phút</td>
+                                </tr>
+                                <tr>
+                                    <td class="label">Tổng chi phí</td>
+                                    <td class="value" th:text="${formattedTotalPrice}">150.000 ₫</td>
+                                </tr>
+                            </table>
+
+                            <p>Để buổi tập diễn ra thuận lợi, bạn nên đến sớm 10-15 phút trước giờ bắt đầu để chuẩn bị.</p>
+                            <p>Chúc bạn có một buổi tập hiệu quả.</p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="footer">
+                            Email tự động từ Tennis Court Management. Vui lòng không phản hồi trực tiếp email này.<br>
+                            © <span th:text="${year}">2026</span> Tennis Court Management System.
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
 </body>
-
 </html>

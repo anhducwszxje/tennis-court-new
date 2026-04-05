@@ -1,23 +1,105 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
-
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Xác nhận đặt sân</title>
+    <style>
+        body { margin: 0; padding: 0; background-color: #f3f5f7; font-family: Arial, Helvetica, sans-serif; color: #1f2937; }
+        .container { width: 100%; padding: 24px 12px; }
+        .card { width: 100%; max-width: 640px; margin: 0 auto; background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 14px; overflow: hidden; }
+        .header { padding: 22px 28px; background-color: #0f766e; color: #ffffff; }
+        .brand { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.6px; text-transform: uppercase; opacity: 0.9; }
+        .title { margin: 0; font-size: 24px; line-height: 1.3; }
+        .content { padding: 24px 28px; font-size: 15px; line-height: 1.65; }
+        .info-box { width: 100%; border-collapse: collapse; margin: 16px 0; background-color: #f8fafc; border: 1px solid #e5e7eb; border-radius: 10px; overflow: hidden; }
+        .info-box th { text-align: left; padding: 12px 14px; background-color: #ecfeff; color: #0f766e; font-size: 14px; }
+        .info-box td { padding: 10px 14px; border-top: 1px solid #e5e7eb; font-size: 14px; vertical-align: top; }
+        .label { width: 38%; color: #6b7280; }
+        .value { width: 62%; color: #111827; font-weight: 600; }
+        .tag { display: inline-block; padding: 4px 10px; border-radius: 999px; background-color: #d1fae5; color: #065f46; font-size: 12px; font-weight: 700; }
+        .footer { padding: 16px 28px; background-color: #f8fafc; border-top: 1px solid #e5e7eb; font-size: 12px; color: #6b7280; }
+        @media (max-width: 640px) {
+            .header, .content, .footer { padding: 18px 16px; }
+            .title { font-size: 20px; }
+        }
+    </style>
 </head>
+<body>
+    <table role="presentation" class="container" cellpadding="0" cellspacing="0">
+        <tr>
+            <td align="center">
+                <table role="presentation" class="card" cellpadding="0" cellspacing="0">
+                    <tr>
+                        <td class="header">
+                            <p class="brand">Tennis Court Management</p>
+                            <h1 class="title">Xác nhận đặt sân thành công</h1>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="content">
+                            <p>Xin chào <strong th:text="${fullName}">Khách hàng</strong>,</p>
+                            <p>Đơn đặt sân của bạn đã được hệ thống xác nhận. Dưới đây là thông tin chi tiết để bạn thuận tiện theo dõi:</p>
 
-<body style="font-family: Arial, sans-serif; color: #222;">
-    <h2>Xin chào <span th:text="${fullName}">Khách hàng</span>,</h2>
-    <p>Đặt sân của bạn đã được xác nhận thành công.</p>
-    <ul>
-        <li>Mã booking: <strong th:text="${bookingId}">0</strong></li>
-        <li>Sân: <strong th:text="${courtName}">Sân A1</strong></li>
-        <li>Địa điểm: <strong th:text="${address}">Địa chỉ sân</strong></li>
-        <li>Bắt đầu: <strong th:text="${startTime}">2026-01-01T08:00</strong></li>
-        <li>Kết thúc: <strong th:text="${endTime}">2026-01-01T09:00</strong></li>
-        <li>Tổng tiền: <strong th:text="${totalPrice}">150000</strong> VND</li>
-    </ul>
-    <p>Cảm ơn bạn đã sử dụng hệ thống.</p>
+                            <table role="presentation" class="info-box" cellpadding="0" cellspacing="0">
+                                <tr>
+                                    <th colspan="2">Thông tin booking</th>
+                                </tr>
+                                <tr>
+                                    <td class="label">Mã booking</td>
+                                    <td class="value" th:text="${bookingId}">0</td>
+                                </tr>
+                                <tr>
+                                    <td class="label">Trạng thái</td>
+                                    <td class="value"><span class="tag" th:text="${bookingStatus}">Đã xác nhận</span></td>
+                                </tr>
+                                <tr>
+                                    <td class="label">Tên sân</td>
+                                    <td class="value" th:text="${courtName}">Sân A1</td>
+                                </tr>
+                                <tr>
+                                    <td class="label">Địa chỉ sân</td>
+                                    <td class="value" th:text="${address}">Địa chỉ sân</td>
+                                </tr>
+                                <tr>
+                                    <td class="label">Ngày đặt</td>
+                                    <td class="value" th:text="${formattedBookingDate}">01/04/2026</td>
+                                </tr>
+                                <tr>
+                                    <td class="label">Khung giờ thi đấu</td>
+                                    <td class="value" th:text="${formattedTimeRange}">18:00 - 19:30</td>
+                                </tr>
+                                <tr>
+                                    <td class="label">Bắt đầu</td>
+                                    <td class="value" th:text="${formattedStartTime}">18:00 ngày 01/04/2026</td>
+                                </tr>
+                                <tr>
+                                    <td class="label">Kết thúc</td>
+                                    <td class="value" th:text="${formattedEndTime}">19:30 ngày 01/04/2026</td>
+                                </tr>
+                                <tr>
+                                    <td class="label">Thời lượng</td>
+                                    <td class="value" th:text="${bookingDuration}">1 giờ 30 phút</td>
+                                </tr>
+                                <tr>
+                                    <td class="label">Tổng chi phí</td>
+                                    <td class="value" th:text="${formattedTotalPrice}">150.000 ₫</td>
+                                </tr>
+                            </table>
+
+                            <p>Vui lòng có mặt trước giờ đặt sân khoảng 10-15 phút để chuẩn bị tốt nhất.</p>
+                            <p>Cảm ơn bạn đã tin tưởng sử dụng dịch vụ của chúng tôi.</p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="footer">
+                            Email tự động từ Tennis Court Management. Vui lòng không phản hồi trực tiếp email này.<br>
+                            © <span th:text="${year}">2026</span> Tennis Court Management System.
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
 </body>
-
 </html>
