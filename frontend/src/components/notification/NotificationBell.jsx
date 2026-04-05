@@ -1,9 +1,10 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Badge, Button, Dropdown, Empty, List, Typography } from 'antd';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Badge, Button, Dropdown, Empty, List, Typography, notification as antdNotification } from 'antd';
 import { BellOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import notificationService from '../../services/notificationService';
+import { INSTANT_NOTIFICATION_EVENT } from '../../utils/instantNotification';
 import { ROUTES } from '../../utils/constants';
 import './NotificationBell.css';
 
@@ -15,10 +16,11 @@ const NotificationBell = () => {
     const [notifications, setNotifications] = useState([]);
     const [unreadCount, setUnreadCount] = useState(0);
     const [loading, setLoading] = useState(false);
+    const refreshTimeoutRef = useRef(null);
 
-    const userId = user?.userID;
+    const userId = user?.userId || user?.userID;
 
-    const fetchNotifications = async () => {
+    const fetchNotifications = useCallback(async () => {
         if (!isAuthenticated || !userId) return;
 
         setLoading(true);
@@ -36,7 +38,7 @@ const NotificationBell = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [isAuthenticated, userId]);
 
     useEffect(() => {
         fetchNotifications();
@@ -44,9 +46,48 @@ const NotificationBell = () => {
         if (!isAuthenticated || !userId) return undefined;
         const polling = setInterval(fetchNotifications, 30000);
         return () => clearInterval(polling);
-    }, [isAuthenticated, userId]);
+    }, [fetchNotifications, isAuthenticated, userId]);
 
-    const handleReadNotification = async (notification) => {
+    useEffect(() => {
+        if (!isAuthenticated || !userId) return undefined;
+
+        const handleInstantNotification = async (event) => {
+            const payload = event?.detail || {};
+
+            if (payload.title || payload.content) {
+                antdNotification.open({
+                    message: payload.title || 'Thông báo mới',
+                    description: payload.content || 'Bạn có thông báo mới từ hệ thống.',
+                    placement: 'topRight',
+                    duration: 4.5,
+                });
+            }
+
+            try {
+                await fetchNotifications();
+                if (refreshTimeoutRef.current) {
+                    clearTimeout(refreshTimeoutRef.current);
+                }
+                refreshTimeoutRef.current = setTimeout(() => {
+                    void fetchNotifications();
+                    refreshTimeoutRef.current = null;
+                }, 800);
+            } catch (error) {
+                // Ignore refresh errors to avoid breaking instant popup UX.
+            }
+        };
+
+        window.addEventListener(INSTANT_NOTIFICATION_EVENT, handleInstantNotification);
+        return () => {
+            window.removeEventListener(INSTANT_NOTIFICATION_EVENT, handleInstantNotification);
+            if (refreshTimeoutRef.current) {
+                clearTimeout(refreshTimeoutRef.current);
+                refreshTimeoutRef.current = null;
+            }
+        };
+    }, [fetchNotifications, isAuthenticated, userId]);
+
+    const handleReadNotification = useCallback(async (notification) => {
         if (!notification.isRead) {
             await notificationService.markAsRead(notification.id);
             await fetchNotifications();
@@ -55,13 +96,13 @@ const NotificationBell = () => {
         if (notification.relatedBookingId) {
             navigate(ROUTES.MY_BOOKINGS);
         }
-    };
+    }, [fetchNotifications, navigate]);
 
-    const handleReadAll = async () => {
+    const handleReadAll = useCallback(async () => {
         if (!userId) return;
         await notificationService.markAllAsRead();
         await fetchNotifications();
-    };
+    }, [fetchNotifications, userId]);
 
     const dropdownContent = useMemo(() => {
         if (!notifications.length) {
@@ -98,7 +139,7 @@ const NotificationBell = () => {
                 />
             </div>
         );
-    }, [notifications, loading]);
+    }, [handleReadAll, handleReadNotification, loading, notifications]);
 
     if (!isAuthenticated) {
         return null;

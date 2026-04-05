@@ -25,7 +25,7 @@ const PrivateRoute = ({ allowedRoles }) => {
   }
 
   // không có quyền -> về 403 hoặc home
-  const userRole = user.roles?.[0]?.name;
+  const userRole = user.role || user.roles?.[0]?.name || user.roles?.[0] || null;
 
   if (
     allowedRoles &&

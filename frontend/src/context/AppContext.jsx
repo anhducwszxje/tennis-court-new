@@ -8,6 +8,52 @@ import { message } from 'antd';
 
 const AppContext = createContext(null);
 
+const decodeJwtPayload = (token) => {
+  if (!token) return null;
+
+  try {
+    const payloadPart = token.split('.')[1];
+    if (!payloadPart) return null;
+
+    const base64 = payloadPart.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+    return JSON.parse(atob(padded));
+  } catch (error) {
+    return null;
+  }
+};
+
+const extractRolesFromScope = (scope) => {
+  if (!scope || typeof scope !== 'string') return [];
+
+  return scope
+    .split(' ')
+    .filter((item) => item.startsWith('ROLE_'))
+    .map((item) => item.replace('ROLE_', ''));
+};
+
+const normalizeUserWithToken = (userData, authToken) => {
+  const claims = decodeJwtPayload(authToken);
+  const rolesFromToken = extractRolesFromScope(claims?.scope);
+  const normalizedUserId = userData?.userId ?? userData?.userID ?? claims?.userId ?? null;
+
+  const rolesFromUser = Array.isArray(userData?.roles)
+    ? userData.roles
+    : userData?.role
+      ? [userData.role]
+      : [];
+
+  const roles = [...new Set([...rolesFromUser, ...rolesFromToken])];
+
+  return {
+    ...userData,
+    userId: normalizedUserId,
+    userID: normalizedUserId,
+    role: roles[0] || userData?.role || null,
+    roles,
+  };
+};
+
 // Custom hook để sử dụng context
 export const useApp = () => {
   const context = useContext(AppContext);
@@ -23,6 +69,7 @@ export const AppProvider = ({ children }) => {
   // User state
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(null);
+  const [refreshToken, setRefreshToken] = useState(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
   // UI state
@@ -35,16 +82,20 @@ export const AppProvider = ({ children }) => {
   useEffect(() => {
     const savedUser = localStorage.getItem('user');
     const savedToken = localStorage.getItem('token');
+    const savedRefreshToken = localStorage.getItem('refreshToken');
 
     if (savedUser && savedToken) {
       try {
-        setUser(JSON.parse(savedUser));
+        const parsedUser = JSON.parse(savedUser);
+        setUser(normalizeUserWithToken(parsedUser, savedToken));
         setToken(savedToken);
+        setRefreshToken(savedRefreshToken);
         setIsAuthenticated(true);
       } catch (error) {
         console.error('Error parsing saved user:', error);
         localStorage.removeItem('user');
         localStorage.removeItem('token');
+        localStorage.removeItem('refreshToken');
       }
     }
   }, []);
@@ -55,16 +106,25 @@ export const AppProvider = ({ children }) => {
    * Đăng nhập - Lưu user và token vào state và localStorage
    * @param {Object} userData - Thông tin user từ API
    * @param {string} authToken - JWT token
+   * @param {string|null} authRefreshToken - Refresh token tùy chọn
    */
-  const login = (userData, authToken) => {
-    setUser(userData);
+  const login = (userData, authToken, authRefreshToken = null) => {
+    const normalizedUser = normalizeUserWithToken(userData, authToken);
+
+    setUser(normalizedUser);
     setToken(authToken);
+    setRefreshToken(authRefreshToken);
     setIsAuthenticated(true);
 
-    localStorage.setItem('user', JSON.stringify(userData));
+    localStorage.setItem('user', JSON.stringify(normalizedUser));
     localStorage.setItem('token', authToken);
+    if (authRefreshToken) {
+      localStorage.setItem('refreshToken', authRefreshToken);
+    } else {
+      localStorage.removeItem('refreshToken');
+    }
 
-    message.success(`Chào mừng ${userData.firstName || userData.username}!`);
+    message.success(`Chào mừng ${normalizedUser.firstName || normalizedUser.username}!`);
   };
 
   /**
@@ -73,10 +133,12 @@ export const AppProvider = ({ children }) => {
   const logout = () => {
     setUser(null);
     setToken(null);
+    setRefreshToken(null);
     setIsAuthenticated(false);
 
     localStorage.removeItem('user');
     localStorage.removeItem('token');
+    localStorage.removeItem('refreshToken');
 
     message.info('Đã đăng xuất thành công');
   };
@@ -138,6 +200,7 @@ export const AppProvider = ({ children }) => {
     // User state
     user,
     token,
+    refreshToken,
     isAuthenticated,
 
     // Auth methods

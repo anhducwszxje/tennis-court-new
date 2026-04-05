@@ -1,7 +1,8 @@
-import React, { useState } from "react";
-import { Form, Input, Button, DatePicker, TimePicker, message } from "antd";
+import React, { useState, useEffect } from "react";
+import { Form, Input, Button, DatePicker, TimePicker, message, notification } from "antd";
 import dayjs from "dayjs";
 import { checkAvailable, createBooking } from "../../services/bookingAPI.js";
+import { emitInstantNotification } from "../../utils/instantNotification.js";
 import "./BookingForm.css";
 
 export default function BookingForm({ courtId }) {
@@ -10,29 +11,24 @@ export default function BookingForm({ courtId }) {
   const [loadingCheck, setLoadingCheck] = useState(false);
   const [loadingCreate, setLoadingCreate] = useState(false);
 
-  React.useEffect(() => {
-      if (courtId) {
-        form.setFieldsValue({ courtId });
-      }
-    }, [courtId, form]);
-  // Check available sân
+  useEffect(() => {
+    if (courtId) {
+      form.setFieldsValue({ courtId });
+    }
+  }, [courtId, form]);
+
   const handleCheckAvailable = async () => {
     try {
-      const values = await form.validateFields([
-        "date",
-        "startTime",
-        "endTime",
-      ]);
+      const values = await form.validateFields(["date", "startTime", "endTime"]);
 
       const date = values.date.format("YYYY-MM-DD");
       const startTime = values.startTime.format("HH:mm");
       const endTime = values.endTime.format("HH:mm");
 
       setLoadingCheck(true);
-
       const result = await checkAvailable(courtId, date, startTime, endTime);
 
-      if (result === true) {
+      if (result === true || (Array.isArray(result) && result.length === 0)) {
         message.success("Sân còn trống, bạn có thể đặt!");
       } else {
         message.error("Sân đã có người đặt trong khoảng thời gian này!");
@@ -44,46 +40,50 @@ export default function BookingForm({ courtId }) {
     }
   };
 
-  // Create booking
   const handleCreateBooking = async () => {
     try {
       const values = await form.validateFields();
 
       const bookingData = {
-        courtId: courtId,
-        startTime: `${values.date.format("YYYY-MM-DD")}T${values.startTime.format(
-          "HH:mm:ss"
-        )}`,
-        endTime: `${values.date.format("YYYY-MM-DD")}T${values.endTime.format(
-          "HH:mm:ss"
-        )}`,
+        courtId,
+        startTime: `${values.date.format("YYYY-MM-DD")}T${values.startTime.format("HH:mm:ss")}`,
+        endTime: `${values.date.format("YYYY-MM-DD")}T${values.endTime.format("HH:mm:ss")}`,
         note: values.note || "",
       };
 
       setLoadingCreate(true);
 
       const result = await createBooking(bookingData);
+      const createdBooking = result?.result || result;
+      const bookingId = createdBooking?.id || "N/A";
+      const courtName = createdBooking?.courtName || `Sân #${courtId}`;
+      const bookingTime = createdBooking?.startTime
+        ? dayjs(createdBooking.startTime).format("HH:mm DD/MM/YYYY")
+        : `${values.startTime.format("HH:mm")} ${values.date.format("DD/MM/YYYY")}`;
 
-      message.success("Đặt sân thành công!");
-      console.log("Booking created:", result);
+      emitInstantNotification({
+        title: "Đã tiếp nhận yêu cầu đặt sân",
+        content: `Đơn đặt sân #${bookingId} đã được tạo cho ${courtName} (${bookingTime}).`,
+        relatedBookingId: createdBooking?.id || null,
+        createdAt: new Date().toISOString(),
+      });
 
       form.resetFields();
     } catch (error) {
-      // message.error("Đặt sân thất bại! Kiểm tra lại dữ liệu.");
       if (error.response) {
-        // Backend trả về status 4xx / 5xx
         console.log("Status:", error.response.status);
         console.log("Data:", error.response.data);
-        console.log("Headers:", error.response.headers);
       } else if (error.request) {
-        // Gửi request nhưng không nhận được response
         console.log("No response:", error.request);
       } else {
-        // Lỗi cấu hình trước khi gửi request
         console.log("Error message:", error.message);
       }
 
-      message.error("Đặt sân thất bại!");
+      notification.error({
+        message: "Đặt sân thất bại",
+        description: "Không thể tạo đơn đặt sân. Vui lòng kiểm tra lại dữ liệu và thử lại.",
+        placement: "topRight",
+      });
     } finally {
       setLoadingCreate(false);
     }
@@ -111,18 +111,14 @@ export default function BookingForm({ courtId }) {
             date: dayjs(),
           }}
         >
-
-          {/* Date & Time */}
           <div className="form-section">
-            {/* <h3 className="section-title">Ngày & Thời gian</h3> */}
-            
             <Form.Item
               label="Ngày đặt sân"
               name="date"
               rules={[{ required: true, message: "Vui lòng chọn ngày!" }]}
             >
-              <DatePicker 
-                style={{ width: "100%" }} 
+              <DatePicker
+                style={{ width: "100%" }}
                 format="YYYY-MM-DD"
                 className="custom-input"
                 size="large"
@@ -134,11 +130,11 @@ export default function BookingForm({ courtId }) {
               <Form.Item
                 label="Giờ bắt đầu"
                 name="startTime"
-                rules={[{ required: true, message: "Vui lòng chọn startTime!" }]}
+                rules={[{ required: true, message: "Vui lòng chọn giờ bắt đầu!" }]}
                 style={{ flex: 1 }}
               >
-                <TimePicker 
-                  style={{ width: "100%" }} 
+                <TimePicker
+                  style={{ width: "100%" }}
                   format="HH:mm"
                   className="custom-input"
                   size="large"
@@ -149,11 +145,11 @@ export default function BookingForm({ courtId }) {
               <Form.Item
                 label="Giờ kết thúc"
                 name="endTime"
-                rules={[{ required: true, message: "Vui lòng chọn endTime!" }]}
+                rules={[{ required: true, message: "Vui lòng chọn giờ kết thúc!" }]}
                 style={{ flex: 1 }}
               >
-                <TimePicker 
-                  style={{ width: "100%" }} 
+                <TimePicker
+                  style={{ width: "100%" }}
                   format="HH:mm"
                   className="custom-input"
                   size="large"
@@ -163,9 +159,7 @@ export default function BookingForm({ courtId }) {
             </div>
           </div>
 
-          {/* Note */}
           <div className="form-section">
-            {/* <h3 className="section-title">Ghi chú</h3> */}
             <Form.Item label="Ghi chú (không bắt buộc)" name="note">
               <Input.TextArea
                 placeholder="Nhập ghi chú về đặt sân của bạn..."
@@ -175,7 +169,6 @@ export default function BookingForm({ courtId }) {
             </Form.Item>
           </div>
 
-          {/* Action Buttons */}
           <div className="form-actions">
             <Button
               className="booking-btn booking-btn-outline"
@@ -184,8 +177,8 @@ export default function BookingForm({ courtId }) {
               size="large"
               icon={
                 <svg className="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                  <path d="M9 11l3 3L22 4" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                  <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                  <path d="M9 11l3 3L22 4" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               }
             >
@@ -200,7 +193,7 @@ export default function BookingForm({ courtId }) {
               size="large"
               icon={
                 <svg className="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                  <path d="M5 12h14M12 5l7 7-7 7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                  <path d="M5 12h14M12 5l7 7-7 7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               }
             >
