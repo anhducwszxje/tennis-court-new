@@ -12,6 +12,8 @@ CREATE TABLE users (
     password VARCHAR(255) NOT NULL,
     first_name VARCHAR(50),
     last_name VARCHAR(50),
+    provider VARCHAR(50),
+    provider_id VARCHAR(100),
     phone_number VARCHAR(20),
     role VARCHAR(20) DEFAULT 'CUSTOMER',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,

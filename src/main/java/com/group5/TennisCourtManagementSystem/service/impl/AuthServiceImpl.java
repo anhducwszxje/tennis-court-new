@@ -24,6 +24,8 @@ import org.springframework.stereotype.Service;
 import java.util.HashSet;
 import java.util.Optional;
 import java.util.Set;
+import java.util.Map;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -76,6 +78,26 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
+    public AuthResponse loginWithGoogle(Map<String, Object> attributes) {
+        String email = getAttribute(attributes, "email");
+        if (email == null || email.isBlank()) {
+            throw new AppException(ErrorCode.UNAUTHENTICATED);
+        }
+
+        String googleId = getAttribute(attributes, "sub");
+        String displayName = getAttribute(attributes, "name");
+        String givenName = getAttribute(attributes, "given_name");
+        String familyName = getAttribute(attributes, "family_name");
+
+        User user = userRepository.findByEmail(email)
+                .map(existingUser -> updateGoogleProfile(existingUser, googleId, displayName, givenName, familyName))
+                .orElseGet(() -> createGoogleUser(email, googleId, displayName, givenName, familyName));
+
+        log.info("Google login thành công: {}", user.getEmail());
+        return buildAuthResponse(user);
+    }
+
+    @Override
     public AuthResponse refreshToken(String refreshToken) {
         log.info("Refresh token: {}", refreshToken);
         // Validate token
@@ -106,14 +128,145 @@ public class AuthServiceImpl implements AuthService {
     }
 
     private AuthResponse buildAuthResponse(User user) {
+        User tokenUser = user;
+        if (user.getUserID() != null) {
+            tokenUser = userRepository.findByIdWithRolesAndPermissions(user.getUserID())
+                    .orElse(user);
+        }
+
         return AuthResponse.builder()
-                .accessToken(jwtUtil.generateAccessToken(user))
+                .accessToken(jwtUtil.generateAccessToken(tokenUser))
                 .accessTokenExp(jwtUtil.getAccessTokenDuration())
-                .refreshToken(jwtUtil.generateRefreshToken(user))
+                .refreshToken(jwtUtil.generateRefreshToken(tokenUser))
                 .refreshTokenExp(jwtUtil.getRefreshTokenDuration())
-                .username(user.getUsername())
-                .email(user.getEmail())
-                .userId(user.getUserID())
+                .username(tokenUser.getUsername())
+                .email(tokenUser.getEmail())
+                .userId(tokenUser.getUserID())
                 .build();
+    }
+
+    private User createGoogleUser(String email, String googleId, String displayName, String givenName, String familyName) {
+        String baseUsername = resolveUsername(email, displayName);
+        String username = resolveUniqueUsername(baseUsername);
+
+        User user = User.builder()
+                .username(username)
+                .password(passwordEncoder.encode(UUID.randomUUID().toString()))
+                .firstName(resolveFirstName(givenName, displayName))
+                .lastName(resolveLastName(familyName, displayName))
+                .email(email)
+                .provider("GOOGLE")
+                .providerId(googleId)
+                .build();
+
+        assignDefaultRole(user);
+        return userRepository.save(user);
+    }
+
+    private User updateGoogleProfile(User user, String googleId, String displayName, String givenName, String familyName) {
+        boolean updated = false;
+
+        if (user.getProvider() == null || user.getProvider().isBlank()) {
+            user.setProvider("GOOGLE");
+            updated = true;
+        }
+
+        if (googleId != null && !googleId.isBlank() && (user.getProviderId() == null || user.getProviderId().isBlank())) {
+            user.setProviderId(googleId);
+            updated = true;
+        }
+
+        if ((user.getFirstName() == null || user.getFirstName().isBlank()) && resolveFirstName(givenName, displayName) != null) {
+            user.setFirstName(resolveFirstName(givenName, displayName));
+            updated = true;
+        }
+
+        if ((user.getLastName() == null || user.getLastName().isBlank()) && resolveLastName(familyName, displayName) != null) {
+            user.setLastName(resolveLastName(familyName, displayName));
+            updated = true;
+        }
+
+        if (updated) {
+            user = userRepository.save(user);
+        }
+
+        return user;
+    }
+
+    private void assignDefaultRole(User user) {
+        Set<Role> roles = new HashSet<>();
+        Optional<Role> roleUser = roleRepository.findById("USER");
+        roleUser.ifPresent(roles::add);
+        user.setRoles(roles);
+    }
+
+    private String resolveUsername(String email, String displayName) {
+        String candidate = sanitizeUsername(displayName);
+        if (candidate == null || candidate.isBlank()) {
+            candidate = email.contains("@") ? email.substring(0, email.indexOf('@')) : email;
+        }
+
+        return sanitizeUsername(candidate);
+    }
+
+    private String resolveUniqueUsername(String baseUsername) {
+        String candidate = baseUsername;
+        int suffix = 1;
+
+        while (userRepository.existsByUsername(candidate)) {
+            candidate = baseUsername + suffix;
+            suffix++;
+        }
+
+        return candidate;
+    }
+
+    private String sanitizeUsername(String value) {
+        if (value == null) {
+            return null;
+        }
+
+        String sanitized = value.trim().toLowerCase().replaceAll("[^a-z0-9._-]", "_");
+        return sanitized.isBlank() ? null : sanitized;
+    }
+
+    private String resolveFirstName(String givenName, String displayName) {
+        if (givenName != null && !givenName.isBlank()) {
+            return givenName.trim();
+        }
+
+        if (displayName != null && !displayName.isBlank()) {
+            String[] parts = displayName.trim().split("\\s+");
+            return parts.length > 0 ? parts[0] : displayName.trim();
+        }
+
+        return null;
+    }
+
+    private String resolveLastName(String familyName, String displayName) {
+        if (familyName != null && !familyName.isBlank()) {
+            return familyName.trim();
+        }
+
+        if (displayName != null && !displayName.isBlank()) {
+            String[] parts = displayName.trim().split("\\s+");
+            if (parts.length > 1) {
+                StringBuilder builder = new StringBuilder();
+                for (int i = 1; i < parts.length; i++) {
+                    if (i > 1) {
+                        builder.append(' ');
+                    }
+                    builder.append(parts[i]);
+                }
+                return builder.toString();
+            }
+        }
+
+        return null;
+    }
+
+    private String getAttribute(Map<String, Object> attributes, String key) {
+        Object value = attributes.get(key);
+        return value != null ? value.toString() : null;
     }
 }

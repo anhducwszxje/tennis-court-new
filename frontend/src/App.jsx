@@ -16,6 +16,7 @@ import ChatbotWidget from './components/chatbot/ChatbotWidget';
 const HomePage = lazy(() => import('./pages/HomePage'));
 const LoginPage = lazy(() => import('./pages/auth/LoginPage'));
 const RegisterPage = lazy(() => import('./pages/auth/RegisterPage'));
+const LoginSuccessPage = lazy(() => import('./pages/auth/LoginSuccessPage.jsx'));
 const CourtsPage = lazy(() => import('./pages/courts/CourtsPage'));
 const CourtDetailPage = lazy(() => import('./pages/courts/CourtDetailPage'));
 const BookingPage = lazy(() => import('./pages/booking/BookingPage.jsx'));
@@ -52,6 +53,7 @@ function App() {
               <Route path={ROUTES.HOME} element={<HomePage />} />
               <Route path={ROUTES.LOGIN} element={<LoginPage />} />
               <Route path={ROUTES.REGISTER} element={<RegisterPage />} />
+              <Route path={ROUTES.LOGIN_SUCCESS} element={<LoginSuccessPage />} />
               <Route path={ROUTES.COURTS} element={<CourtsPage />} />
               <Route path={ROUTES.COURT_DETAIL} element={<CourtDetailPage />} />
               <Route path={ROUTES.BOOKING} element={<BookingPage />} />

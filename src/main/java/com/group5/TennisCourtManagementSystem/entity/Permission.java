@@ -7,14 +7,17 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 
 @Entity
-@Data
+@Getter
+@Setter
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
+@EqualsAndHashCode(onlyExplicitlyIncluded = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Table(name = "permissions")
 public class Permission {
     @Id
+    @EqualsAndHashCode.Include
     String name;
     String description;
 }

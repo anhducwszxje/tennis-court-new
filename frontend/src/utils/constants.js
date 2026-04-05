@@ -68,6 +68,7 @@ export const ROUTES = {
   LOGIN: '/login',
   REGISTER: '/register',
   FORGOT_PASSWORD: '/forgot-password',
+  LOGIN_SUCCESS: '/login-success',
 
   // Courts
   COURTS: '/courts',
@@ -104,6 +105,8 @@ export const ROUTES = {
   FORBIDDEN: '/403',
   SERVER_ERROR: '/500',
 };
+
+export const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8080';
 
 // ==================== USER ROLES ====================
 export const ROLES = {

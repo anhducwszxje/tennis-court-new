@@ -2,7 +2,6 @@ package com.group5.TennisCourtManagementSystem.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
-import java.time.LocalDateTime;
 
 import java.time.LocalDate;
 import java.util.Set;
@@ -35,6 +34,12 @@ public class User {
 
     @Column(name = "email", unique = true, nullable = false)
     private String email;
+
+    @Column(name = "provider")
+    private String provider;
+
+    @Column(name = "provider_id")
+    private String providerId;
 
     @Column(name = "phone_number")
     private String phoneNumber;

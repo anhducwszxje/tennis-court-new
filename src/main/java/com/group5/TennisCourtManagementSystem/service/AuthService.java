@@ -6,10 +6,14 @@ import com.group5.TennisCourtManagementSystem.DTO.request.RegisterRequest;
 import com.group5.TennisCourtManagementSystem.DTO.response.AuthResponse;
 import com.group5.TennisCourtManagementSystem.DTO.response.IntrospectResponse;
 
+import java.util.Map;
+
 public interface AuthService {
     AuthResponse register(RegisterRequest request);
 
     AuthResponse login(LoginRequest request);
+
+    AuthResponse loginWithGoogle(Map<String, Object> attributes);
 
     AuthResponse refreshToken(String refreshToken);
 

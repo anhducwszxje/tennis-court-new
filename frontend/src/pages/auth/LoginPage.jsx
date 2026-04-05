@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Form, Input, Button, Checkbox, Divider, message } from 'antd';
+import { Form, Input, Button, Checkbox, Divider } from 'antd';
 import { UserOutlined, LockOutlined, GoogleOutlined, FacebookOutlined } from '@ant-design/icons';
 import { motion } from 'framer-motion';
 import { useApp } from '../../context/AppContext';
-import { ROUTES } from '../../utils/constants';
+import { BACKEND_URL, ROUTES } from '../../utils/constants';
 import api from '../../services/api';
 import './AuthPages.css';
 
@@ -19,6 +19,11 @@ const LoginPage = () => {
 
   // Redirect về trang trước đó sau khi login
   const from = location.state?.from || ROUTES.HOME;
+
+  const handleGoogleLogin = () => {
+    sessionStorage.setItem('oauth2_redirect_to', from);
+    window.location.href = `${BACKEND_URL}/oauth2/authorization/google`;
+  };
 
   const onFinish = async (values) => {
     try {
@@ -133,7 +138,12 @@ const LoginPage = () => {
           </Divider>
 
           <div className="social-buttons">
-            <Button icon={<GoogleOutlined />} size="large" className="social-btn">
+            <Button
+              icon={<GoogleOutlined />}
+              size="large"
+              className="social-btn"
+              onClick={handleGoogleLogin}
+            >
               Google
             </Button>
             <Button icon={<FacebookOutlined />} size="large" className="social-btn">
