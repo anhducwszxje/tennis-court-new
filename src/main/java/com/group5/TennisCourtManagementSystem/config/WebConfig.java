@@ -24,8 +24,8 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        // Serve uploaded files từ folder uploads/
-        registry.addResourceHandler("/uploads/**")
-                .addResourceLocations("file:uploads/");
+        // Serve uploaded files từ folder frontend/public/images/
+        registry.addResourceHandler("/images/**")
+                .addResourceLocations("file:frontend/public/images/");
     }
 }

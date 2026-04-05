@@ -67,7 +67,7 @@ gemini:
   max-tokens: 1024
 
 file:
-  upload-dir: uploads/
+  upload-dir: frontend/public/images/
   max-size: 10485760
   allowed-types: jpg,jpeg,png,gif,webp
 

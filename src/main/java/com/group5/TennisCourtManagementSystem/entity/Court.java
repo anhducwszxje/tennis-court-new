@@ -35,5 +35,11 @@ public class Court {
     @SQLRestriction("entity_type = 'COURT'")
     private List<Image> images;
 
-    private Boolean isActive;
+    // true = sân đang hoạt động, false = sân đang bảo trì / tạm đóng
+    @Builder.Default
+    private Boolean isActive = true;
+
+    // true = sân đã bị xóa mềm (admin xóa), false = bình thường
+    @Builder.Default
+    private Boolean isDeleted = false;
 }

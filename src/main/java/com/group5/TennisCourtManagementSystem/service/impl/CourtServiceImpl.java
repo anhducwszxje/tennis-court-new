@@ -14,7 +14,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -28,8 +31,8 @@ public class CourtServiceImpl implements CourtService {
 
     @Override
     public List<Court> getAllCourts() {
-        log.debug("Fetching all courts");
-        return courtRepository.findAll();
+        log.debug("Fetching all active courts");
+        return courtRepository.findByIsActiveTrueAndIsDeletedFalse();
     }
 
     @Override
@@ -39,29 +42,23 @@ public class CourtServiceImpl implements CourtService {
     }
 
     @Override
-    public Court createCourt(Court court, MultipartFile imageFile) {
+    public Court createCourt(Court court, List<MultipartFile> imageFiles) {
         log.info("Creating new court: {}", court.getName());
+        Court savedCourt = courtRepository.save(court);
         
-        if (imageFile != null && !imageFile.isEmpty()) {
-            String imageUrl = uploadFileService.uploadCourtImage(imageFile);
-            if (imageUrl != null) {
-                Image img = Image.builder()
-                        .url(imageUrl)
-                        .entityType("COURT")
-                        .mediaType("IMAGE")
-                        .build();
-                court.setImages(new java.util.ArrayList<>(java.util.List.of(img)));
-                log.debug("Image saved for court: {}", imageUrl);
-            }
+        // Up nhiều ảnh và set entityId sau khi có id của sân
+        List<Image> images = uploadImages(imageFiles, savedCourt.getId());
+        if (!images.isEmpty()) {
+            savedCourt.setImages(images);
+            savedCourt = courtRepository.save(savedCourt);
         }
         
-        Court savedCourt = courtRepository.save(court);
         log.info("Court created successfully with id: {}", savedCourt.getId());
         return savedCourt;
     }
 
     @Override
-    public Court updateCourt(Long id, Court courtDetails, MultipartFile imageFile) {
+    public Court updateCourt(Long id, Court courtDetails, List<MultipartFile> imageFiles) {
         log.info("Updating court with id: {}", id);
         
         Court court = courtRepository.findById(id)
@@ -69,28 +66,20 @@ public class CourtServiceImpl implements CourtService {
                     log.error("Court not found with id: {}", id);
                     return new AppException(ErrorCode.COURT_NOT_FOUND);
                 });
-        
-        court.setName(courtDetails.getName());
-        court.setDescription(courtDetails.getDescription());
-        court.setAddress(courtDetails.getAddress());
-        court.setPricePerHour(courtDetails.getPricePerHour());
-        court.setSurfaceType(courtDetails.getSurfaceType());
-        court.setIsActive(courtDetails.getIsActive());
+        if (courtDetails.getName() != null) court.setName(courtDetails.getName());
+        if (courtDetails.getDescription() != null) court.setDescription(courtDetails.getDescription());
+        if (courtDetails.getAddress() != null) court.setAddress(courtDetails.getAddress());
+        if (courtDetails.getPricePerHour() != null) court.setPricePerHour(courtDetails.getPricePerHour());
+        if (courtDetails.getSurfaceType() != null) court.setSurfaceType(courtDetails.getSurfaceType());
 
-        if (imageFile != null && !imageFile.isEmpty()) {
-            String imageUrl = uploadFileService.uploadCourtImage(imageFile);
-            if (imageUrl != null) {
-                Image img = Image.builder()
-                        .url(imageUrl)
-                        .entityType("COURT")
-                        .mediaType("IMAGE")
-                        .build();
-                if (court.getImages() == null) {
-                    court.setImages(new java.util.ArrayList<>());
-                }
-                court.getImages().add(img);
-                log.debug("Image updated for court: {}", imageUrl);
+        // Up ảnh mới, thêm vào danh sách hiện tại
+        List<Image> newImages = uploadImages(imageFiles, id);
+        if (!newImages.isEmpty()) {
+            if (court.getImages() == null) {
+                court.setImages(new ArrayList<>());
             }
+            court.getImages().addAll(newImages);
+            log.debug("{} image(s) added for court id: {}", newImages.size(), id);
         }
 
         Court updatedCourt = courtRepository.save(court);
@@ -100,40 +89,62 @@ public class CourtServiceImpl implements CourtService {
 
     @Override
     public void deleteCourt(Long id) {
-        log.info("Deleting court with id: {}", id);
+        log.info("Soft-deleting court with id: {}", id);
         
-        if (!courtRepository.existsById(id)) {
-            log.warn("Attempted to delete non-existent court with id: {}", id);
-            throw new AppException(ErrorCode.COURT_NOT_FOUND);
-        }
+        Court court = courtRepository.findById(id)
+                .orElseThrow(() -> {
+                    log.warn("Attempted to delete non-existent court with id: {}", id);
+                    return new AppException(ErrorCode.COURT_NOT_FOUND);
+                });
         
-        courtRepository.deleteById(id);
-        log.info("Court deleted successfully with id: {}", id);
+        court.setIsDeleted(true);
+        court.setIsActive(false);
+        courtRepository.save(court);
+        log.info("Court soft-deleted with id: {}", id);
+    }
+
+    // Toggle bật bảo trì hay ko
+    @Override
+    public Court toggleActive(Long id) {
+        log.info("Toggling active status for court with id: {}", id);
+        
+        Court court = courtRepository.findById(id)
+                .orElseThrow(() -> {
+                    log.error("Court not found with id: {}", id);
+                    return new AppException(ErrorCode.COURT_NOT_FOUND);
+                });
+        
+        court.setIsActive(!court.getIsActive());
+        Court updatedCourt = courtRepository.save(court);
+        log.info("Court id: {} isActive toggled to: {}", id, updatedCourt.getIsActive());
+        return updatedCourt;
     }
 
     @Override
     public List<Court> searchCourts(String keyword) {
         log.debug("Searching courts with keyword: {}", keyword);
-        return courtRepository.findByNameContainingIgnoreCase(keyword);
+        return courtRepository.findByNameContainingIgnoreCaseAndIsActiveTrueAndIsDeletedFalse(keyword);
     }
 
     @Override
     public List<Court> filterBySurface(String surfaceType) {
         log.debug("Filtering courts by surface type: {}", surfaceType);
-        return courtRepository.findBySurfaceType(surfaceType);
+        return courtRepository.findBySurfaceTypeAndIsActiveTrueAndIsDeletedFalse(surfaceType);
     }
     
     @Override
     public List<Court> filterCourts(String name, List<String> surfaceTypes, Double minPrice, Double maxPrice) {
-        log.debug("Filtering courts with criteria - name: {}, surfaceTypes: {}, minPrice: {}, maxPrice: {}", 
+        log.debug("Filtering courts - name: {}, surfaceTypes: {}, minPrice: {}, maxPrice: {}", 
                 name, surfaceTypes, minPrice, maxPrice);
       
-        List<Court> allCourts = courtRepository.findAll();
+        List<Court> activeCourts = courtRepository.findByIsActiveTrueAndIsDeletedFalse();
         
-        return allCourts.stream()
+        return activeCourts.stream()
                 .filter(court -> {
                     if (name != null && !name.isBlank()) {
-                        return court.getName().toLowerCase().contains(name.toLowerCase());
+                        String keyword = name.toLowerCase();
+                        return court.getName().toLowerCase().contains(keyword)
+                                || (court.getAddress() != null && court.getAddress().toLowerCase().contains(keyword));
                     }
                     return true;
                 })
@@ -156,5 +167,43 @@ public class CourtServiceImpl implements CourtService {
                     return true;
                 })
                 .toList();
+    }
+
+    @Override
+    public List<Court> getAllCourtsAdmin() {
+        log.debug("Admin fetching all non-deleted courts");
+        return courtRepository.findByIsDeletedFalse();
+    }
+
+    @Override
+    public Map<String, Long> getCourtStats() {
+        Map<String, Long> stats = new HashMap<>();
+        stats.put("total", courtRepository.countByIsDeletedFalse());
+        stats.put("active", courtRepository.countByIsActiveTrueAndIsDeletedFalse());
+        stats.put("maintenance", courtRepository.countByIsActiveFalseAndIsDeletedFalse());
+        return stats;
+    }
+
+    // up nhiều ảnh
+    private List<Image> uploadImages(List<MultipartFile> imageFiles, Long entityId) {
+        List<Image> images = new ArrayList<>();
+        if (imageFiles == null || imageFiles.isEmpty()) {
+            return images;
+        }
+        for (MultipartFile file : imageFiles) {
+            if (file != null && !file.isEmpty()) {
+                String imageUrl = uploadFileService.uploadCourtImage(file);
+                if (imageUrl != null) {
+                    images.add(Image.builder()
+                            .url(imageUrl)
+                            .entityType("COURT")
+                            .entityId(entityId)
+                            .mediaType("IMAGE")
+                            .build());
+                    log.debug("Image uploaded: {} for entity id: {}", imageUrl, entityId);
+                }
+            }
+        }
+        return images;
     }
 }

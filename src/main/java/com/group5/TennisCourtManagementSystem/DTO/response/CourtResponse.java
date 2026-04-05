@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import java.util.List;
+
 @Data
 @Builder
 @NoArgsConstructor
@@ -19,4 +20,5 @@ public class CourtResponse {
     String surfaceType;
     List<ImageResponse> images;
     Boolean isActive;
+    Boolean isDeleted;
 }

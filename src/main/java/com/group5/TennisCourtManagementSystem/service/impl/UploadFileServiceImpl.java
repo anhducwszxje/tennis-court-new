@@ -40,7 +40,8 @@ public class UploadFileServiceImpl implements UploadFileService {
             Path filePath = dirPath.resolve(fileName);
 
             Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
-            return "/uploads/" + subDir + "/" + fileName;
+            // Return 'images/...' instead of '/images/...' as requested
+            return "images/" + subDir + "/" + fileName;
         } catch (IOException e) {
             throw new RuntimeException("Could not store file", e);
         }
@@ -53,7 +54,7 @@ public class UploadFileServiceImpl implements UploadFileService {
 
     @Override
     public String uploadAvatar(MultipartFile file) {
-        return upload(file, "avatars");
+        return upload(file, "avt");
     }
 
     @Override

@@ -44,6 +44,8 @@ services:
       JAVA_OPTS: -Xms256m -Xmx512m
     ports:
       - "8000:8000"
+    volumes:
+      - ./frontend/public/images:/app/frontend/public/images
 
   frontend:
     build:
@@ -55,6 +57,8 @@ services:
       - backend
     ports:
       - "5173:80"
+    volumes:
+      - ./frontend/public/images:/usr/share/nginx/html/images
 
 volumes:
   mysql_data:
