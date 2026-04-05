@@ -6,9 +6,9 @@ spring:
     name: Tennis Court Management System
 
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/tennis_court}
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/postgres}
     username: ${DB_USERNAME:postgres}
-    password: ${DB_PASSWORD:password}
+    password: ${DB_PASSWORD:}
     driver-class-name: org.postgresql.Driver
     hikari:
       maximum-pool-size: 5
@@ -23,6 +23,7 @@ spring:
     show-sql: true
     properties:
       hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
         format_sql: true
     generate-ddl: true
 
@@ -32,20 +33,41 @@ spring:
       platform: postgresql
 
   mail:
-    host: smtp.gmail.com
-    port: 587
-    username: ${MAIL_USERNAME:your-email@gmail.com}
-    password: ${MAIL_PASSWORD:your-app-password}
+    host: ${MAIL_HOST:${SMTP_HOST:${mail.smtp.host:smtp.gmail.com}}}
+    port: ${MAIL_PORT:${SMTP_PORT:${mail.smtp.port:587}}}
+    username: ${MAIL_USERNAME:${SMTP_USERNAME:}}
+    password: ${MAIL_PASSWORD:${SMTP_PASSWORD:}}
+    test-connection: ${MAIL_TEST_CONNECTION:false}
     properties:
       mail:
+        transport:
+          protocol: ${MAIL_TRANSPORT_PROTOCOL:${mail.transport.protocol:smtp}}
         smtp:
-          auth: true
+          auth: ${MAIL_SMTP_AUTH:${SMTP_AUTH:${mail.smtp.auth:true}}}
           starttls:
-            enable: true
+            enable: ${MAIL_SMTP_STARTTLS_ENABLE:${SMTP_STARTTLS_ENABLE:${mail.smtp.starttls.enable:true}}}
+          ssl:
+            enable: ${MAIL_SMTP_SSL_ENABLE:${mail.smtp.ssl.enable:false}}
+          connectiontimeout: ${MAIL_SMTP_CONNECTION_TIMEOUT:5000}
+          timeout: ${MAIL_SMTP_TIMEOUT:10000}
+          writetimeout: ${MAIL_SMTP_WRITE_TIMEOUT:10000}
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_CLIENT_ID}
+            client-secret: ${GOOGLE_CLIENT_SECRET}
+            scope:
+              - email
+              - profile
+            redirect-uri: ${GOOGLE_REDIRECT_URI:http://localhost:8080/login/oauth2/code/google}
 
 app:
   cors:
     allowed-origins: http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173
+  oauth2:
+    success-redirect-uri: http://localhost:5173/login-success
 
 jwt:
   SIGNKEY: "dcf6b703d83f64f6bb34b52acdeef55de7a1ab42da35990185ffe735eaa04dba"
@@ -73,6 +95,9 @@ chatbot:
   cleanup-interval-ms: ${CHATBOT_CLEANUP_INTERVAL_MS:300000}
 
 mail:
+  enabled: ${MAIL_ENABLED:true}
+  from:
+    email: ${MAIL_FROM_EMAIL:${MAIL_USERNAME:${SMTP_USERNAME:no-reply@yourdomain.com}}}
   retry:
     max-attempts: ${MAIL_RETRY_MAX_ATTEMPTS:3}
     backoff-ms: ${MAIL_RETRY_BACKOFF_MS:1200}
