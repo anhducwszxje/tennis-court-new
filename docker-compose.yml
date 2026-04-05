@@ -1,6 +1,6 @@
 services:
   mysql:
-    image: mysql:8.0
+    image: mysql:8.4
     container_name: tennis-mysql
     restart: unless-stopped
     command:
@@ -18,11 +18,7 @@ services:
       - mysql_data:/var/lib/mysql
       - ./init-db:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "mysqladmin ping -h 127.0.0.1 -uroot -p$${MYSQL_ROOT_PASSWORD} --silent",
-        ]
+      test: [ "CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$${MYSQL_ROOT_PASSWORD} --silent" ]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -41,6 +37,11 @@ services:
       DB_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-tennis_court}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=utf8
       DB_USERNAME: ${MYSQL_USER:-tennis_user}
       DB_PASSWORD: ${MYSQL_PASSWORD:-tennis_password}
+      JWT_SIGNKEY: ${JWT_SIGNKEY:-mykey}
+      VNPAY_TMN_CODE: ${VNPAY_TMN_CODE:-${VNP_TMNCODE:-VNPAY_PARTNER}}
+      VNPAY_HASH_SECRET: ${VNPAY_HASH_SECRET:-${VNP_HASHSECRET:-your-secret-key}}
+      MAIL_USERNAME: ${MAIL_USERNAME:-your-email@gmail.com}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-your-app-password}
       JAVA_OPTS: -Xms256m -Xmx512m
     ports:
       - "8000:8000"

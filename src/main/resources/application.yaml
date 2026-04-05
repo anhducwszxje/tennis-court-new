@@ -49,17 +49,20 @@ app:
     allowed-origins: http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173
 
 jwt:
-  SIGNKEY: "dcf6b703d83f64f6bb34b52acdeef55de7a1ab42da35990185ffe735eaa04dba"
+  SIGNKEY: "${JWT_SIGNKEY:YOUR_JWT_SIGNKEY}"
   access-token-duration: 3600 # 1 giờ
   refresh-token-duration: 604800 # 7 ngày
 
-momo:
-  partner-code: ${MOMO_PARTNER_CODE:MOMO_PARTNER}
-  access-key: ${MOMO_ACCESS_KEY:your-access-key}
-  secret-key: ${MOMO_SECRET_KEY:your-secret-key}
-  endpoint: https://test-payment.momo.vn/v2/gateway/api/create
-  redirect-url: http://localhost:5173/payment/callback
-  ipn-url: http://localhost:8000/api/payment/momo/ipn
+vnpay:
+  tmn-code: ${VNPAY_TMN_CODE:VNPAY_PARTNER}
+  hash-secret: ${VNPAY_HASH_SECRET:your-secret-key}
+  pay-url: https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
+  return-url: http://localhost:8000/api/payment/vnpay/return
+  ipn-url: http://localhost:8000/api/payment/vnpay/ipn
+  version: 2.1.0
+  command: pay
+  curr-code: VND
+  locale: vn
 
 gemini:
   api-key: ${GEMINI_API_KEY:your-gemini-api-key}
