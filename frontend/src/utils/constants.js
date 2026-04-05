@@ -99,6 +99,14 @@ export const ROUTES = {
     SETTINGS: '/admin/settings',
   },
 
+  // Staff
+  STAFF: {
+    DASHBOARD: '/staff',
+    BOOKINGS: '/staff/bookings',
+    COURTS: '/staff/courts',
+    SCHEDULE: '/staff/schedule',
+  },
+
   // Errors
   NOT_FOUND: '/404',
   FORBIDDEN: '/403',
@@ -109,7 +117,7 @@ export const ROUTES = {
 export const ROLES = {
   ADMIN: 'ADMIN',
   STAFF: 'STAFF',
-  CUSTOMER: 'CUSTOMER',
+  USER: 'USER',
 };
 
 // ==================== BOOKING STATUS ====================

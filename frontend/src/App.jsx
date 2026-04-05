@@ -23,8 +23,16 @@ const ProfilePage = lazy(() => import('./pages/user/ProfilePage'));
 const NotFoundPage = lazy(() => import('./pages/errors/NotFoundPage'));
 const ForbiddenPage = lazy(() => import('./pages/errors/ForbiddenPage'));
 
-// admin
+// admin - layout riêng với sidebar
+const AdminLayout = lazy(() => import('./components/admin/AdminLayout'));
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
+const AdminUsers = lazy(() => import('./pages/admin/AdminUsers'));
+const AdminCourts = lazy(() => import('./pages/admin/AdminCourts'));
+const AdminBookings = lazy(() => import('./pages/admin/AdminBookings'));
+
+// staff
+const StaffDashboard = lazy(() => import('./pages/staff/StaffDashboard'));
+const StaffUsers = lazy(() => import('./pages/staff/StaffUsers'));
 
 import { ROUTES } from './utils/constants';
 
@@ -38,45 +46,63 @@ const PageLoader = () => (
   </div>
 );
 
-// App chính: Header + Content + Footer
+// App chính
 function App() {
   return (
     <ErrorBoundary>
-      <div className="app">
-        <Header />
+      <Suspense fallback={<PageLoader />}>
+        <Routes>
+          {/* ============ ADMIN ROUTES - Layout riêng (Sidebar) ============ */}
+          <Route element={<PrivateRoute allowedRoles={['ADMIN']} />}>
+            <Route element={<AdminLayout />}>
+              <Route path={ROUTES.ADMIN.DASHBOARD} element={<AdminDashboard />} />
+              <Route path={ROUTES.ADMIN.USERS} element={<AdminUsers />} />
+              <Route path={ROUTES.ADMIN.COURTS} element={<AdminCourts />} />
+              <Route path={ROUTES.ADMIN.BOOKINGS} element={<AdminBookings />} />
+            </Route>
+          </Route>
 
-        <main className="main-content">
-          <Suspense fallback={<PageLoader />}>
-            <Routes>
-              {/* public routes */}
-              <Route path={ROUTES.HOME} element={<HomePage />} />
-              <Route path={ROUTES.LOGIN} element={<LoginPage />} />
-              <Route path={ROUTES.REGISTER} element={<RegisterPage />} />
-              <Route path={ROUTES.COURTS} element={<CourtsPage />} />
-              <Route path={ROUTES.COURT_DETAIL} element={<CourtDetailPage />} />
-                <Route path={ROUTES.BOOKING} element={<BookingPage />} />
-                <Route path={ROUTES.MY_BOOKINGS} element={<MyBookingsHistoryPage />} />
+          {/* ============ PUBLIC & USER ROUTES - Layout chung (Header + Footer) ============ */}
+          <Route
+            path="*"
+            element={
+              <div className="app">
+                <Header />
+                <main className="main-content">
+                  <Suspense fallback={<PageLoader />}>
+                    <Routes>
+                      {/* public routes */}
+                      <Route path={ROUTES.HOME} element={<HomePage />} />
+                      <Route path={ROUTES.LOGIN} element={<LoginPage />} />
+                      <Route path={ROUTES.REGISTER} element={<RegisterPage />} />
+                      <Route path={ROUTES.COURTS} element={<CourtsPage />} />
+                      <Route path={ROUTES.COURT_DETAIL} element={<CourtDetailPage />} />
+                      <Route path={ROUTES.BOOKING} element={<BookingPage />} />
+                      <Route path={ROUTES.MY_BOOKINGS} element={<MyBookingsHistoryPage />} />
 
-              {/* cần đăng nhập */}
-              <Route element={<PrivateRoute allowedRoles={['USER', 'CUSTOMER', 'ADMIN', 'STAFF']} />}>
+                      {/* cần đăng nhập */}
+                      <Route element={<PrivateRoute allowedRoles={['USER', 'ADMIN', 'STAFF']} />}>
+                        <Route path={ROUTES.PROFILE} element={<ProfilePage />} />
+                      </Route>
 
-                <Route path={ROUTES.PROFILE} element={<ProfilePage />} />
-              </Route>
+                      {/* staff only */}
+                      <Route element={<PrivateRoute allowedRoles={['STAFF', 'ADMIN']} />}>
+                        <Route path={ROUTES.STAFF.DASHBOARD} element={<StaffDashboard />} />
+                        <Route path="/staff/users" element={<StaffUsers />} />
+                      </Route>
 
-              {/* admin only */}
-              <Route element={<PrivateRoute allowedRoles={['ADMIN']} />}>
-                <Route path={ROUTES.ADMIN.DASHBOARD} element={<AdminDashboard />} />
-              </Route>
-
-              {/* 404 */}
-              <Route path={ROUTES.FORBIDDEN} element={<ForbiddenPage />} />
-              <Route path="*" element={<NotFoundPage />} />
-            </Routes>
-          </Suspense>
-        </main>
-
-        <Footer />
-      </div>
+                      {/* errors */}
+                      <Route path={ROUTES.FORBIDDEN} element={<ForbiddenPage />} />
+                      <Route path="*" element={<NotFoundPage />} />
+                    </Routes>
+                  </Suspense>
+                </main>
+                <Footer />
+              </div>
+            }
+          />
+        </Routes>
+      </Suspense>
     </ErrorBoundary>
   );
 }
