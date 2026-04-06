@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Form, Input, Button, DatePicker, TimePicker, message } from "antd";
+import {Space, Card } from 'antd';
 import dayjs from "dayjs";
 import { checkAvailable, createBooking } from "../../services/bookingAPI.js";
 import "./BookingForm.css";
@@ -130,7 +131,7 @@ export default function BookingForm({ courtId }) {
               />
             </Form.Item>
 
-            <div className="form-row">
+            {/* <div className="form-row">
               <Form.Item
                 label="Giờ bắt đầu"
                 name="startTime"
@@ -160,7 +161,89 @@ export default function BookingForm({ courtId }) {
                   placeholder="Chọn giờ kết thúc"
                 />
               </Form.Item>
-            </div>
+            </div> */}
+            {/* <div className="form-row" style={{ display: 'flex', gap: '16px' }}>
+              <Form.Item
+                label="Giờ bắt đầu"
+                name="startTime"
+                rules={[{ required: true, message: "Vui lòng chọn giờ bắt đầu!" }]}
+                style={{ flex: 1 }}
+              >
+                <TimePicker
+                  style={{ width: "100%" }}
+                  format="HH:mm"
+                  className="custom-input"
+                  size="large"
+                  placeholder="Chọn giờ bắt đầu"
+                  needConfirm={false} 
+                  // Chỉ cho phép chọn 00 và 30
+                  minuteStep={30}
+                  // Ẩn các phút không được chọn để tránh rối mắt
+                  hideDisabledOptions 
+                />
+              </Form.Item>
+
+              <Form.Item
+                label="Giờ kết thúc"
+                name="endTime"
+                rules={[{ required: true, message: "Vui lòng chọn giờ kết thúc!" }]}
+                style={{ flex: 1 }}
+              >
+                <TimePicker
+                  style={{ width: "100%" }}
+                  format="HH:mm"
+                  className="custom-input"
+                  size="large"
+                  placeholder="Chọn giờ kết thúc"
+                  needConfirm={false}
+                  // Chỉ cho phép chọn 00 và 30
+                  minuteStep={30}
+                  hideDisabledOptions
+                />
+              </Form.Item>
+            </div> */}
+            <div className="form-row" style={{ display: 'flex', gap: '16px' }}>
+  <Form.Item
+    label="Giờ bắt đầu"
+    name="startTime"
+    rules={[{ required: true, message: "Vui lòng chọn giờ bắt đầu!" }]}
+    style={{ flex: 1 }}
+  >
+    <TimePicker
+      style={{ width: "100%" }}
+      format="HH:mm"
+      className="custom-input"
+      size="large"
+      placeholder="Chọn giờ bắt đầu"
+      needConfirm={false} 
+      minuteStep={30}
+      hideDisabledOptions 
+      // Ngăn việc hiển thị thời gian thay đổi khi di chuột hoặc cuộn
+      // Chỉ hiển thị giá trị sau khi đã thực sự click chọn
+      inputReadOnly={true}
+    />
+  </Form.Item>
+
+  <Form.Item
+    label="Giờ kết thúc"
+    name="endTime"
+    rules={[{ required: true, message: "Vui lòng chọn giờ kết thúc!" }]}
+    style={{ flex: 1 }}
+  >
+    <TimePicker
+      style={{ width: "100%" }}
+      format="HH:mm"
+      className="custom-input"
+      size="large"
+      placeholder="Chọn giờ kết thúc"
+      needConfirm={false}
+      minuteStep={30}
+      hideDisabledOptions
+      // Chỉ hiển thị giá trị khi click chọn
+      inputReadOnly={true}
+    />
+  </Form.Item>
+</div>
           </div>
 
           {/* Note */}
