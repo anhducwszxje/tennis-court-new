@@ -15,6 +15,8 @@ public interface UserRepository extends JpaRepository<User,Long> {
 
     Optional<User> findByEmail(String email);
 
+    Optional<User> findByProviderAndProviderId(String provider, String providerId);
+
     @EntityGraph(attributePaths = {"roles", "roles.permissions"})
     @Query("select u from User u where u.userID = :userId")
     Optional<User> findByIdWithRolesAndPermissions(@Param("userId") Long userId);

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Form, Input, Button, Checkbox, Divider } from 'antd';
+import { Form, Input, Button, Checkbox, Divider, Alert } from 'antd';
 import { UserOutlined, LockOutlined, GoogleOutlined, FacebookOutlined } from '@ant-design/icons';
 import { motion } from 'framer-motion';
 import { useApp } from '../../context/AppContext';
@@ -16,6 +16,8 @@ const LoginPage = () => {
   const { login } = useApp();
   const navigate = useNavigate();
   const location = useLocation();
+  const oauth2Error = new URLSearchParams(location.search).get('oauth2Error');
+  const oauth2ErrorDescription = new URLSearchParams(location.search).get('oauth2ErrorDescription');
 
   // Redirect về trang trước đó sau khi login
   const from = location.state?.from || ROUTES.HOME;
@@ -23,6 +25,11 @@ const LoginPage = () => {
   const handleGoogleLogin = () => {
     sessionStorage.setItem('oauth2_redirect_to', from);
     window.location.href = `${BACKEND_URL}/oauth2/authorization/google`;
+  };
+
+  const handleFacebookLogin = () => {
+    sessionStorage.setItem('oauth2_redirect_to', from);
+    window.location.href = `${BACKEND_URL}/oauth2/authorization/facebook`;
   };
 
   const onFinish = async (values) => {
@@ -76,6 +83,20 @@ const LoginPage = () => {
             <h1 className="auth-title">Chào mừng trở lại!</h1>
             <p className="auth-subtitle">Đăng nhập để tiếp tục đặt sân tennis</p>
           </div>
+
+          {oauth2Error && (
+            <Alert
+              type="error"
+              showIcon
+              style={{ marginBottom: 16 }}
+              message={
+                oauth2Error === 'access_denied'
+                  ? 'Bạn đã từ chối quyền đăng nhập Facebook.'
+                  : `Đăng nhập mạng xã hội thất bại (${oauth2Error}).`
+              }
+              description={oauth2ErrorDescription || undefined}
+            />
+          )}
 
           {/* Form */}
           <Form
@@ -146,7 +167,12 @@ const LoginPage = () => {
             >
               Google
             </Button>
-            <Button icon={<FacebookOutlined />} size="large" className="social-btn">
+            <Button
+              icon={<FacebookOutlined />}
+              size="large"
+              className="social-btn"
+              onClick={handleFacebookLogin}
+            >
               Facebook
             </Button>
           </div>

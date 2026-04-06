@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Form, Input, Button, Checkbox, Divider, message } from 'antd';
 import { UserOutlined, LockOutlined, MailOutlined, PhoneOutlined, GoogleOutlined, FacebookOutlined } from '@ant-design/icons';
 import { motion } from 'framer-motion';
-import { ROUTES } from '../../utils/constants';
+import { BACKEND_URL, ROUTES } from '../../utils/constants';
 import api from '../../services/api';
 import './AuthPages.css';
 
@@ -11,6 +11,16 @@ import './AuthPages.css';
 const RegisterPage = () => {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+
+  const handleGoogleLogin = () => {
+    sessionStorage.setItem('oauth2_redirect_to', ROUTES.HOME);
+    window.location.href = `${BACKEND_URL}/oauth2/authorization/google`;
+  };
+
+  const handleFacebookLogin = () => {
+    sessionStorage.setItem('oauth2_redirect_to', ROUTES.HOME);
+    window.location.href = `${BACKEND_URL}/oauth2/authorization/facebook`;
+  };
 
   const onFinish = async (values) => {
     try {
@@ -179,10 +189,20 @@ const RegisterPage = () => {
           </Divider>
 
           <div className="social-buttons">
-            <Button icon={<GoogleOutlined />} size="large" className="social-btn">
+            <Button
+              icon={<GoogleOutlined />}
+              size="large"
+              className="social-btn"
+              onClick={handleGoogleLogin}
+            >
               Google
             </Button>
-            <Button icon={<FacebookOutlined />} size="large" className="social-btn">
+            <Button
+              icon={<FacebookOutlined />}
+              size="large"
+              className="social-btn"
+              onClick={handleFacebookLogin}
+            >
               Facebook
             </Button>
           </div>

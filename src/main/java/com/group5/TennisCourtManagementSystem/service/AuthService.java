@@ -15,6 +15,8 @@ public interface AuthService {
 
     AuthResponse loginWithGoogle(Map<String, Object> attributes);
 
+    AuthResponse loginWithOAuth2(String provider, Map<String, Object> attributes);
+
     AuthResponse refreshToken(String refreshToken);
 
     IntrospectResponse introspect(IntrospectRequest request);

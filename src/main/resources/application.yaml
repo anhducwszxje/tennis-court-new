@@ -62,12 +62,28 @@ spring:
               - email
               - profile
             redirect-uri: ${GOOGLE_REDIRECT_URI:http://localhost:8080/login/oauth2/code/google}
+          facebook:
+            client-id: ${FACEBOOK_CLIENT_ID}
+            client-secret: ${FACEBOOK_CLIENT_SECRET}
+            client-authentication-method: client_secret_post
+            scope:
+              - email
+              - public_profile
+            redirect-uri: ${FACEBOOK_REDIRECT_URI:http://localhost:8080/login/oauth2/code/facebook}
+        provider:
+          facebook:
+            authorization-uri: https://www.facebook.com/v25.0/dialog/oauth
+            token-uri: https://graph.facebook.com/v25.0/oauth/access_token
+            user-info-uri: https://graph.facebook.com/v25.0/me?fields=id,first_name,last_name,name,email,picture
+            user-info-authentication-method: query
+            user-name-attribute: id
 
 app:
   cors:
     allowed-origins: http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173
   oauth2:
     success-redirect-uri: http://localhost:5173/login-success
+    failure-redirect-uri: http://localhost:5173/login
 
 jwt:
   SIGNKEY: "dcf6b703d83f64f6bb34b52acdeef55de7a1ab42da35990185ffe735eaa04dba"
@@ -118,6 +134,8 @@ logging:
     com.group5.TennisCourtManagementSystem: DEBUG
     org.springframework.web: INFO
     org.hibernate.SQL: DEBUG
+    org.springframework.security.oauth2.client: DEBUG
+    org.springframework.security.oauth2.core: DEBUG
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
 

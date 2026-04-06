@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
@@ -33,12 +34,15 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
                                         HttpServletResponse response,
                                         Authentication authentication) throws IOException, ServletException {
         try {
+            OAuth2AuthenticationToken oauth2AuthenticationToken = (OAuth2AuthenticationToken) authentication;
+            String provider = oauth2AuthenticationToken.getAuthorizedClientRegistrationId();
             OAuth2User oauth2User = (OAuth2User) authentication.getPrincipal();
             Map<String, Object> attributes = oauth2User.getAttributes();
 
-            AuthResponse authResponse = authService.loginWithGoogle(attributes);
+            AuthResponse authResponse = authService.loginWithOAuth2(provider, attributes);
 
             String redirectUrl = UriComponentsBuilder.fromUriString(successRedirectUri)
+                    .queryParam("provider", provider)
                     .queryParam("accessToken", authResponse.getAccessToken())
                     .queryParam("refreshToken", authResponse.getRefreshToken())
                     .queryParam("username", authResponse.getUsername())
@@ -49,11 +53,11 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
 
             response.sendRedirect(redirectUrl);
         } catch (AppException ex) {
-            log.error("Google OAuth login failed: {}", ex.getMessage());
-            response.sendRedirect("http://localhost:5173/login?oauth2Error=google_login_failed");
+            log.error("OAuth login failed: {}", ex.getMessage());
+            response.sendRedirect("http://localhost:5173/login?oauth2Error=oauth_login_failed");
         } catch (Exception ex) {
-            log.error("Unexpected error during Google OAuth login", ex);
-            response.sendRedirect("http://localhost:5173/login?oauth2Error=google_login_failed");
+            log.error("Unexpected error during OAuth login", ex);
+            response.sendRedirect("http://localhost:5173/login?oauth2Error=oauth_login_failed");
         }
     }
 }

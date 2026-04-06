@@ -8,6 +8,7 @@ const LoginSuccessPage = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { login } = useApp();
+  const provider = searchParams.get('provider');
 
   useEffect(() => {
     const accessToken = searchParams.get('accessToken');
@@ -36,7 +37,10 @@ const LoginSuccessPage = () => {
 
   return (
     <div className="page-loader" style={{ minHeight: '60vh' }}>
-      <Spin size="large" tip="Đang xử lý đăng nhập Google..." />
+      <Spin
+        size="large"
+        tip={`Đang xử lý đăng nhập${provider ? ` bằng ${provider === 'facebook' ? 'Facebook' : 'Google'}` : ''}...`}
+      />
     </div>
   );
 };
