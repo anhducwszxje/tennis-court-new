@@ -33,7 +33,9 @@ public class SecurityConfig {
             "/api/auth/login",
             "/api/auth/register",
             "/api/auth/refresh",
-            "/api/auth/introspect"
+            "/api/auth/introspect",
+            "/api/payment/vnpay/return",
+            "/api/payment/vnpay/ipn"
     };
 
     @Value(value = "${jwt.SIGNKEY}")
@@ -63,6 +65,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, PUBLIC_ENDPOINTS).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/courts", "/api/courts/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/payment/vnpay/return", "/api/payment/vnpay/ipn").permitAll()
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2

@@ -122,6 +122,8 @@ export const AppProvider = ({ children }) => {
     localStorage.setItem('token', authToken);
 
     message.success(`Chào mừng ${normalizedUser.firstName || normalizedUser.username}!`);
+
+    return normalizedUser;
   };
 
   /**
