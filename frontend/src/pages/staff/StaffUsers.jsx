@@ -7,8 +7,9 @@ import {
   RightOutlined,
   PlusOutlined,
   EditOutlined,
+  DeleteOutlined,
 } from '@ant-design/icons';
-import { message, Button } from 'antd';
+import { message, Button, Modal } from 'antd';
 import { motion } from 'framer-motion';
 import api from '../../services/api';
 import CreateUserModal from '../../components/common/CreateUserModal';
@@ -82,6 +83,26 @@ const StaffUsers = () => {
     }
   };
 
+  // ==================== DELETE USER ====================
+  const handleDeleteUser = (userId, username) => {
+    Modal.confirm({
+      title: 'Xác nhận xóa',
+      content: `Bạn có chắc muốn xóa người dùng "${username}"?`,
+      okText: 'Xóa',
+      cancelText: 'Hủy',
+      okButtonProps: { danger: true },
+      onOk: async () => {
+        try {
+          await api.delete(`/users/${userId}`);
+          message.success(`Đã xóa người dùng ${username}`);
+          fetchUsers();
+        } catch (error) {
+          message.error('Bạn không có quyền thực hiện');
+        }
+      },
+    });
+  };
+
   // ==================== FILTERING & PAGINATION ====================
   const filteredUsers = users.filter((user) => {
     return !searchTerm ||
@@ -124,7 +145,6 @@ const StaffUsers = () => {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
-      style={{ padding: '120px 2rem 2rem 2rem', maxWidth: '1200px', margin: '0 auto', minHeight: '100vh' }}
     >
       {/* Page Header */}
       <div className="admin-page-header">
@@ -222,6 +242,13 @@ const StaffUsers = () => {
                             onClick={() => handleViewDetail(user.userId || user.id)}
                           >
                             <EyeOutlined />
+                          </button>
+                          <button
+                            className="table-action-btn danger"
+                            title="Xóa"
+                            onClick={() => handleDeleteUser(user.userId || user.id, user.username)}
+                          >
+                            <DeleteOutlined />
                           </button>
                         </div>
                       </td>
@@ -343,3 +370,4 @@ const StaffUsers = () => {
 };
 
 export default StaffUsers;
+

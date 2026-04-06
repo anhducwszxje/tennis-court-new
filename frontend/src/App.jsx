@@ -1,12 +1,11 @@
 import React, { Suspense, lazy } from "react";
-import { Routes, Route, Outlet } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 import { Spin } from "antd";
 import { LoadingOutlined } from "@ant-design/icons";
 
 // layout
 import Header from "./components/layout/Header";
 import Footer from "./components/layout/Footer";
-// import AdminLayout from "./components/layout/AdminLayout";
 
 // common
 import PrivateRoute from "./components/common/PrivateRoute";
@@ -30,7 +29,6 @@ const ForbiddenPage = lazy(() => import("./pages/errors/ForbiddenPage"));
 const AdminLayout = lazy(() => import("./components/admin/AdminLayout"));
 const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
 const AdminUsers = lazy(() => import("./pages/admin/AdminUsers"));
-const AdminCourts = lazy(() => import("./pages/admin/AdminCourts"));
 const AdminBookings = lazy(() => import("./pages/admin/AdminBookings"));
 const AdminCourtList = lazy(
   () => import("./pages/admin/courts/AdminCourtList"),
@@ -46,8 +44,20 @@ const AdminCourtUpdate = lazy(
 );
 
 // staff
-const StaffDashboard = lazy(() => import("./pages/staff/StaffDashboard"));
+const StaffLayout = lazy(() => import("./components/staff/StaffLayout"));
 const StaffUsers = lazy(() => import("./pages/staff/StaffUsers"));
+const StaffCourtList = lazy(
+  () => import("./pages/staff/courts/StaffCourtList"),
+);
+const StaffCourtCreate = lazy(
+  () => import("./pages/staff/courts/StaffCourtCreate"),
+);
+const StaffCourtDetail = lazy(
+  () => import("./pages/staff/courts/StaffCourtDetail"),
+);
+const StaffCourtUpdate = lazy(
+  () => import("./pages/staff/courts/StaffCourtUpdate"),
+);
 
 import { ROUTES } from "./utils/constants";
 
@@ -75,8 +85,44 @@ function App() {
                 element={<AdminDashboard />}
               />
               <Route path={ROUTES.ADMIN.USERS} element={<AdminUsers />} />
-              <Route path={ROUTES.ADMIN.COURTS} element={<AdminCourts />} />
+              <Route path={ROUTES.ADMIN.COURTS} element={<AdminCourtList />} />
+              <Route
+                path={ROUTES.ADMIN.COURT_CREATE}
+                element={<AdminCourtCreate />}
+              />
+              <Route
+                path={ROUTES.ADMIN.COURT_DETAIL}
+                element={<AdminCourtDetail />}
+              />
+              <Route
+                path={ROUTES.ADMIN.COURT_UPDATE}
+                element={<AdminCourtUpdate />}
+              />
               <Route path={ROUTES.ADMIN.BOOKINGS} element={<AdminBookings />} />
+            </Route>
+          </Route>
+
+          {/* ============ STAFF ROUTES - Layout riÃªng ============ */}
+          <Route element={<PrivateRoute allowedRoles={["STAFF", "ADMIN"]} />}>
+            <Route element={<StaffLayout />}>
+              <Route
+                path={ROUTES.STAFF.DASHBOARD}
+                element={<Navigate to={ROUTES.STAFF.USERS} replace />}
+              />
+              <Route path={ROUTES.STAFF.USERS} element={<StaffUsers />} />
+              <Route path={ROUTES.STAFF.COURTS} element={<StaffCourtList />} />
+              <Route
+                path={ROUTES.STAFF.COURT_CREATE}
+                element={<StaffCourtCreate />}
+              />
+              <Route
+                path={ROUTES.STAFF.COURT_DETAIL}
+                element={<StaffCourtDetail />}
+              />
+              <Route
+                path={ROUTES.STAFF.COURT_UPDATE}
+                element={<StaffCourtUpdate />}
+              />
             </Route>
           </Route>
 
@@ -119,19 +165,6 @@ function App() {
                           path={ROUTES.PROFILE}
                           element={<ProfilePage />}
                         />
-                      </Route>
-
-                      {/* staff only */}
-                      <Route
-                        element={
-                          <PrivateRoute allowedRoles={["STAFF", "ADMIN"]} />
-                        }
-                      >
-                        <Route
-                          path={ROUTES.STAFF.DASHBOARD}
-                          element={<StaffDashboard />}
-                        />
-                        <Route path="/staff/users" element={<StaffUsers />} />
                       </Route>
 
                       {/* errors */}

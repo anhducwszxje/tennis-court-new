@@ -105,8 +105,12 @@ export const ROUTES = {
   // Staff
   STAFF: {
     DASHBOARD: '/staff',
+    USERS: '/staff/users',
     BOOKINGS: '/staff/bookings',
     COURTS: '/staff/courts',
+    COURT_CREATE: '/staff/courts/create',
+    COURT_DETAIL: '/staff/courts/details/:courtId',
+    COURT_UPDATE: '/staff/courts/update/:courtId',
     SCHEDULE: '/staff/schedule',
   },
 

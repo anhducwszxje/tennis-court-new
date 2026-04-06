@@ -232,7 +232,7 @@ const AdminUsers = () => {
                   const role = getUserRole(user);
                   return (
                     <tr key={user.userId || user.id || index}>
-                      <td style={{ fontWeight: 600, color: '#888' }}>#{user.userId || user.id}</td>
+                      <td className="infra-id">#{user.userId || user.id}</td>
                       <td>
                         <div className="table-user-cell">
                           <div className={`table-user-avatar ${avatarColors[index % avatarColors.length]}`}>
@@ -248,11 +248,11 @@ const AdminUsers = () => {
                           </div>
                         </div>
                       </td>
-                      <td style={{ color: '#999' }}>@{user.username}</td>
+                      <td className="infra-subtitle">@{user.username}</td>
                       <td>
                         <span className={`role-tag ${getRoleClass(role)}`}>{role}</span>
                       </td>
-                      <td style={{ color: '#666' }}>{user.createdAt || '—'}</td>
+                      <td className="infra-subtitle">{user.createdAt || '—'}</td>
                       <td>
                         <div className="table-actions" style={{ justifyContent: 'flex-end' }}>
                           <button
@@ -332,15 +332,15 @@ const AdminUsers = () => {
             <div className="admin-modal-body">
               <div className="admin-form-group">
                 <label className="admin-form-label">ID</label>
-                <div style={{ color: '#fff', fontSize: 14 }}>#{selectedUser.userId || selectedUser.id}</div>
+                <div className="admin-modal-value">#{selectedUser.userId || selectedUser.id}</div>
               </div>
               <div className="admin-form-group">
                 <label className="admin-form-label">Username</label>
-                <div style={{ color: '#fff', fontSize: 14 }}>@{selectedUser.username}</div>
+                <div className="admin-modal-value">@{selectedUser.username}</div>
               </div>
               <div className="admin-form-group">
                 <label className="admin-form-label">Họ tên</label>
-                <div style={{ color: '#fff', fontSize: 14 }}>
+                <div className="admin-modal-value">
                   {selectedUser.firstName && selectedUser.lastName
                     ? `${selectedUser.firstName} ${selectedUser.lastName}`
                     : '—'}
@@ -348,11 +348,11 @@ const AdminUsers = () => {
               </div>
               <div className="admin-form-group">
                 <label className="admin-form-label">Email</label>
-                <div style={{ color: '#fff', fontSize: 14 }}>{selectedUser.email || '—'}</div>
+                <div className="admin-modal-value">{selectedUser.email || '—'}</div>
               </div>
               <div className="admin-form-group">
                 <label className="admin-form-label">Số điện thoại</label>
-                <div style={{ color: '#fff', fontSize: 14 }}>{selectedUser.phoneNumber || selectedUser.phone || '—'}</div>
+                <div className="admin-modal-value">{selectedUser.phoneNumber || selectedUser.phone || '—'}</div>
               </div>
               <div className="admin-form-group">
                 <label className="admin-form-label">Role</label>

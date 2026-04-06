@@ -2,15 +2,16 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { message } from 'antd';
 import {
-  PlusOutlined,
   EyeOutlined,
   EditOutlined,
   DeleteOutlined,
+  PlusOutlined,
   HomeOutlined,
 } from '@ant-design/icons';
 import courtAPI from '../../../services/courtAPI';
 import DeleteCourtModal from './DeleteCourtModal';
 import { SURFACE_TYPE_LABELS } from '../../../utils/constants';
+import './AdminCourts.css';
 
 const AdminCourtList = () => {
   const navigate = useNavigate();
@@ -73,48 +74,55 @@ const AdminCourtList = () => {
   };
 
   return (
-    <div>
-      {/* Page header */}
-      <div className="admin-page-header">
-        <div>
-          <h1>Court Inventory</h1>
-          <p>Quản lý toàn bộ sân tennis, theo dõi trạng thái và bảo trì hệ thống.</p>
+    <div className="premium-container">
+      {/* Header */}
+      <div className="infra-header">
+        <div className="infra-header-info">
+          <h1 className="infra-title">Quản lý <span>sân</span></h1>
+          <p className="infra-subtitle">
+            Quản lý toàn bộ sân tennis, theo dõi trạng thái và bảo trì hệ thống.
+          </p>
         </div>
-        <div style={{ display: 'flex', gap: '12px' }}>
-          <button className="btn-outline-admin" onClick={() => navigate('/')} style={{ borderColor: 'var(--admin-accent)' }}>
+        <div style={{ display: 'flex', gap: '0.75rem' }}>
+          <Link to="/" className="infra-btn-outline">
             <HomeOutlined /> Về trang chủ
-          </button>
-          <Link to="/admin/courts/create" className="btn-primary-admin">
+          </Link>
+          <Link to="/admin/courts/create" className="infra-btn-primary">
             <PlusOutlined /> Thêm sân mới
           </Link>
         </div>
       </div>
 
       {/* Stats row */}
-      <div className="admin-stats-row">
-        <div className="admin-stat-box">
-          <div className="stat-label">Tổng số sân</div>
-          <div className="stat-value">{String(stats.total).padStart(2, '0')}</div>
-          <span className="stat-badge up">+{stats.total} sân</span>
+      <div className="infra-stats-grid">
+        <div className="infra-stat-card">
+          <p className="infra-stat-label">Tổng số sân</p>
+          <div className="infra-stat-value">
+            {String(stats.total).padStart(2, '0')}
+            <span className="infra-stat-badge">+{stats.total} sân</span>
+          </div>
         </div>
-        <div className="admin-stat-box">
-          <div className="stat-label">Đang hoạt động</div>
-          <div className="stat-value accent">{String(stats.active).padStart(2, '0')}</div>
+        <div className="infra-stat-card">
+          <p className="infra-stat-label">Đang hoạt động</p>
+          <div className="infra-stat-value" style={{ color: '#16a34a' }}>
+            {String(stats.active).padStart(2, '0')}
+          </div>
         </div>
-        <div className="admin-stat-box">
-          <div className="stat-label">Bảo trì</div>
-          <div className="stat-value">{String(stats.maintenance).padStart(2, '0')}</div>
-          {stats.maintenance > 0 && <span className="stat-badge warning">⚠ Đang bảo trì</span>}
+        <div className="infra-stat-card">
+          <p className="infra-stat-label">Bảo trì</p>
+          <div className="infra-stat-value" style={{ color: 'var(--infra-error)' }}>
+            {String(stats.maintenance).padStart(2, '0')}
+          </div>
         </div>
       </div>
 
       {/* Table */}
-      <div className="admin-card">
-        <div className="admin-card-header">
-          <h3>Active Infrastructure</h3>
+      <div className="infra-card">
+        <div className="infra-card-header">
+          <h3 className="infra-card-title">Danh sách sân</h3>
         </div>
-        <div className="admin-table-wrap">
-          <table className="admin-table">
+        <div style={{ overflowX: 'auto' }}>
+          <table className="infra-table">
             <thead>
               <tr>
                 <th>ID</th>
@@ -122,59 +130,42 @@ const AdminCourtList = () => {
                 <th>Loại mặt sân</th>
                 <th>Giá / giờ</th>
                 <th>Trạng thái</th>
-                <th>Bảo trì</th>
-                <th>Thao tác</th>
+                <th style={{ textAlign: 'center' }}>Bảo trì</th>
+                <th style={{ textAlign: 'right' }}>Thao tác</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
-                <tr>
-                  <td colSpan={7} style={{ textAlign: 'center', padding: '40px', color: '#666' }}>
-                    Đang tải dữ liệu...
-                  </td>
-                </tr>
+                <tr><td colSpan={7} style={{ textAlign: 'center', padding: '40px', color: 'var(--infra-on-surface-variant)' }}>Đang tải dữ liệu...</td></tr>
               ) : courts.length === 0 ? (
-                <tr>
-                  <td colSpan={7} style={{ textAlign: 'center', padding: '40px', color: '#666' }}>
-                    Chưa có sân nào
-                  </td>
-                </tr>
+                <tr><td colSpan={7} style={{ textAlign: 'center', padding: '40px', color: 'var(--infra-on-surface-variant)' }}>Chưa có sân nào</td></tr>
               ) : (
                 courts.map((court) => (
                   <tr key={court.id}>
-                    <td>
-                      <span style={{ color: 'var(--admin-accent)', fontWeight: 600 }}>#{court.id}</span>
-                    </td>
+                    <td><span className="infra-id">#{court.id}</span></td>
                     <td>
                       <div>
-                        <div style={{ fontWeight: 600, color: 'var(--admin-text)' }}>{court.name}</div>
-                        <div style={{ fontSize: '12px', color: 'var(--admin-text-muted)', marginTop: '2px' }}>
-                          {court.address || '—'}
-                        </div>
+                        <p className="infra-name">{court.name}</p>
+                        <p className="infra-address">{court.address || '—'}</p>
                       </div>
                     </td>
                     <td>
-                      <span className="surface-chip">
+                      <span className="infra-surface-badge">
                         {SURFACE_TYPE_LABELS[court.surfaceType] || court.surfaceType}
                       </span>
                     </td>
                     <td>
-                      <span style={{ color: 'var(--admin-accent)', fontWeight: 700 }}>
+                      <span className="infra-price">
                         {court.pricePerHour?.toLocaleString('vi-VN')}đ
                       </span>
                     </td>
                     <td>
-                      {court.isActive ? (
-                        <span className="status-badge active">
-                          <span className="status-dot" /> Active
-                        </span>
-                      ) : (
-                        <span className="status-badge maintenance">
-                          <span className="status-dot" /> Bảo trì
-                        </span>
-                      )}
+                      <div className="infra-status-wrap">
+                        <span className={`infra-status-dot ${court.isActive ? 'active' : 'maintenance'}`}></span>
+                        <span className="infra-status-text">{court.isActive ? 'Hoạt động' : 'Bảo trì'}</span>
+                      </div>
                     </td>
-                    <td>
+                    <td style={{ textAlign: 'center' }}>
                       <label className="toggle-switch">
                         <input
                           type="checkbox"
@@ -185,26 +176,14 @@ const AdminCourtList = () => {
                       </label>
                     </td>
                     <td>
-                      <div className="action-btns">
-                        <button
-                          className="action-btn view"
-                          title="Xem chi tiết"
-                          onClick={() => navigate(`/admin/courts/details/${court.id}`)}
-                        >
+                      <div className="infra-actions">
+                        <button onClick={() => navigate(`/admin/courts/details/${court.id}`)} className="infra-action-btn" title="Xem chi tiết">
                           <EyeOutlined />
                         </button>
-                        <button
-                          className="action-btn edit"
-                          title="Sửa"
-                          onClick={() => navigate(`/admin/courts/update/${court.id}`)}
-                        >
+                        <button onClick={() => navigate(`/admin/courts/update/${court.id}`)} className="infra-action-btn" title="Chỉnh sửa">
                           <EditOutlined />
                         </button>
-                        <button
-                          className="action-btn danger"
-                          title="Xóa"
-                          onClick={() => setDeleteModal({ open: true, court })}
-                        >
+                        <button onClick={() => setDeleteModal({ open: true, court })} className="infra-action-btn danger" title="Xóa sân">
                           <DeleteOutlined />
                         </button>
                       </div>
@@ -215,14 +194,14 @@ const AdminCourtList = () => {
             </tbody>
           </table>
         </div>
-        <div className="admin-pagination">
-          <span className="page-info">
+        <div style={{ padding: '1.25rem 2rem', borderTop: '1px solid var(--infra-outline-variant)' }}>
+          <p style={{ fontSize: '10px', fontWeight: '800', color: 'var(--infra-on-surface-variant)', letterSpacing: '0.2em', textTransform: 'uppercase', margin: 0 }}>
             Hiển thị {courts.length} / {stats.total} sân
-          </span>
+          </p>
         </div>
       </div>
 
-      {/* Delete modal */}
+      {/* Delete Modal Popup */}
       {deleteModal.open && (
         <DeleteCourtModal
           court={deleteModal.court}

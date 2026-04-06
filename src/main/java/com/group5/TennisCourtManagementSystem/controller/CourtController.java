@@ -64,7 +64,7 @@ public class CourtController {
 
     // trả all sân cho admin
     @GetMapping("/admin")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
     public ApiResponse<List<CourtResponse>> getAllCourtsAdmin() {
         List<Court> courts = courtService.getAllCourtsAdmin();
         List<CourtResponse> responses = courts.stream()
@@ -79,7 +79,7 @@ public class CourtController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
     public ApiResponse<CourtResponse> createCourt(
             @Valid @ModelAttribute CourtRequest request,
             @RequestParam(value = "images", required = false) List<MultipartFile> images) {
@@ -94,7 +94,7 @@ public class CourtController {
     }
 
     @PutMapping("/{courtId}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
     public ApiResponse<CourtResponse> updateCourt(
             @PathVariable Long courtId,
             @ModelAttribute CourtRequest request,
@@ -110,7 +110,7 @@ public class CourtController {
     }
 
     @DeleteMapping("/{courtId}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
     public ApiResponse<Void> deleteCourt(@PathVariable Long courtId) {
         courtService.deleteCourt(courtId);
         return ApiResponse.<Void>builder()
@@ -120,7 +120,7 @@ public class CourtController {
     }
 
     @PatchMapping("/{courtId}/toggle")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
     public ApiResponse<CourtResponse> toggleCourtActive(@PathVariable Long courtId) {
         Court court = courtService.toggleActive(courtId);
         String status = court.getIsActive() ? "activated" : "deactivated";
@@ -133,7 +133,7 @@ public class CourtController {
     }
 
     @GetMapping("/admin/stats")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
     public ApiResponse<Map<String, Long>> getCourtStats() {
         Map<String, Long> stats = courtService.getCourtStats();
         return ApiResponse.<Map<String, Long>>builder()
@@ -143,3 +143,4 @@ public class CourtController {
                 .build();
     }
 }
+
