@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Spin, Empty } from 'antd';
+import { Button, Spin, Empty, message } from 'antd';
 import useFetch from '../../hooks/useFetch';
 import UserReviewSection from '../../components/review/UserReviewSection';
+import paymentAPI from '../../services/paymentAPI';
 import './MyBookingsHistoryPage.css';
 
 const MyHistoryBookingPage = () => {
@@ -15,9 +16,12 @@ const MyHistoryBookingPage = () => {
   const [filter, setFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedBooking, setSelectedBooking] = useState(null);
+  const [expandedBookingId, setExpandedBookingId] = useState(null);
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [reviewBooking, setReviewBooking] = useState(null);
   const [reviewedIds, setReviewedIds] = useState(new Set());
+  const [paymentLoadingType, setPaymentLoadingType] = useState(null);
+  const [paymentMetaByBookingId, setPaymentMetaByBookingId] = useState({});
 
   useEffect(() => {
     if (bookingsData) {
@@ -30,7 +34,7 @@ const MyHistoryBookingPage = () => {
     let filtered = bookings;
 
     if (filter !== 'all') {
-      filtered = filtered.filter(booking => booking.status === filter);
+      filtered = filtered.filter(booking => getDisplayStatus(booking) === filter);
     }
 
     if (searchQuery) {
@@ -49,6 +53,68 @@ const MyHistoryBookingPage = () => {
     setShowCancelModal(true);
   };
 
+  const handleViewBookingDetail = (booking) => {
+    setExpandedBookingId(prev => {
+      const next = prev === booking.id ? null : booking.id;
+      if (next && !paymentMetaByBookingId[booking.id]) {
+        loadBookingPaymentMeta(booking.id, booking.totalPrice);
+      }
+      return next;
+    });
+  };
+
+  const loadBookingPaymentMeta = async (bookingId, totalPrice) => {
+    try {
+      const res = await paymentAPI.getByBookingId(Number(bookingId));
+      const payments = res?.result || res || [];
+
+      const paidAmount = Array.isArray(payments)
+        ? payments
+            .filter(p => p?.status === 'DEPOSITED' || p?.status === 'PAID')
+            .reduce((sum, p) => sum + Number(p?.amount || 0), 0)
+        : 0;
+
+      const remainingAmount = Math.max(Number(totalPrice || 0) - paidAmount, 0);
+
+      setPaymentMetaByBookingId(prev => ({
+        ...prev,
+        [bookingId]: {
+          paidAmount,
+          remainingAmount,
+        },
+      }));
+    } catch (e) {
+      setPaymentMetaByBookingId(prev => ({
+        ...prev,
+        [bookingId]: {
+          paidAmount: Number(totalPrice || 0) * 0.5,
+          remainingAmount: Number(totalPrice || 0) * 0.5,
+        },
+      }));
+    }
+  };
+
+  const handlePayFromDetail = async (booking, paymentType) => {
+    if (!booking?.id) return;
+
+    try {
+      setPaymentLoadingType(paymentType);
+      const checkoutRes = await paymentAPI.createVNPayCheckout(Number(booking.id), paymentType);
+      const paymentUrl = checkoutRes?.result?.paymentUrl;
+
+      if (paymentUrl) {
+        window.location.href = paymentUrl;
+        return;
+      }
+
+      navigate(`/payment/${booking.id}?paymentType=${paymentType}`);
+    } catch (err) {
+      message.error(err?.message || 'Không thể khởi tạo thanh toán VNPay');
+    } finally {
+      setPaymentLoadingType(null);
+    }
+  };
+
   const confirmCancelBooking = async () => {
     try {
       await new Promise(resolve => setTimeout(resolve, 1000));
@@ -62,12 +128,18 @@ const MyHistoryBookingPage = () => {
     }
   };
 
-  const getStatusBadge = (status) => {
+  const getDisplayStatus = (booking) => {
+    return booking?.displayStatus || booking?.status || 'PENDING';
+  };
+
+  const getStatusBadge = (booking) => {
+    const status = getDisplayStatus(booking);
     const statusConfig = {
-      PENDING:   { label: 'Chờ xác nhận', class: 'status-PENDING',   icon: '📅' },
-      CONFIRMED: { label: 'Đã xác nhận',  class: 'status-CONFIRMED', icon: '✓'  },
-      COMPLETED: { label: 'Hoàn thành',   class: 'status-COMPLETED', icon: '✓'  },
-      CANCELLED: { label: 'Đã hủy',       class: 'status-CANCELLED', icon: '✕'  },
+      PENDING: { label: 'Chờ xác nhận', class: 'status-pending', icon: '📅' },
+      DEPOSITED: { label: 'Đã đặt cọc', class: 'status-confirmed', icon: '💳' },
+      PAID: { label: 'Đã thanh toán', class: 'status-completed', icon: '✓' },
+      COMPLETED: { label: 'Hoàn thành', class: 'status-completed', icon: '🏁' },
+      CANCELLED: { label: 'Đã hủy', class: 'status-cancelled', icon: '✕' },
     };
     const config = statusConfig[status] || statusConfig.PENDING;
     return (
@@ -131,16 +203,19 @@ const MyHistoryBookingPage = () => {
               Tất cả <span className="tab-count">{bookings.length}</span>
             </button>
             <button className={`filter-tab ${filter === 'PENDING' ? 'active' : ''}`} onClick={() => setFilter('PENDING')}>
-              Chờ xác nhận <span className="tab-count">{bookings.filter(b => b.status === 'PENDING').length}</span>
+              Chờ xác nhận <span className="tab-count">{bookings.filter(b => getDisplayStatus(b) === 'PENDING').length}</span>
             </button>
-            <button className={`filter-tab ${filter === 'CONFIRMED' ? 'active' : ''}`} onClick={() => setFilter('CONFIRMED')}>
-              Đã xác nhận <span className="tab-count">{bookings.filter(b => b.status === 'CONFIRMED').length}</span>
+            <button className={`filter-tab ${filter === 'DEPOSITED' ? 'active' : ''}`} onClick={() => setFilter('DEPOSITED')}>
+              Đã đặt cọc <span className="tab-count">{bookings.filter(b => getDisplayStatus(b) === 'DEPOSITED').length}</span>
+            </button>
+            <button className={`filter-tab ${filter === 'PAID' ? 'active' : ''}`} onClick={() => setFilter('PAID')}>
+              Đã thanh toán <span className="tab-count">{bookings.filter(b => getDisplayStatus(b) === 'PAID').length}</span>
             </button>
             <button className={`filter-tab ${filter === 'COMPLETED' ? 'active' : ''}`} onClick={() => setFilter('COMPLETED')}>
-              Hoàn thành <span className="tab-count">{bookings.filter(b => b.status === 'COMPLETED').length}</span>
+              Hoàn thành <span className="tab-count">{bookings.filter(b => getDisplayStatus(b) === 'COMPLETED').length}</span>
             </button>
             <button className={`filter-tab ${filter === 'CANCELLED' ? 'active' : ''}`} onClick={() => setFilter('CANCELLED')}>
-              Đã hủy <span className="tab-count">{bookings.filter(b => b.status === 'CANCELLED').length}</span>
+              Đã hủy <span className="tab-count">{bookings.filter(b => getDisplayStatus(b) === 'CANCELLED').length}</span>
             </button>
           </div>
 
@@ -181,7 +256,13 @@ const MyHistoryBookingPage = () => {
               {filteredBookings.map((booking, index) => {
                 const isUpcoming =
                   new Date(booking.startTime) > new Date() &&
-                  booking.status !== 'CANCELLED';
+                  getDisplayStatus(booking) !== 'CANCELLED';
+                const isExpanded = expandedBookingId === booking.id;
+                const displayStatus = getDisplayStatus(booking);
+                const canPay = !!booking.allowPayment;
+                const paymentMeta = paymentMetaByBookingId[booking.id];
+                const fallbackRemain = Math.max(Number(booking.totalPrice || 0) * 0.5, 0);
+                const remainingAmount = paymentMeta?.remainingAmount ?? fallbackRemain;
 
                 return (
                   <div
@@ -196,7 +277,7 @@ const MyHistoryBookingPage = () => {
                           <span className="booking-id">#{booking.id}</span>
                         </div>
                       </div>
-                      {getStatusBadge(booking.status)}
+                      {getStatusBadge(booking)}
                     </div>
 
                     <div className="card-body">
@@ -254,7 +335,7 @@ const MyHistoryBookingPage = () => {
                             </svg>
                           </button>
                         )}
-                        {booking.status === 'COMPLETED' && !reviewedIds.has(booking.id) && (
+                        {displayStatus === 'COMPLETED' && !reviewedIds.has(booking.id) && (
                           <button
                             className="btn-action btn-review"
                             title="Đánh giá"
@@ -263,7 +344,11 @@ const MyHistoryBookingPage = () => {
                             ⭐
                           </button>
                         )}
-                        <button className="btn-action btn-view" title="Xem chi tiết">
+                        <button
+                          className="btn-action btn-view"
+                          title="Xem chi tiết"
+                          onClick={() => handleViewBookingDetail(booking)}
+                        >
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
                             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" strokeWidth="2"/>
                             <circle cx="12" cy="12" r="3" strokeWidth="2"/>
@@ -271,6 +356,65 @@ const MyHistoryBookingPage = () => {
                         </button>
                       </div>
                     </div>
+
+                    {isExpanded && (
+                      <div className="inline-detail-panel">
+                        <h4 className="inline-detail-title">Chi tiết đặt sân</h4>
+                        <div className="detail-grid">
+                          <div className="detail-item">
+                            <span className="detail-label">Sân</span>
+                            <span className="detail-value">{booking.courtName || '--'}</span>
+                          </div>
+                          <div className="detail-item">
+                            <span className="detail-label">Trạng thái</span>
+                            <span className="detail-value">{getStatusBadge(booking)}</span>
+                          </div>
+                          <div className="detail-item">
+                            <span className="detail-label">Bắt đầu</span>
+                            <span className="detail-value">{new Date(booking.startTime).toLocaleString('vi-VN')}</span>
+                          </div>
+                          <div className="detail-item">
+                            <span className="detail-label">Kết thúc</span>
+                            <span className="detail-value">{new Date(booking.endTime).toLocaleString('vi-VN')}</span>
+                          </div>
+                        </div>
+
+                        {(booking.note || booking.notes) && (
+                          <p className="detail-note">Ghi chú: {booking.note || booking.notes}</p>
+                        )}
+
+                        {displayStatus === 'DEPOSITED' && (
+                          <div className="detail-remaining-box">
+                            <span className="detail-remaining-label">Số tiền còn lại:</span>
+                            <span className="detail-remaining-value">{formatCurrency(remainingAmount)}</span>
+                          </div>
+                        )}
+
+                        {canPay && (
+                          <div className="detail-pay-box">
+                            <p className="detail-pay-title">Thanh toán cho lịch đặt sân này</p>
+                            <div className="detail-pay-actions">
+                              {displayStatus === 'PENDING' && (
+                                <button
+                                  className="btn-modal btn-pay-deposit"
+                                  onClick={() => handlePayFromDetail(booking, 'DEPOSIT')}
+                                  disabled={!!paymentLoadingType}
+                                >
+                                  {paymentLoadingType === 'DEPOSIT' ? 'Đang tạo link...' : 'Đặt cọc 50%'}
+                                </button>
+                              )}
+                              <button
+                                className="btn-modal btn-pay-full"
+                                onClick={() => handlePayFromDetail(booking, 'FULL_PAYMENT')}
+                                disabled={!!paymentLoadingType}
+                              >
+                                {paymentLoadingType === 'FULL_PAYMENT' ? 'Đang tạo link...' : 'Thanh toán toàn bộ'}
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 );
               })}

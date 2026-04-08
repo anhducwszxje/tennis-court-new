@@ -368,6 +368,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
   gap: 24px;
+  align-items: start;
 }
 
 .booking-card {
@@ -378,6 +379,7 @@
   transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
   animation: fadeInUp 0.6s ease-out backwards;
   border: 1px solid var(--border-color);
+  height: fit-content;
 }
 
 .booking-card:hover {
@@ -726,6 +728,149 @@
   background: rgba(201, 243, 29, 0.05);
 }
 
+.booking-detail-modal {
+  max-width: 640px;
+  text-align: left;
+}
+
+.detail-status-row {
+  margin-bottom: 20px;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.detail-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-color);
+}
+
+.detail-label {
+  font-size: 12px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  letter-spacing: 0.4px;
+  font-weight: 600;
+}
+
+.detail-value {
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.detail-value .status-badge {
+  max-width: 100%;
+  white-space: normal;
+  flex-wrap: wrap;
+  text-align: center;
+  justify-content: center;
+  line-height: 1.25;
+}
+
+.detail-note {
+  margin: 0 0 16px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.detail-remaining-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(201, 243, 29, 0.35);
+  background: rgba(201, 243, 29, 0.08);
+}
+
+.detail-remaining-label {
+  font-size: 14px;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.detail-remaining-value {
+  font-size: 18px;
+  color: var(--primary-color);
+  font-weight: 800;
+}
+
+.detail-pay-box {
+  margin-bottom: 20px;
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(201, 243, 29, 0.28);
+  background: rgba(201, 243, 29, 0.08);
+}
+
+.detail-pay-title {
+  margin: 0 0 12px;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.detail-pay-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.btn-pay-deposit {
+  background: var(--primary-color);
+  color: var(--text-dark);
+}
+
+.btn-pay-deposit:hover:not(:disabled) {
+  background: var(--primary-hover);
+  transform: translateY(-1px);
+}
+
+.btn-pay-full {
+  background: transparent;
+  color: var(--text-primary);
+  border: 2px solid var(--border-color);
+}
+
+.btn-pay-full:hover:not(:disabled) {
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+  transform: translateY(-1px);
+}
+
+.btn-pay-deposit:disabled,
+.btn-pay-full:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.inline-detail-panel {
+  padding: 18px 24px 24px;
+  border-top: 1px dashed var(--border-color);
+  background: rgba(255, 255, 255, 0.01);
+}
+
+.inline-detail-title {
+  margin: 0 0 14px;
+  color: var(--text-primary);
+  font-size: 16px;
+  font-weight: 700;
+}
+
 /* ===================================
    Animations
    =================================== */
@@ -832,6 +977,11 @@
 
   .modal-content {
     padding: 40px 28px;
+  }
+
+  .detail-grid,
+  .detail-pay-actions {
+    grid-template-columns: 1fr;
   }
 }
 
