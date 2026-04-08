@@ -9,6 +9,38 @@ import { message } from 'antd';
 // Base URL - Sử dụng proxy trong development
 const BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
+const PUBLIC_ENDPOINT_PATTERNS = [
+  /^\/auth\//,
+  /^\/courts(?:\/\d+)?$/,
+  /^\/reviews(?:\/\d+)?$/,
+  /^\/reviews\/court\/\d+$/,
+  /^\/promotions\/active$/,
+  /^\/images(?:\/.*)?$/,
+];
+
+const isPublicEndpoint = (url = '') => {
+  const path = String(url).replace(/^https?:\/\/[^/]+/, '');
+  return PUBLIC_ENDPOINT_PATTERNS.some((pattern) => pattern.test(path));
+};
+
+const shouldAttachToken = (config) => {
+  const method = String(config?.method || 'get').toLowerCase();
+  // Public GET endpoints should not carry stale token to avoid 401 on otherwise-public APIs.
+  if (method === 'get' && isPublicEndpoint(config?.url || '')) {
+    return false;
+  }
+  return true;
+};
+
+const extractErrorMessage = (data, fallback = 'Đã có lỗi xảy ra') => {
+  if (typeof data === 'string' && data.trim()) return data;
+  if (data?.message && typeof data.message === 'string') return data.message;
+  if (Array.isArray(data?.errors) && data.errors.length > 0) {
+    return String(data.errors[0]);
+  }
+  return fallback;
+};
+
 // Tạo axios instance
 const api = axios.create({
   baseURL: BASE_URL,
@@ -25,7 +57,7 @@ api.interceptors.request.use(
     const token = localStorage.getItem('token');
 
     // Nếu có token, thêm vào header
-    if (token) {
+    if (token && shouldAttachToken(config)) {
       config.headers.Authorization = `Bearer ${token}`;
     }
 
@@ -56,61 +88,75 @@ api.interceptors.response.use(
   (error) => {
     // Xử lý các loại lỗi
     const { response } = error;
+    const suppressGlobalError = error?.config?.meta?.suppressGlobalError === true;
 
     if (response) {
       const { status, data } = response;
+      const serverMessage = extractErrorMessage(data);
 
       // Log error
       console.error(`❌ [${status}] ${error.config?.url}`, data);
 
-      switch (status) {
-        case 400:
-          // Bad Request - Validation error
-          message.error(data?.message || 'Dữ liệu không hợp lệ');
-          break;
+      if (!suppressGlobalError) {
+        switch (status) {
+          case 400:
+            message.error(serverMessage || 'Dữ liệu không hợp lệ');
+            break;
 
-        case 401:
-          // Unauthorized - Token expired hoặc chưa đăng nhập
-          message.error('Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.');
+          case 401:
+            message.error('Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.');
 
-          // Clear localStorage và redirect về login
-          localStorage.removeItem('user');
-          localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            localStorage.removeItem('token');
 
-          // Redirect nếu không phải đang ở trang login
-          if (!window.location.pathname.includes('/login')) {
-            window.location.href = '/login';
-          }
-          break;
+            if (!window.location.pathname.includes('/login')) {
+              window.location.href = '/login';
+            }
+            break;
 
-        case 403:
-          // Forbidden - Không có quyền
-          message.error(data?.message || 'Bạn không có quyền thực hiện hành động này');
-          break;
+          case 403:
+            message.error(serverMessage || 'Bạn không có quyền thực hiện hành động này');
+            break;
 
-        case 404:
-          // Not Found
-          message.error(data?.message || 'Không tìm thấy dữ liệu');
-          break;
+          case 404:
+            message.error(serverMessage || 'Không tìm thấy dữ liệu');
+            break;
 
-        case 409:
-          // Conflict - Trùng dữ liệu
-          message.error(data?.message || 'Dữ liệu bị trùng lặp');
-          break;
+          case 405:
+            message.error(serverMessage || 'Phương thức gọi API không hợp lệ');
+            break;
 
-        case 500:
-          // Internal Server Error
-          message.error('Lỗi hệ thống. Vui lòng thử lại sau.');
-          break;
+          case 409:
+            message.error(serverMessage || 'Dữ liệu bị trùng lặp');
+            break;
 
-        default:
-          message.error(data?.message || 'Đã có lỗi xảy ra');
+          case 422:
+            message.error(serverMessage || 'Dữ liệu gửi lên chưa đúng định dạng');
+            break;
+
+          case 429:
+            message.error('Thao tác quá nhanh. Vui lòng thử lại sau ít phút.');
+            break;
+
+          case 500:
+            message.error(serverMessage || 'Lỗi hệ thống. Vui lòng thử lại sau.');
+            break;
+
+          case 502:
+          case 503:
+          case 504:
+            message.error('Máy chủ đang tạm gián đoạn kết nối. Vui lòng thử lại sau.');
+            break;
+
+          default:
+            message.error(serverMessage || 'Đã có lỗi xảy ra');
+        }
       }
 
       // Trả về error data để component xử lý thêm nếu cần
       return Promise.reject({
         code: data?.code,
-        message: data?.message,
+        message: serverMessage,
         status,
       });
     }
@@ -135,34 +181,34 @@ api.interceptors.response.use(
  * @param {string} url - API endpoint
  * @param {object} params - Query parameters
  */
-export const get = (url, params = {}) => api.get(url, { params });
+export const get = (url, params = {}, config = {}) => api.get(url, { ...config, params });
 
 /**
  * POST request
  * @param {string} url - API endpoint
  * @param {object} data - Request body
  */
-export const post = (url, data = {}) => api.post(url, data);
+export const post = (url, data = {}, config = {}) => api.post(url, data, config);
 
 /**
  * PUT request
  * @param {string} url - API endpoint
  * @param {object} data - Request body
  */
-export const put = (url, data = {}) => api.put(url, data);
+export const put = (url, data = {}, config = {}) => api.put(url, data, config);
 
 /**
  * DELETE request
  * @param {string} url - API endpoint
  */
-export const del = (url) => api.delete(url);
+export const del = (url, config = {}) => api.delete(url, config);
 
 /**
  * PATCH request
  * @param {string} url - API endpoint
  * @param {object} data - Request body
  */
-export const patch = (url, data = {}) => api.patch(url, data);
+export const patch = (url, data = {}, config = {}) => api.patch(url, data, config);
 
 /**
  * Upload file

@@ -155,8 +155,8 @@ const RegisterPage = () => {
               ]}
             >
               <Checkbox className="auth-checkbox">
-                Tôi đồng ý với <Link to="/terms">Điều khoản sử dụng</Link> và{' '}
-                <Link to="/privacy">Chính sách bảo mật</Link>
+                Tôi đồng ý với <Link to={ROUTES.TERMS}>Điều khoản sử dụng</Link> và{' '}
+                <Link to={ROUTES.PRIVACY}>Chính sách bảo mật</Link>
               </Checkbox>
             </Form.Item>
 

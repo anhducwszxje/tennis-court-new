@@ -10,19 +10,6 @@ VALUES
 (4, 'Sân Thủy Lợi', 'Chùa Bộc, Đống Đa, Hà Nội', 'Sân mặt đất nện độc đáo', 180000, 'CLAY', 1, 0),
 (5, 'Sân Cầu Giấy', 'Dịch Vọng, Cầu Giấy, Hà Nội', 'Khuôn viên rộng rãi, thoáng mát, có bãi để xe', 250000, 'HARD', 1, 0);
 
--- roles (nếu InitConfig chưa chạy)
-INSERT IGNORE INTO roles (name, description) VALUES ('ADMIN', 'Quản trị viên'), ('USER', 'Người dùng'), ('STAFF', 'Nhân viên');
-
--- 2. Insert 5 Users (Customers) 
--- Password: 12345678 (BCrypt)
-INSERT INTO users (user_id, username, email, password, first_name, last_name, phone_number, role) 
-VALUES 
-(2, 'customer1', 'an.nguyen@gmail.com', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgJRvS.65C9H1r.u/O5r3K.S9C.m', 'An', 'Nguyễn', '0912345671', 'USER'),
-(3, 'customer2', 'binh.tran@gmail.com', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgJRvS.65C9H1r.u/O5r3K.S9C.m', 'Bình', 'Trần', '0912345672', 'USER'),
-(4, 'customer3', 'chi.le@gmail.com', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgJRvS.65C9H1r.u/O5r3K.S9C.m', 'Chi', 'Lê', '0912345673', 'USER'),
-(5, 'staff1', 'staff1@gmail.com', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgJRvS.65C9H1r.u/O5r3K.S9C.m', 'Dũng', 'Hoàng', '0912345674', 'STAFF'),
-(6, 'customer4', 'emily@gmail.com', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgJRvS.65C9H1r.u/O5r3K.S9C.m', 'Emily', 'Phạm', '0912345675', 'USER');
-
 -- 3. Insert 10 Promotions
 -- valid_until = NULL là vô thời hạn
 INSERT INTO promotions (id, name, promotion_code, discount_type, discount_value, min_booking_value, promotion_type, start_date, end_date, auto_apply, status) 

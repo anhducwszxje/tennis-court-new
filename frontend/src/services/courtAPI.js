@@ -7,10 +7,10 @@ const COURT_BASE = '/courts';
  */
 const courtAPI = {
   // Public: lấy danh sách sân (có filter)
-  getAll: (params = {}) => get(COURT_BASE, params),
+  getAll: (params = {}, config = {}) => get(COURT_BASE, params, config),
 
   // Public: lấy chi tiết 1 sân
-  getById: (courtId) => get(`${COURT_BASE}/${courtId}`),
+  getById: (courtId, config = {}) => get(`${COURT_BASE}/${courtId}`, {}, config),
 
   // Admin: lấy tất cả sân (kể cả đang bảo trì)
   getAllAdmin: () => get(`${COURT_BASE}/admin`),

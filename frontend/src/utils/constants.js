@@ -68,6 +68,17 @@ export const ROUTES = {
   PROFILE: '/profile',
   SETTINGS: '/settings',
 
+  // Info pages
+  ABOUT: '/about',
+  CONTACT: '/contact',
+  PRICING: '/pricing',
+  GUIDE: '/guide',
+  FAQ: '/faq',
+  REFUND_POLICY: '/refund-policy',
+  TERMS: '/terms',
+  PRIVACY: '/privacy',
+  COOKIES: '/cookies',
+
   // Payment
   PAYMENT: '/payment/:bookingId',
   PAYMENT_SUCCESS: '/payment/success',

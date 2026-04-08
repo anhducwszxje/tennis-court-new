@@ -4,13 +4,13 @@ const REVIEW_BASE = '/reviews';
 
 const reviewAPI = {
   // Public: lấy tất cả review
-  getAll: () => get(REVIEW_BASE),
+  getAll: (config = {}) => get(REVIEW_BASE, {}, config),
 
   // Public: lấy review theo sân
-  getByCourtId: (courtId) => get(`${REVIEW_BASE}/court/${courtId}`),
+  getByCourtId: (courtId, config = {}) => get(`${REVIEW_BASE}/court/${courtId}`, {}, config),
 
   // Public: lấy review theo ID
-  getById: (id) => get(`${REVIEW_BASE}/${id}`),
+  getById: (id, config = {}) => get(`${REVIEW_BASE}/${id}`, {}, config),
 
   // User: tạo review mới (multipart: data JSON + images)
   create: (reviewData, images) => {

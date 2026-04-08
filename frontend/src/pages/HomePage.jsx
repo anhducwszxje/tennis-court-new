@@ -69,7 +69,7 @@ const HomePage = () => {
 
   const fetchCourts = async () => {
     try {
-      const response = await courtAPI.getAll();
+      const response = await courtAPI.getAll({}, { meta: { suppressGlobalError: true } });
       // API returns { code, result: [...] } — result is a flat array
       const list = response?.result || response || [];
       const arr = Array.isArray(list) ? list : (list.content || []);
@@ -81,7 +81,7 @@ const HomePage = () => {
 
   const fetchReviews = async () => {
     try {
-      const response = await reviewAPI.getAll();
+      const response = await reviewAPI.getAll({ meta: { suppressGlobalError: true } });
       const list = response?.result || [];
       // Lấy tối đa 3 review có rating >= 4 làm testimonial
       const good = list.filter(r => r.rating >= 4).slice(0, 3);
@@ -150,7 +150,7 @@ const HomePage = () => {
                   <ArrowRightOutlined />
                 </Button>
               </Link>
-              <Link to="/about">
+              <Link to={ROUTES.ABOUT}>
                 <Button size="large" className="btn-hero-outline">
                   Tìm hiểu thêm
                 </Button>

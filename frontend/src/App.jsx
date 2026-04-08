@@ -24,6 +24,7 @@ const MyBookingsHistoryPage = lazy(
 const ProfilePage = lazy(() => import("./pages/user/ProfilePage"));
 const NotFoundPage = lazy(() => import("./pages/errors/NotFoundPage"));
 const ForbiddenPage = lazy(() => import("./pages/errors/ForbiddenPage"));
+const StaticInfoPage = lazy(() => import("./pages/info/StaticInfoPage"));
 
 // admin - layout riêng với sidebar
 const AdminLayout = lazy(() => import("./components/admin/AdminLayout"));
@@ -164,10 +165,15 @@ function App() {
                         element={<CourtDetailPage />}
                       />
                       <Route path={ROUTES.BOOKING} element={<BookingPage />} />
-                      <Route
-                        path={ROUTES.MY_BOOKINGS}
-                        element={<MyBookingsHistoryPage />}
-                      />
+                      <Route path={ROUTES.ABOUT} element={<StaticInfoPage />} />
+                      <Route path={ROUTES.CONTACT} element={<StaticInfoPage />} />
+                      <Route path={ROUTES.PRICING} element={<StaticInfoPage />} />
+                      <Route path={ROUTES.GUIDE} element={<StaticInfoPage />} />
+                      <Route path={ROUTES.FAQ} element={<StaticInfoPage />} />
+                      <Route path={ROUTES.REFUND_POLICY} element={<StaticInfoPage />} />
+                      <Route path={ROUTES.TERMS} element={<StaticInfoPage />} />
+                      <Route path={ROUTES.PRIVACY} element={<StaticInfoPage />} />
+                      <Route path={ROUTES.COOKIES} element={<StaticInfoPage />} />
 
                       {/* cần đăng nhập */}
                       <Route
@@ -180,6 +186,14 @@ function App() {
                         <Route
                           path={ROUTES.PROFILE}
                           element={<ProfilePage />}
+                        />
+                        <Route
+                          path={ROUTES.MY_BOOKINGS}
+                          element={<MyBookingsHistoryPage />}
+                        />
+                        <Route
+                          path={ROUTES.SETTINGS}
+                          element={<StaticInfoPage />}
                         />
                       </Route>
 

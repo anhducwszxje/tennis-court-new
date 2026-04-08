@@ -24,16 +24,16 @@ const Footer = () => {
     { label: 'Trang chủ', path: ROUTES.HOME },
     { label: 'Sân Tennis', path: ROUTES.COURTS },
     { label: 'Đặt sân', path: ROUTES.COURTS },
-    { label: 'Bảng giá', path: '/pricing' },
-    { label: 'Liên hệ', path: '/contact' },
+    { label: 'Bảng giá', path: ROUTES.PRICING },
+    { label: 'Liên hệ', path: ROUTES.CONTACT },
   ];
 
   const supportLinks = [
-    { label: 'Hướng dẫn đặt sân', path: '/guide' },
-    { label: 'Câu hỏi thường gặp', path: '/faq' },
-    { label: 'Chính sách hoàn tiền', path: '/refund-policy' },
-    { label: 'Điều khoản sử dụng', path: '/terms' },
-    { label: 'Chính sách bảo mật', path: '/privacy' },
+    { label: 'Hướng dẫn đặt sân', path: ROUTES.GUIDE },
+    { label: 'Câu hỏi thường gặp', path: ROUTES.FAQ },
+    { label: 'Chính sách hoàn tiền', path: ROUTES.REFUND_POLICY },
+    { label: 'Điều khoản sử dụng', path: ROUTES.TERMS },
+    { label: 'Chính sách bảo mật', path: ROUTES.PRIVACY },
   ];
 
   return (
@@ -177,11 +177,11 @@ const Footer = () => {
             </Col>
             <Col xs={24} md={12}>
               <div className="footer-bottom-links">
-                <Link to="/terms">Điều khoản</Link>
+                <Link to={ROUTES.TERMS}>Điều khoản</Link>
                 <span className="divider">|</span>
-                <Link to="/privacy">Bảo mật</Link>
+                <Link to={ROUTES.PRIVACY}>Bảo mật</Link>
                 <span className="divider">|</span>
-                <Link to="/cookies">Cookies</Link>
+                <Link to={ROUTES.COOKIES}>Cookies</Link>
               </div>
             </Col>
           </Row>
