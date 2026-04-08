@@ -8,6 +8,8 @@ import com.group5.TennisCourtManagementSystem.repository.BookingRepository;
 import com.group5.TennisCourtManagementSystem.repository.CourtRepository;
 import com.group5.TennisCourtManagementSystem.repository.UserRepository;
 import com.group5.TennisCourtManagementSystem.service.BookingService;
+import com.group5.TennisCourtManagementSystem.service.PromotionService;
+
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -20,15 +22,18 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
-@FieldDefaults(level = AccessLevel.PRIVATE,makeFinal=true)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class BookingServiceImpl implements BookingService {
+
     BookingRepository bookingRepository;
     CourtRepository courtRepository;
     UserRepository userRepository;
+    PromotionService promotionService;
 
-     // Tạo mới một đơn đặt sân
+    // Tạo mới một đơn đặt sân (có hỗ trợ promotion)
     @Transactional
-    public Booking createBooking(String username, Long courtId, LocalDateTime start, LocalDateTime end, String note) {
+    public Booking createBooking(String username, Long courtId, LocalDateTime start, LocalDateTime end,
+                                 String note, String promotionCode) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng với tên: " + username));
 
@@ -52,13 +57,25 @@ public class BookingServiceImpl implements BookingService {
                 .note(note)
                 .build();
 
-        return bookingRepository.save(booking);
+        booking = bookingRepository.save(booking);
+
+        // Áp dụng khuyến mãi nếu có (cả code nhập tay và auto-apply)
+        try {
+            promotionService.applyPromotionToBooking(booking.getId(), promotionCode);
+            // Reload lại booking sau khi áp promotion (giá đã được cập nhật)
+            booking = bookingRepository.findById(booking.getId()).orElse(booking);
+        } catch (Exception e) {
+            // Nếu promotion không hợp lệ, vẫn giữ nguyên booking không có promotion
+        }
+
+        return booking;
     }
 
 
-    //Cập nhật thông tin đặt sân (Sửa booking)
+    // Cập nhật thông tin đặt sân (Sửa booking)
     @Transactional
-    public Booking updateBooking(Long bookingId, Long courtId, LocalDateTime start, LocalDateTime end, String note, BookingStatus status) {
+    public Booking updateBooking(Long bookingId, Long courtId, LocalDateTime start, LocalDateTime end,
+                                 String note, BookingStatus status) {
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn đặt sân để cập nhật"));
 
@@ -77,7 +94,6 @@ public class BookingServiceImpl implements BookingService {
         // Cập nhật thời gian và kiểm tra trùng lịch
         if (start != null && end != null) {
             validateBookingTime(start, end);
-            // Kiểm tra trùng, loại trừ chính đơn hiện tại (bookingId) để tránh tự trùng với chính mình
             checkOverlap(booking.getCourt().getId(), start, end, bookingId);
 
             booking.setStartTime(start);
@@ -95,7 +111,7 @@ public class BookingServiceImpl implements BookingService {
         return bookingRepository.save(booking);
     }
 
-    //Lấy lịch sử đặt sân của một người dùng
+    // Lấy lịch sử đặt sân của một người dùng
     public List<Booking> getMyHistory(String username) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng với tên: " + username));
@@ -103,16 +119,16 @@ public class BookingServiceImpl implements BookingService {
     }
 
     // Tìm Booking từ ID
-    public Booking getBookingById(Long bookingId){
+    public Booking getBookingById(Long bookingId) {
         return bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn đặt sân"));
     }
-    // Tìm Booking từ courtId
-    public List<Booking> getBookingsByCourtId(Long courtId){
+
+    // Tìm Booking từ courtId (7 ngày tới)
+    public List<Booking> getBookingsByCourtId(Long courtId) {
         LocalDateTime startTime = LocalDateTime.now();
         LocalDateTime endTime = startTime.plusHours(24 * 7);
-        List<Booking> bookings =
-                bookingRepository.findOverlappingBookings(courtId, startTime, endTime);
+        List<Booking> bookings = bookingRepository.findOverlappingBookings(courtId, startTime, endTime);
 
         if (bookings.isEmpty()) {
             throw new RuntimeException("Không tìm thấy đơn đặt sân");
@@ -135,14 +151,12 @@ public class BookingServiceImpl implements BookingService {
         return bookingRepository.save(booking);
     }
 
-
     // Xác nhận đơn đặt sân
     @Transactional
     public Booking confirmBooking(Long bookingId) {
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn đặt sân"));
 
-        // Chỉ cho phép confirm khi đang PENDING
         if (booking.getStatus() != BookingStatus.PENDING) {
             throw new RuntimeException("Chỉ có thể xác nhận đơn đang chờ xử lý");
         }
@@ -150,9 +164,6 @@ public class BookingServiceImpl implements BookingService {
         booking.setStatus(BookingStatus.CONFIRMED);
         return bookingRepository.save(booking);
     }
-
-
-
 
     private void validateBookingTime(LocalDateTime start, LocalDateTime end) {
         if (start.isAfter(end)) {
@@ -166,7 +177,6 @@ public class BookingServiceImpl implements BookingService {
     public void checkOverlap(Long courtId, LocalDateTime start, LocalDateTime end, Long excludeBookingId) {
         List<Booking> overlaps = bookingRepository.findOverlappingBookings(courtId, start, end);
 
-        // Nếu đang cập nhật, ta lọc bỏ chính đơn đang sửa khỏi danh sách trùng
         if (excludeBookingId != null) {
             overlaps = overlaps.stream()
                     .filter(b -> !b.getId().equals(excludeBookingId))
@@ -177,9 +187,9 @@ public class BookingServiceImpl implements BookingService {
             throw new RuntimeException("Khung giờ này đã có người đặt. Vui lòng chọn thời gian khác.");
         }
     }
+
     public List<Booking> findBookingsByCourtIdAtDate(Long courtId, LocalDateTime start, LocalDateTime end) {
-        List<Booking> overlaps = bookingRepository.findOverlappingBookings(courtId, start, end);
-        return overlaps;
+        return bookingRepository.findOverlappingBookings(courtId, start, end);
     }
 
     private Double calculateTotalPrice(LocalDateTime start, LocalDateTime end, Double pricePerHour) {

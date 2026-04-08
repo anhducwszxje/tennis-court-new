@@ -44,6 +44,11 @@ public class User {
     LocalDate dob;
 
     @ManyToMany(fetch = jakarta.persistence.FetchType.EAGER)
+    @JoinTable(
+            name = "users_roles",
+            joinColumns = @JoinColumn(name = "user_id"),
+            inverseJoinColumns = @JoinColumn(name = "role_name")
+    )
     Set<Role> roles;
 
 }

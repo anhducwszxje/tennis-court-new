@@ -272,7 +272,7 @@ const AdminBookings = () => {
               <tbody>
                 {paginatedBookings.map((booking, index) => (
                   <tr key={booking.id || index}>
-                    <td style={{ fontWeight: 600, color: '#fff' }}>BK-{booking.id}</td>
+                    <td className="infra-id">BK-{booking.id}</td>
                     <td>
                       <div className="table-user-cell">
                         <div className={`table-user-avatar avatar-blue`}>
@@ -283,14 +283,14 @@ const AdminBookings = () => {
                         </div>
                       </div>
                     </td>
-                    <td style={{ color: '#ccc' }}>{booking.courtName || '—'}</td>
-                    <td style={{ color: '#999', fontSize: 12 }}>
+                    <td className="infra-subtitle">{booking.courtName || '—'}</td>
+                    <td className="infra-subtitle">
                       <div>{formatTime(booking.startTime)} - {formatTime(booking.endTime)}</div>
-                      <div style={{ color: '#555', marginTop: 2 }}>
+                      <div className="table-user-email">
                         {booking.startTime ? new Date(booking.startTime).toLocaleDateString('vi-VN') : ''}
                       </div>
                     </td>
-                    <td style={{ fontWeight: 600, color: '#c9f31d' }}>
+                    <td className="infra-price" style={{ color: 'var(--infra-primary-dim)' }}>
                       {formatPrice(booking.totalPrice)}
                     </td>
                     <td>
@@ -376,32 +376,32 @@ const AdminBookings = () => {
             <div className="admin-modal-body">
               <div className="admin-form-group">
                 <label className="admin-form-label">Mã booking</label>
-                <div style={{ color: '#fff', fontSize: 14, fontWeight: 600 }}>BK-{selectedBooking.id}</div>
+                <div className="admin-modal-value" style={{ fontWeight: 700 }}>BK-{selectedBooking.id}</div>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
                 <div className="admin-form-group">
                   <label className="admin-form-label">Khách hàng</label>
-                  <div style={{ color: '#fff', fontSize: 14 }}>{selectedBooking.userName || '—'}</div>
+                  <div className="admin-modal-value">{selectedBooking.userName || '—'}</div>
                 </div>
                 <div className="admin-form-group">
                   <label className="admin-form-label">Sân</label>
-                  <div style={{ color: '#fff', fontSize: 14 }}>{selectedBooking.courtName || '—'}</div>
+                  <div className="admin-modal-value">{selectedBooking.courtName || '—'}</div>
                 </div>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
                 <div className="admin-form-group">
                   <label className="admin-form-label">Bắt đầu</label>
-                  <div style={{ color: '#fff', fontSize: 14 }}>{formatDateTime(selectedBooking.startTime)}</div>
+                  <div className="admin-modal-value">{formatDateTime(selectedBooking.startTime)}</div>
                 </div>
                 <div className="admin-form-group">
                   <label className="admin-form-label">Kết thúc</label>
-                  <div style={{ color: '#fff', fontSize: 14 }}>{formatDateTime(selectedBooking.endTime)}</div>
+                  <div className="admin-modal-value">{formatDateTime(selectedBooking.endTime)}</div>
                 </div>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
                 <div className="admin-form-group">
                   <label className="admin-form-label">Tổng tiền</label>
-                  <div style={{ color: '#c9f31d', fontSize: 18, fontWeight: 700 }}>
+                  <div className="infra-price" style={{ fontSize: 18, color: 'var(--infra-primary-dim)' }}>
                     {formatPrice(selectedBooking.totalPrice)}
                   </div>
                 </div>
@@ -418,7 +418,7 @@ const AdminBookings = () => {
               {selectedBooking.note && (
                 <div className="admin-form-group">
                   <label className="admin-form-label">Ghi chú</label>
-                  <div style={{ color: '#999', fontSize: 13 }}>{selectedBooking.note}</div>
+                  <div className="infra-subtitle" style={{ fontSize: 13 }}>{selectedBooking.note}</div>
                 </div>
               )}
             </div>

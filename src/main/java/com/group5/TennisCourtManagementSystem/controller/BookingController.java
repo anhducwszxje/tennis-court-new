@@ -39,7 +39,8 @@ public class BookingController {
                     request.getCourtId(),
                     request.getStartTime(),
                     request.getEndTime(),
-                    request.getNote()
+                    request.getNote(),
+                    request.getPromotionCode()
             );
 
             return ResponseEntity.ok(convertToResponse(booking));

@@ -27,9 +27,8 @@
 
 // export default CourtDetailPage;
 
-import React, { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Row, Col, Button, Tag, Rate, Divider, Tabs, Card, Avatar, Spin, Empty } from 'antd';
 import {
   EnvironmentOutlined,
@@ -44,6 +43,7 @@ import {
 import { motion } from 'framer-motion';
 import useFetch from '../../hooks/useFetch';
 import { COURT_TYPE_LABELS, SURFACE_TYPE_LABELS } from '../../utils/constants';
+import reviewAPI from '../../services/reviewAPI';
 import './CourtDetailPage.css';
 
 const { TabPane } = Tabs;
@@ -60,6 +60,27 @@ const CourtDetailPage = () => {
 
   const displayCourt = court;
   const [selectedImage, setSelectedImage] = useState(0);
+  const [reviews, setReviews] = useState([]);
+  const [loadingReviews, setLoadingReviews] = useState(false);
+
+  useEffect(() => {
+    if (courtId) {
+      const fetchReviews = async () => {
+        setLoadingReviews(true);
+        try {
+          const res = await reviewAPI.getByCourtId(courtId);
+          if (res?.result) {
+            setReviews(res.result);
+          }
+        } catch (err) {
+          console.error("Failed to fetch reviews", err);
+        } finally {
+          setLoadingReviews(false);
+        }
+      };
+      fetchReviews();
+    }
+  }, [courtId]);
 
   const handleBookNow = () => {
     // Navigate to booking page with courtId
@@ -116,7 +137,10 @@ const CourtDetailPage = () => {
               >
                 <div className="main-image">
                   <img
-                    src={displayCourt.images?.[selectedImage] || displayCourt.imageUrl}
+                    src={displayCourt.images?.length > 0 ? 
+                      (displayCourt.images[selectedImage]?.url?.startsWith('http') ? displayCourt.images[selectedImage].url : 
+                        (displayCourt.images[selectedImage]?.url?.startsWith('/') ? displayCourt.images[selectedImage].url : `/${displayCourt.images[selectedImage]?.url}`)) 
+                      : (displayCourt.imageUrl || 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=800')}
                     alt={displayCourt.name}
                   />
                   <div className="image-tags">
@@ -136,7 +160,7 @@ const CourtDetailPage = () => {
                         className={`thumbnail ${selectedImage === index ? 'active' : ''}`}
                         onClick={() => setSelectedImage(index)}
                       >
-                        <img src={img} alt={`View ${index + 1}`} />
+                        <img src={img.url ? (img.url.startsWith('/') ? img.url : `/${img.url}`) : img} alt={`View ${index + 1}`} />
                       </div>
                     ))}
                   </div>
@@ -263,14 +287,14 @@ const CourtDetailPage = () => {
               </TabPane>
 
               {/* Reviews Tab */}
-              <TabPane tab={`Đánh giá (${displayCourt.reviewCount || 0})`} key="3">
+              <TabPane tab={`Đánh giá (${reviews.length})`} key="3">
                 <div className="tab-content">
                   <div className="reviews-header">
                     <div className="overall-rating">
                       <div className="rating-number">{displayCourt.rating || 4.5}</div>
                       <Rate disabled defaultValue={displayCourt.rating || 4.5} />
                       <div className="rating-text">
-                        Dựa trên {displayCourt.reviewCount || 0} đánh giá
+                        Dựa trên {reviews.length} đánh giá
                       </div>
                     </div>
                   </div>
@@ -278,18 +302,27 @@ const CourtDetailPage = () => {
                   <Divider />
 
                   <div className="reviews-list">
-                    {displayCourt.reviews?.length > 0 ? (
-                      displayCourt.reviews.map((review) => (
+                    {loadingReviews ? (
+                      <div style={{ textAlign: 'center', padding: '20px' }}><Spin /></div>
+                    ) : reviews.length > 0 ? (
+                      reviews.map((review) => (
                         <Card key={review.id} className="review-card">
                           <div className="review-header">
-                            <Avatar icon={<UserOutlined />} src={review.avatar} />
+                            <Avatar icon={<UserOutlined />} src={review.avatarUrl} />
                             <div className="review-user-info">
-                              <span className="user-name">{review.userName}</span>
+                              <span className="user-name">{review.userName || 'Người dùng'}</span>
                               <Rate disabled defaultValue={review.rating} />
                             </div>
-                            <span className="review-date">{review.date}</span>
+                            <span className="review-date">{review.createdAt ? new Date(review.createdAt).toLocaleDateString('vi-VN') : 'Gần đây'}</span>
                           </div>
                           <p className="review-comment">{review.comment}</p>
+                                {review.imagePaths && review.imagePaths.length > 0 && (
+                                  <div className="review-images">
+                                    {review.imagePaths.map((path, idx) => (
+                                      <img key={idx} src={path.startsWith('/') ? path : `/${path}`} alt="review" style={{ width: 80, height: 80, objectFit: 'cover', borderRadius: 8, marginRight: 8 }} />
+                                    ))}
+                                  </div>
+                                )}
                         </Card>
                       ))
                     ) : (

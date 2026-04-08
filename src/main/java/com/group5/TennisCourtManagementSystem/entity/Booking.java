@@ -24,8 +24,15 @@ public class Booking {
     private User user;
 
     @ManyToOne
-    @JoinColumn(name = "court_id",nullable = false)
+    @JoinColumn(name = "court_id", nullable = false)
     private Court court;
+
+    @ManyToOne
+    @JoinColumn(name = "promotion_id")
+    private Promotion promotion;
+
+    @Column(name = "promotion_discount")
+    private Double promotionDiscount;
 
     private LocalDateTime startTime;
     private LocalDateTime endTime;
@@ -36,4 +43,12 @@ public class Booking {
     private BookingStatus status;
 
     private String note;
+
+    @Column(name = "created_at", updatable = false)
+    private LocalDateTime createdAt;
+
+    @PrePersist
+    protected void onCreate() {
+        createdAt = LocalDateTime.now();
+    }
 }

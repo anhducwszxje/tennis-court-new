@@ -20,8 +20,8 @@ const useFetch = (url, params = {}, immediate = true) => {
       // 1. { code: 0, result: [...] }  - AuthController, v.v.
       // 2. [...] hoặc {...}            - BookingController trả về trực tiếp
       if (response && typeof response === 'object' && 'code' in response) {
-        // Format có wrapper
-        if (response.code === 0) {
+        // Format có wrapper — accept code 0 or 1000 as success
+        if (response.code === 0 || response.code === 1000) {
           setData(response.result);
         } else {
           setError(response.message || 'Có lỗi xảy ra');

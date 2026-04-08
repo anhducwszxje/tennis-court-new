@@ -51,7 +51,7 @@ const CourtInfoCard = ({ courtId }) => {
         {/* Court Image */}
         <div className="court-image-container">
           <img
-            src={court.imageUrl || court.images?.[0]}
+            src={court.images?.length > 0 ? `/${court.images[0].url}` : (court.imageUrl || 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=800')}
             alt={court.name}
             className="court-image"
           />

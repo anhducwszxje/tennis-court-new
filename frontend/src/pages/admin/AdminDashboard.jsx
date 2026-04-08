@@ -1,5 +1,5 @@
-import React, { useEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   TeamOutlined,
   CalendarOutlined,
@@ -7,294 +7,162 @@ import {
   TrophyOutlined,
   ArrowUpOutlined,
   ArrowDownOutlined,
-} from '@ant-design/icons';
-import { motion } from 'framer-motion';
-import { ROUTES } from '../../utils/constants';
-import './AdminDashboard.css';
+  StarFilled,
+  CrownOutlined,
+} from "@ant-design/icons";
+import { motion } from "framer-motion";
+import {
+  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+} from "recharts";
+import { Spin } from "antd";
+import dashboardAPI from "../../services/dashboardAPI";
+import { ROUTES, BOOKING_STATUS_LABELS } from "../../utils/constants";
+import "./AdminDashboard.css";
 
-/**
- * AdminDashboard - Trang tổng quan quản trị (Redesigned Argon-style).
- * Bao gồm: Stat cards, Charts (Canvas), Recent bookings & users tables.
- */
 const AdminDashboard = () => {
-  const revenueChartRef = useRef(null);
-  const bookingChartRef = useRef(null);
+  const [stats, setStats] = useState(null);
+  const [recentBookings, setRecentBookings] = useState([]);
+  const [recentReviews, setRecentReviews] = useState([]);
+  const [chartData, setChartData] = useState([]);
+  const [topCourt, setTopCourt] = useState("—");
+  const [chartPeriod, setChartPeriod] = useState("DAY");
+  const [loading, setLoading] = useState(true);
 
-  // ==================== STATS DATA ====================
-  const stats = [
+  useEffect(() => {
+    fetchDashboard();
+  }, []);
+
+  useEffect(() => {
+    fetchChart(chartPeriod);
+  }, [chartPeriod]);
+
+  const fetchDashboard = async () => {
+    setLoading(true);
+    try {
+      const [statsRes, bookingsRes, reviewsRes, topRes] = await Promise.all([
+        dashboardAPI.getStats(),
+        dashboardAPI.getRecentBookings(),
+        dashboardAPI.getRecentReviews(),
+        dashboardAPI.getTopCourt(),
+      ]);
+      setStats(statsRes?.result || null);
+      setRecentBookings(bookingsRes?.result || []);
+      setRecentReviews(reviewsRes?.result || []);
+      setTopCourt(topRes?.result || "—");
+    } catch (err) {
+      console.error("Dashboard fetch error:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchChart = async (period) => {
+    try {
+      const res = await dashboardAPI.getRevenueChart(null, null, period);
+      const raw = res?.result || {};
+      const formatted = Object.entries(raw).map(([key, value]) => ({
+        name: key,
+        revenue: value,
+      }));
+      setChartData(formatted);
+    } catch (err) {
+      console.error("Chart fetch error:", err);
+    }
+  };
+
+  const formatCurrency = (value) => {
+    if (value == null) return "0đ";
+    if (value >= 1000000) return (value / 1000000).toFixed(1) + "M";
+    if (value >= 1000) return (value / 1000).toFixed(0) + "K";
+    return value.toLocaleString("vi-VN") + "đ";
+  };
+
+  const formatFullCurrency = (value) =>
+    new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(value || 0);
+
+  const statCards = [
     {
-      key: 'users',
-      label: 'Người dùng',
-      value: '1,284',
-      trend: '+12.5%',
-      trendUp: true,
-      trendText: 'so với tháng trước',
+      key: "users",
+      label: "Tổng người dùng",
+      value: stats?.totalUsers ?? "—",
       icon: <TeamOutlined />,
-      className: 'stat-users',
+      className: "stat-users",
     },
     {
-      key: 'bookings',
-      label: 'Booking hôm nay',
-      value: '96',
-      trend: '+18',
-      trendUp: true,
-      trendText: 'lượt so với hôm qua',
+      key: "bookings",
+      label: "Booking hôm nay",
+      value: stats?.totalBookingToday ?? "—",
       icon: <CalendarOutlined />,
-      className: 'stat-bookings',
+      className: "stat-bookings",
     },
     {
-      key: 'revenue',
-      label: 'Doanh thu',
-      value: '18.4M',
-      trend: '+9.5%',
-      trendUp: true,
-      trendText: 'so với tuần trước',
+      key: "revenue",
+      label: "Tổng doanh thu",
+      value: stats ? formatCurrency(stats.totalRevenue) : "—",
       icon: <DollarOutlined />,
-      className: 'stat-revenue',
+      className: "stat-revenue",
     },
     {
-      key: 'rate',
-      label: 'Tỉ lệ hoàn tất',
-      value: '94%',
-      trend: '-1.2%',
-      trendUp: false,
-      trendText: 'so với tháng trước',
+      key: "rate",
+      label: "Tỉ lệ hoàn tất",
+      value: stats ? stats.completionRate + "%" : "—",
       icon: <TrophyOutlined />,
-      className: 'stat-rate',
+      className: "stat-rate",
     },
-  ];
-
-  // ==================== RECENT BOOKINGS DATA ====================
-  const recentBookings = [
-    { id: 'BK-1024', user: 'Nguyễn Văn A', court: 'Sân A1', time: '14:00 - 15:30', status: 'confirmed' },
-    { id: 'BK-1023', user: 'Trần Thị B', court: 'Sân B2', time: '16:00 - 17:30', status: 'pending' },
-    { id: 'BK-1022', user: 'Lê Hoàng C', court: 'Sân C1', time: '08:00 - 09:30', status: 'completed' },
-    { id: 'BK-1021', user: 'Phạm Duy D', court: 'Sân A3', time: '10:00 - 11:30', status: 'cancelled' },
-    { id: 'BK-1020', user: 'Hoàng Thị E', court: 'Sân B1', time: '18:00 - 19:30', status: 'confirmed' },
-  ];
-
-  // ==================== RECENT USERS DATA ====================
-  const recentUsers = [
-    { name: 'Nguyễn Minh Tuấn', email: 'tuan@email.com', role: 'USER', joined: '01/04' },
-    { name: 'Trần Lan Anh', email: 'anh@email.com', role: 'USER', joined: '31/03' },
-    { name: 'Lê Quốc Bảo', email: 'bao@email.com', role: 'STAFF', joined: '30/03' },
-    { name: 'Phạm Ngọc Hà', email: 'ha@email.com', role: 'USER', joined: '28/03' },
-    { name: 'Võ Đức Anh', email: 'ducanh@email.com', role: 'USER', joined: '27/03' },
   ];
 
   const statusLabels = {
-    confirmed: 'Đã xác nhận',
-    pending: 'Chờ xác nhận',
-    completed: 'Hoàn tất',
-    cancelled: 'Đã hủy',
+    CONFIRMED: "Đã xác nhận",
+    PENDING: "Chờ xác nhận",
+    COMPLETED: "Hoàn tất",
+    CANCELLED: "Đã hủy",
   };
 
-  // ==================== REVENUE CHART (Canvas Line) ====================
-  useEffect(() => {
-    const canvas = revenueChartRef.current;
-    if (!canvas) return;
+  const statusClassMap = {
+    CONFIRMED: "confirmed",
+    PENDING: "pending",
+    COMPLETED: "completed",
+    CANCELLED: "cancelled",
+  };
 
-    const ctx = canvas.getContext('2d');
-    const dpr = window.devicePixelRatio || 1;
+  const renderStars = (rating) => {
+    return [...Array(5)].map((_, i) => (
+      <StarFilled
+        key={i}
+        style={{
+          color: i < rating ? "#faad14" : "#333",
+          fontSize: 12,
+          marginRight: 1,
+        }}
+      />
+    ));
+  };
 
-    const rect = canvas.parentElement.getBoundingClientRect();
-    canvas.width = rect.width * dpr;
-    canvas.height = 260 * dpr;
-    canvas.style.width = rect.width + 'px';
-    canvas.style.height = '260px';
-    ctx.scale(dpr, dpr);
-
-    const width = rect.width;
-    const height = 260;
-    const padding = { top: 20, right: 20, bottom: 40, left: 50 };
-
-    const months = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12'];
-    const data = [12, 15, 18, 14, 22, 28, 32, 38, 35, 42, 48, 52];
-    const maxVal = Math.max(...data) * 1.15;
-
-    const chartW = width - padding.left - padding.right;
-    const chartH = height - padding.top - padding.bottom;
-
-    // Clear
-    ctx.clearRect(0, 0, width, height);
-
-    // Grid lines
-    const gridLines = 5;
-    ctx.strokeStyle = '#1e1e1e';
-    ctx.lineWidth = 1;
-    for (let i = 0; i <= gridLines; i++) {
-      const y = padding.top + (chartH / gridLines) * i;
-      ctx.beginPath();
-      ctx.moveTo(padding.left, y);
-      ctx.lineTo(width - padding.right, y);
-      ctx.stroke();
-
-      // Y-axis labels
-      const val = Math.round(maxVal - (maxVal / gridLines) * i);
-      ctx.fillStyle = '#555';
-      ctx.font = '11px Poppins, sans-serif';
-      ctx.textAlign = 'right';
-      ctx.fillText(val + 'M', padding.left - 8, y + 4);
+  const CustomTooltip = ({ active, payload, label }) => {
+    if (active && payload?.length) {
+      return (
+        <div className="chart-tooltip">
+          <p className="chart-tooltip-label">{label}</p>
+          <p className="chart-tooltip-value">{formatFullCurrency(payload[0].value)}</p>
+        </div>
+      );
     }
+    return null;
+  };
 
-    // X-axis labels
-    const stepX = chartW / (months.length - 1);
-    ctx.textAlign = 'center';
-    months.forEach((m, i) => {
-      const x = padding.left + stepX * i;
-      ctx.fillStyle = '#555';
-      ctx.font = '11px Poppins, sans-serif';
-      ctx.fillText(m, x, height - 10);
-    });
-
-    // Data points
-    const points = data.map((d, i) => ({
-      x: padding.left + stepX * i,
-      y: padding.top + chartH - (d / maxVal) * chartH,
-    }));
-
-    // Gradient fill
-    const gradient = ctx.createLinearGradient(0, padding.top, 0, padding.top + chartH);
-    gradient.addColorStop(0, 'rgba(201, 243, 29, 0.15)');
-    gradient.addColorStop(1, 'rgba(201, 243, 29, 0)');
-
-    // Draw fill area
-    ctx.beginPath();
-    ctx.moveTo(points[0].x, padding.top + chartH);
-    // Smooth curve
-    for (let i = 0; i < points.length - 1; i++) {
-      const cpx = (points[i].x + points[i + 1].x) / 2;
-      ctx.quadraticCurveTo(points[i].x, points[i].y, cpx, (points[i].y + points[i + 1].y) / 2);
-    }
-    ctx.quadraticCurveTo(
-      points[points.length - 1].x,
-      points[points.length - 1].y,
-      points[points.length - 1].x,
-      points[points.length - 1].y
+  if (loading) {
+    return (
+      <div className="admin-dashboard" style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: 400 }}>
+        <Spin size="large" tip="Đang tải dữ liệu..." />
+      </div>
     );
-    ctx.lineTo(points[points.length - 1].x, padding.top + chartH);
-    ctx.closePath();
-    ctx.fillStyle = gradient;
-    ctx.fill();
+  }
 
-    // Draw line
-    ctx.beginPath();
-    for (let i = 0; i < points.length - 1; i++) {
-      if (i === 0) ctx.moveTo(points[i].x, points[i].y);
-      const cpx = (points[i].x + points[i + 1].x) / 2;
-      ctx.quadraticCurveTo(points[i].x, points[i].y, cpx, (points[i].y + points[i + 1].y) / 2);
-    }
-    ctx.quadraticCurveTo(
-      points[points.length - 1].x,
-      points[points.length - 1].y,
-      points[points.length - 1].x,
-      points[points.length - 1].y
-    );
-    ctx.strokeStyle = '#c9f31d';
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
-
-    // Draw dots
-    points.forEach((p) => {
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
-      ctx.fillStyle = '#c9f31d';
-      ctx.fill();
-      ctx.strokeStyle = '#0a0a0a';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    });
-  }, []);
-
-  // ==================== BOOKING CHART (Canvas Bar) ====================
-  useEffect(() => {
-    const canvas = bookingChartRef.current;
-    if (!canvas) return;
-
-    const ctx = canvas.getContext('2d');
-    const dpr = window.devicePixelRatio || 1;
-
-    const rect = canvas.parentElement.getBoundingClientRect();
-    canvas.width = rect.width * dpr;
-    canvas.height = 260 * dpr;
-    canvas.style.width = rect.width + 'px';
-    canvas.style.height = '260px';
-    ctx.scale(dpr, dpr);
-
-    const width = rect.width;
-    const height = 260;
-    const padding = { top: 20, right: 16, bottom: 40, left: 40 };
-
-    const labels = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-    const data = [24, 32, 18, 28, 35, 42, 38];
-    const maxVal = Math.max(...data) * 1.2;
-
-    const chartW = width - padding.left - padding.right;
-    const chartH = height - padding.top - padding.bottom;
-
-    // Clear
-    ctx.clearRect(0, 0, width, height);
-
-    // Grid lines
-    const gridLines = 4;
-    for (let i = 0; i <= gridLines; i++) {
-      const y = padding.top + (chartH / gridLines) * i;
-      ctx.strokeStyle = '#1e1e1e';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(padding.left, y);
-      ctx.lineTo(width - padding.right, y);
-      ctx.stroke();
-
-      const val = Math.round(maxVal - (maxVal / gridLines) * i);
-      ctx.fillStyle = '#555';
-      ctx.font = '11px Poppins, sans-serif';
-      ctx.textAlign = 'right';
-      ctx.fillText(val, padding.left - 8, y + 4);
-    }
-
-    // Bars
-    const barWidth = chartW / labels.length * 0.5;
-    const gap = chartW / labels.length;
-
-    data.forEach((d, i) => {
-      const barH = (d / maxVal) * chartH;
-      const x = padding.left + gap * i + (gap - barWidth) / 2;
-      const y = padding.top + chartH - barH;
-
-      // Bar gradient
-      const barGrad = ctx.createLinearGradient(x, y, x, padding.top + chartH);
-      barGrad.addColorStop(0, '#1890ff');
-      barGrad.addColorStop(1, 'rgba(24, 144, 255, 0.3)');
-
-      // Draw rounded bar
-      const radius = 4;
-      ctx.beginPath();
-      ctx.moveTo(x + radius, y);
-      ctx.lineTo(x + barWidth - radius, y);
-      ctx.quadraticCurveTo(x + barWidth, y, x + barWidth, y + radius);
-      ctx.lineTo(x + barWidth, padding.top + chartH);
-      ctx.lineTo(x, padding.top + chartH);
-      ctx.lineTo(x, y + radius);
-      ctx.quadraticCurveTo(x, y, x + radius, y);
-      ctx.closePath();
-      ctx.fillStyle = barGrad;
-      ctx.fill();
-
-      // X-axis labels
-      ctx.fillStyle = '#555';
-      ctx.font = '11px Poppins, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(labels[i], x + barWidth / 2, height - 10);
-    });
-  }, []);
-
-  // ==================== RENDER ====================
   return (
     <div className="admin-dashboard">
       {/* ===== Stat Cards ===== */}
       <div className="admin-stats-row">
-        {stats.map((stat, index) => (
+        {statCards.map((stat, index) => (
           <motion.div
             key={stat.key}
             initial={{ opacity: 0, y: 20 }}
@@ -309,20 +177,14 @@ const AdminDashboard = () => {
                 </div>
                 <div className="stat-card-icon">{stat.icon}</div>
               </div>
-              <div className="stat-card-footer">
-                <span className={`stat-trend ${stat.trendUp ? 'up' : 'down'}`}>
-                  {stat.trendUp ? <ArrowUpOutlined /> : <ArrowDownOutlined />} {stat.trend}
-                </span>
-                <span>{stat.trendText}</span>
-              </div>
             </div>
           </motion.div>
         ))}
       </div>
 
-      {/* ===== Charts ===== */}
+      {/* ===== Charts Row ===== */}
       <div className="admin-charts-row">
-        {/* Revenue Line Chart */}
+        {/* Revenue Chart */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -332,40 +194,73 @@ const AdminDashboard = () => {
             <div className="chart-card-header">
               <div className="chart-card-title">
                 <span className="chart-overline">Tổng quan</span>
-                <h3>Doanh thu theo tháng</h3>
+                <h3>Biểu đồ doanh thu</h3>
               </div>
               <div className="chart-card-actions">
-                <button className="chart-action-btn active">Tháng</button>
-                <button className="chart-action-btn">Tuần</button>
+                <button
+                  className={`chart-action-btn ${chartPeriod === "DAY" ? "active" : ""}`}
+                  onClick={() => setChartPeriod("DAY")}
+                >Ngày</button>
+                <button
+                  className={`chart-action-btn ${chartPeriod === "WEEK" ? "active" : ""}`}
+                  onClick={() => setChartPeriod("WEEK")}
+                >Tuần</button>
+                <button
+                  className={`chart-action-btn ${chartPeriod === "MONTH" ? "active" : ""}`}
+                  onClick={() => setChartPeriod("MONTH")}
+                >Tháng</button>
               </div>
             </div>
             <div className="chart-card-body">
-              <canvas ref={revenueChartRef} />
+              {chartData.length === 0 ? (
+                <div className="chart-empty">Chưa có dữ liệu doanh thu</div>
+              ) : (
+                <ResponsiveContainer width="100%" height={280}>
+                  <AreaChart data={chartData} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#c9f31d" stopOpacity={0.3} />
+                        <stop offset="95%" stopColor="#c9f31d" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#1e1e1e" />
+                    <XAxis dataKey="name" tick={{ fill: "#666", fontSize: 11 }} axisLine={{ stroke: "#1e1e1e" }} />
+                    <YAxis tick={{ fill: "#666", fontSize: 11 }} axisLine={{ stroke: "#1e1e1e" }} tickFormatter={(v) => formatCurrency(v)} />
+                    <Tooltip content={<CustomTooltip />} />
+                    <Area type="monotone" dataKey="revenue" stroke="#c9f31d" strokeWidth={2.5} fillOpacity={1} fill="url(#colorRevenue)" dot={{ fill: "#c9f31d", strokeWidth: 2, r: 4, stroke: "#0a0a0a" }} />
+                  </AreaChart>
+                </ResponsiveContainer>
+              )}
             </div>
           </div>
         </motion.div>
 
-        {/* Booking Bar Chart */}
+        {/* Top Court - Best Seller */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.4 }}
         >
-          <div className="admin-chart-card">
+          <div className="admin-chart-card best-seller-card">
             <div className="chart-card-header">
               <div className="chart-card-title">
-                <span className="chart-overline">Hiệu suất</span>
-                <h3>Booking theo tuần</h3>
+                <span className="chart-overline">Sân hot</span>
+                <h3>Best Seller</h3>
+              </div>
+              <div className="best-seller-crown">
+                <CrownOutlined />
               </div>
             </div>
-            <div className="chart-card-body">
-              <canvas ref={bookingChartRef} />
+            <div className="best-seller-body">
+              <div className="best-seller-icon">🏆</div>
+              <div className="best-seller-name">{topCourt}</div>
+              <div className="best-seller-desc">Sân được đặt nhiều nhất trong tháng</div>
             </div>
           </div>
         </motion.div>
       </div>
 
-      {/* ===== Tables ===== */}
+      {/* ===== Tables Row ===== */}
       <div className="admin-tables-row">
         {/* Recent Bookings */}
         <motion.div
@@ -376,7 +271,9 @@ const AdminDashboard = () => {
           <div className="admin-table-card">
             <div className="table-card-header">
               <h3>Booking gần đây</h3>
-              <Link to={ROUTES.ADMIN.BOOKINGS} className="table-see-all">Xem tất cả</Link>
+              <Link to={ROUTES.ADMIN.BOOKINGS} className="table-see-all">
+                Xem tất cả
+              </Link>
             </div>
             <div className="table-card-body">
               <table className="mini-table">
@@ -386,31 +283,45 @@ const AdminDashboard = () => {
                     <th>Khách hàng</th>
                     <th>Sân</th>
                     <th>Giờ</th>
+                    <th>Giá</th>
                     <th>Trạng thái</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {recentBookings.map((b) => (
-                    <tr key={b.id}>
-                      <td style={{ fontWeight: 600, color: '#fff' }}>{b.id}</td>
-                      <td>{b.user}</td>
-                      <td>{b.court}</td>
-                      <td>{b.time}</td>
-                      <td>
-                        <span className={`status-tag ${b.status}`}>
-                          <span className="status-dot" />
-                          {statusLabels[b.status]}
-                        </span>
+                  {recentBookings.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} style={{ textAlign: "center", padding: 30, color: "#666" }}>
+                        Chưa có booking nào
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    recentBookings.map((b) => (
+                      <tr key={b.id}>
+                        <td style={{ fontWeight: 600, color: "#fff" }}>#{b.id}</td>
+                        <td>{b.userName}</td>
+                        <td>{b.courtName}</td>
+                        <td>
+                          {b.startTime && new Date(b.startTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                          {" - "}
+                          {b.endTime && new Date(b.endTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                        </td>
+                        <td>{formatFullCurrency(b.totalPrice)}</td>
+                        <td>
+                          <span className={`status-tag ${statusClassMap[b.status] || "pending"}`}>
+                            <span className="status-dot" />
+                            {statusLabels[b.status] || b.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
           </div>
         </motion.div>
 
-        {/* Recent Users */}
+        {/* Recent Reviews */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -418,42 +329,37 @@ const AdminDashboard = () => {
         >
           <div className="admin-table-card">
             <div className="table-card-header">
-              <h3>Người dùng mới</h3>
-              <Link to={ROUTES.ADMIN.USERS} className="table-see-all">Xem tất cả</Link>
+              <h3>Đánh giá gần đây</h3>
+              <Link to={ROUTES.ADMIN.REVIEWS} className="table-see-all">
+                Xem tất cả
+              </Link>
             </div>
             <div className="table-card-body">
-              <table className="mini-table">
-                <thead>
-                  <tr>
-                    <th>Người dùng</th>
-                    <th>Role</th>
-                    <th>Ngày tham gia</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {recentUsers.map((u, i) => (
-                    <tr key={i}>
-                      <td>
-                        <div className="user-cell">
-                          <div className="user-cell-avatar">
-                            {u.name.charAt(0)}
-                          </div>
-                          <div>
-                            <div className="user-cell-name">{u.name}</div>
-                            <div className="user-cell-email">{u.email}</div>
-                          </div>
+              {recentReviews.length === 0 ? (
+                <div style={{ textAlign: "center", padding: 30, color: "#666" }}>
+                  Chưa có đánh giá nào
+                </div>
+              ) : (
+                <div className="review-list">
+                  {recentReviews.map((r) => (
+                    <div key={r.id} className="review-item">
+                      <div className="review-item-header">
+                        <div className="review-user-avatar">
+                          {(r.userName || "U").charAt(0).toUpperCase()}
                         </div>
-                      </td>
-                      <td>
-                        <span className={`status-tag ${u.role === 'ADMIN' ? 'completed' : u.role === 'STAFF' ? 'pending' : 'confirmed'}`}>
-                          {u.role}
-                        </span>
-                      </td>
-                      <td>{u.joined}</td>
-                    </tr>
+                        <div className="review-item-info">
+                          <div className="review-item-name">{r.userName || "Ẩn danh"}</div>
+                          <div className="review-item-court">{r.courtName}</div>
+                        </div>
+                        <div className="review-item-stars">{renderStars(r.rating)}</div>
+                      </div>
+                      {r.comment && (
+                        <p className="review-item-comment">"{r.comment}"</p>
+                      )}
+                    </div>
                   ))}
-                </tbody>
-              </table>
+                </div>
+              )}
             </div>
           </div>
         </motion.div>

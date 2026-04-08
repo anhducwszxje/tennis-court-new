@@ -17,4 +17,5 @@ public class BookingRequest {
     private LocalDateTime startTime;
     private LocalDateTime endTime;
     private String note;
+    private String promotionCode; // Mã khuyến mãi (tùy chọn)
 }

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   DashboardOutlined,
@@ -13,23 +13,40 @@ import {
   SettingOutlined,
   MenuOutlined,
   HomeOutlined,
+  BulbOutlined,
+  BulbFilled,
+  StarOutlined,
+  TagOutlined,
 } from '@ant-design/icons';
 import { useApp } from '../../context/AppContext';
 import { ROUTES } from '../../utils/constants';
 import './AdminLayout.css';
 
-/**
- * AdminLayout - Layout chung cho tất cả trang admin.
- * Bao gồm Sidebar navigation + Header bar + Content area.
- */
 const AdminLayout = () => {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [isDarkMode, setIsDarkMode] = useState(() => {
+    const saved = localStorage.getItem('admin-theme');
+    return saved ? saved === 'dark' : true;
+  });
   const { user, logout } = useApp();
   const location = useLocation();
   const navigate = useNavigate();
 
-  // Menu items cho sidebar
+  // Apply theme class to body
+  useEffect(() => {
+    if (isDarkMode) {
+      document.body.classList.remove('theme-light');
+    } else {
+      document.body.classList.add('theme-light');
+    }
+    localStorage.setItem('admin-theme', isDarkMode ? 'dark' : 'light');
+
+    return () => {
+      document.body.classList.remove('theme-light');
+    };
+  }, [isDarkMode]);
+
   const menuItems = [
     {
       key: 'dashboard',
@@ -55,30 +72,45 @@ const AdminLayout = () => {
       icon: <CalendarOutlined />,
       path: ROUTES.ADMIN.BOOKINGS,
     },
+    {
+      key: 'reviews',
+      label: 'Quản lý đánh giá',
+      icon: <StarOutlined />,
+      path: ROUTES.ADMIN.REVIEWS,
+    },
+    {
+      key: 'promotions',
+      label: 'Quản lý khuyến mãi',
+      icon: <TagOutlined />,
+      path: ROUTES.ADMIN.PROMOTIONS,
+    },
   ];
 
-  // Xác định trang hiện tại để hiển thị breadcrumb & title
   const getCurrentPage = () => {
     const path = location.pathname;
     if (path === ROUTES.ADMIN.DASHBOARD) return { title: 'Dashboard', breadcrumb: 'Tổng quan' };
     if (path === ROUTES.ADMIN.USERS) return { title: 'Quản lý người dùng', breadcrumb: 'Người dùng' };
-    if (path === ROUTES.ADMIN.COURTS) return { title: 'Quản lý sân', breadcrumb: 'Sân Tennis' };
+    if (path.startsWith('/admin/courts')) return { title: 'Quản lý sân', breadcrumb: 'Sân Tennis' };
     if (path === ROUTES.ADMIN.BOOKINGS) return { title: 'Quản lý đặt sân', breadcrumb: 'Đặt sân' };
+    if (path === ROUTES.ADMIN.REVIEWS) return { title: 'Quản lý đánh giá', breadcrumb: 'Đánh giá' };
+    if (path === ROUTES.ADMIN.PROMOTIONS) return { title: 'Quản lý khuyến mãi', breadcrumb: 'Khuyến mãi' };
     return { title: 'Admin', breadcrumb: '' };
   };
 
   const currentPage = getCurrentPage();
 
-  // Kiểm tra menu item active
-  const isActive = (path) => location.pathname === path;
+  const isActive = (path) => {
+    if (path === ROUTES.ADMIN.DASHBOARD) {
+      return location.pathname === ROUTES.ADMIN.DASHBOARD || location.pathname === ROUTES.ADMIN.DASHBOARD + '/';
+    }
+    return location.pathname.startsWith(path);
+  };
 
-  // Handle logout
   const handleLogout = () => {
     logout();
     navigate(ROUTES.HOME);
   };
 
-  // Lấy chữ cái đầu của username
   const getInitial = () => {
     if (user?.firstName) return user.firstName.charAt(0).toUpperCase();
     if (user?.username) return user.username.charAt(0).toUpperCase();
@@ -89,7 +121,6 @@ const AdminLayout = () => {
     <div className={`admin-layout ${collapsed ? 'sidebar-collapsed' : ''} ${mobileOpen ? 'sidebar-open' : ''}`}>
       {/* Sidebar */}
       <aside className="admin-sidebar">
-        {/* Toggle Button */}
         <div
           className="sidebar-toggle"
           onClick={() => setCollapsed(!collapsed)}
@@ -144,6 +175,19 @@ const AdminLayout = () => {
               <span className="sidebar-menu-icon"><SettingOutlined /></span>
               <span className="sidebar-menu-label">Cài đặt tài khoản</span>
             </Link>
+            {/* Theme Toggle */}
+            <div
+              className="sidebar-menu-item"
+              onClick={() => setIsDarkMode(!isDarkMode)}
+              style={{ cursor: 'pointer' }}
+            >
+              <span className="sidebar-menu-icon">
+                {isDarkMode ? <BulbOutlined /> : <BulbFilled />}
+              </span>
+              <span className="sidebar-menu-label">
+                {isDarkMode ? 'Chế độ sáng' : 'Chế độ tối'}
+              </span>
+            </div>
           </nav>
         </div>
 
@@ -174,7 +218,6 @@ const AdminLayout = () => {
         {/* Header Bar */}
         <header className="admin-header-bar">
           <div className="admin-header-left">
-            {/* Mobile toggle */}
             <button
               className="admin-header-btn mobile-menu-toggle"
               onClick={() => setMobileOpen(!mobileOpen)}
@@ -201,18 +244,25 @@ const AdminLayout = () => {
             </div>
 
             <div className="admin-header-actions">
-              <button className="admin-header-btn">
+              <button className="admin-header-btn" title="Thông báo">
                 <BellOutlined />
                 <span className="notification-dot" />
               </button>
-              <button className="admin-header-btn">
+              <button
+                className="admin-header-btn"
+                title={isDarkMode ? 'Bật chế độ sáng' : 'Bật chế độ tối'}
+                onClick={() => setIsDarkMode(!isDarkMode)}
+              >
+                {isDarkMode ? <BulbOutlined /> : <BulbFilled />}
+              </button>
+              <button className="admin-header-btn" title="Cài đặt">
                 <SettingOutlined />
               </button>
             </div>
           </div>
         </header>
 
-        {/* Main Content - render child routes here */}
+        {/* Main Content */}
         <main className="admin-main">
           <Outlet />
         </main>

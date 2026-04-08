@@ -1,40 +1,77 @@
-import React, { Suspense, lazy } from 'react';
-import { Routes, Route } from 'react-router-dom';
-import { Spin } from 'antd';
-import { LoadingOutlined } from '@ant-design/icons';
+import React, { Suspense, lazy } from "react";
+import { Routes, Route, Navigate } from "react-router-dom";
+import { Spin } from "antd";
+import { LoadingOutlined } from "@ant-design/icons";
 
 // layout
-import Header from './components/layout/Header';
-import Footer from './components/layout/Footer';
+import Header from "./components/layout/Header";
+import Footer from "./components/layout/Footer";
 
 // common
-import PrivateRoute from './components/common/PrivateRoute';
-import ErrorBoundary from './components/common/ErrorBoundary';
+import PrivateRoute from "./components/common/PrivateRoute";
+import ErrorBoundary from "./components/common/ErrorBoundary";
 
-// pages - lazy load cho nhanh
-const HomePage = lazy(() => import('./pages/HomePage'));
-const LoginPage = lazy(() => import('./pages/auth/LoginPage'));
-const RegisterPage = lazy(() => import('./pages/auth/RegisterPage'));
-const CourtsPage = lazy(() => import('./pages/courts/CourtsPage'));
-const CourtDetailPage = lazy(() => import('./pages/courts/CourtDetailPage'));
-const BookingPage = lazy(() => import('./pages/booking/BookingPage.jsx'));
-const MyBookingsHistoryPage = lazy(() => import('./pages/booking/MyBookingsHistoryPage'));
-const ProfilePage = lazy(() => import('./pages/user/ProfilePage'));
-const NotFoundPage = lazy(() => import('./pages/errors/NotFoundPage'));
-const ForbiddenPage = lazy(() => import('./pages/errors/ForbiddenPage'));
+// pages - lazy load
+const HomePage = lazy(() => import("./pages/HomePage"));
+const LoginPage = lazy(() => import("./pages/auth/LoginPage"));
+const RegisterPage = lazy(() => import("./pages/auth/RegisterPage"));
+const CourtsPage = lazy(() => import("./pages/courts/CourtsPage"));
+const CourtDetailPage = lazy(() => import("./pages/courts/CourtDetailPage"));
+const BookingPage = lazy(() => import("./pages/booking/BookingPage.jsx"));
+const MyBookingsHistoryPage = lazy(
+  () => import("./pages/booking/MyBookingsHistoryPage"),
+);
+const ProfilePage = lazy(() => import("./pages/user/ProfilePage"));
+const NotFoundPage = lazy(() => import("./pages/errors/NotFoundPage"));
+const ForbiddenPage = lazy(() => import("./pages/errors/ForbiddenPage"));
 
 // admin - layout riêng với sidebar
-const AdminLayout = lazy(() => import('./components/admin/AdminLayout'));
-const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
-const AdminUsers = lazy(() => import('./pages/admin/AdminUsers'));
-const AdminCourts = lazy(() => import('./pages/admin/AdminCourts'));
-const AdminBookings = lazy(() => import('./pages/admin/AdminBookings'));
+const AdminLayout = lazy(() => import("./components/admin/AdminLayout"));
+const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
+const AdminUsers = lazy(() => import("./pages/admin/AdminUsers"));
+const AdminBookings = lazy(() => import("./pages/admin/AdminBookings"));
+const AdminCourtList = lazy(
+  () => import("./pages/admin/courts/AdminCourtList"),
+);
+const AdminCourtCreate = lazy(
+  () => import("./pages/admin/courts/AdminCourtCreate"),
+);
+const AdminCourtDetail = lazy(
+  () => import("./pages/admin/courts/AdminCourtDetail"),
+);
+const AdminCourtUpdate = lazy(
+  () => import("./pages/admin/courts/AdminCourtUpdate"),
+);
+const AdminReviewList = lazy(
+  () => import("./pages/admin/reviews/AdminReviewList"),
+);
+const AdminPromotionList = lazy(
+  () => import("./pages/admin/promotions/AdminPromotionList"),
+);
 
 // staff
-const StaffDashboard = lazy(() => import('./pages/staff/StaffDashboard'));
-const StaffUsers = lazy(() => import('./pages/staff/StaffUsers'));
+const StaffLayout = lazy(() => import("./components/staff/StaffLayout"));
+const StaffUsers = lazy(() => import("./pages/staff/StaffUsers"));
+const StaffCourtList = lazy(
+  () => import("./pages/staff/courts/StaffCourtList"),
+);
+const StaffCourtCreate = lazy(
+  () => import("./pages/staff/courts/StaffCourtCreate"),
+);
+const StaffCourtDetail = lazy(
+  () => import("./pages/staff/courts/StaffCourtDetail"),
+);
+const StaffCourtUpdate = lazy(
+  () => import("./pages/staff/courts/StaffCourtUpdate"),
+);
+const StaffReviewList = lazy(
+  () => import("./pages/staff/reviews/StaffReviewList"),
+);
+const StaffPromotionList = lazy(
+  () => import("./pages/staff/promotions/StaffPromotionList"),
+);
 
-import { ROUTES } from './utils/constants';
+import { ROUTES } from "./utils/constants";
 
 // loading spinner
 const PageLoader = () => (
@@ -53,12 +90,55 @@ function App() {
       <Suspense fallback={<PageLoader />}>
         <Routes>
           {/* ============ ADMIN ROUTES - Layout riêng (Sidebar) ============ */}
-          <Route element={<PrivateRoute allowedRoles={['ADMIN']} />}>
+          <Route element={<PrivateRoute allowedRoles={["ADMIN"]} />}>
             <Route element={<AdminLayout />}>
-              <Route path={ROUTES.ADMIN.DASHBOARD} element={<AdminDashboard />} />
+              <Route
+                path={ROUTES.ADMIN.DASHBOARD}
+                element={<AdminDashboard />}
+              />
               <Route path={ROUTES.ADMIN.USERS} element={<AdminUsers />} />
-              <Route path={ROUTES.ADMIN.COURTS} element={<AdminCourts />} />
+              <Route path={ROUTES.ADMIN.COURTS} element={<AdminCourtList />} />
+              <Route
+                path={ROUTES.ADMIN.COURT_CREATE}
+                element={<AdminCourtCreate />}
+              />
+              <Route
+                path={ROUTES.ADMIN.COURT_DETAIL}
+                element={<AdminCourtDetail />}
+              />
+              <Route
+                path={ROUTES.ADMIN.COURT_UPDATE}
+                element={<AdminCourtUpdate />}
+              />
               <Route path={ROUTES.ADMIN.BOOKINGS} element={<AdminBookings />} />
+              <Route path={ROUTES.ADMIN.REVIEWS} element={<AdminReviewList />} />
+              <Route path={ROUTES.ADMIN.PROMOTIONS} element={<AdminPromotionList />} />
+            </Route>
+          </Route>
+
+          {/* ============ STAFF ROUTES - Layout riÃªng ============ */}
+          <Route element={<PrivateRoute allowedRoles={["STAFF", "ADMIN"]} />}>
+            <Route element={<StaffLayout />}>
+              <Route
+                path={ROUTES.STAFF.DASHBOARD}
+                element={<Navigate to={ROUTES.STAFF.USERS} replace />}
+              />
+              <Route path={ROUTES.STAFF.USERS} element={<StaffUsers />} />
+              <Route path={ROUTES.STAFF.COURTS} element={<StaffCourtList />} />
+              <Route
+                path={ROUTES.STAFF.COURT_CREATE}
+                element={<StaffCourtCreate />}
+              />
+              <Route
+                path={ROUTES.STAFF.COURT_DETAIL}
+                element={<StaffCourtDetail />}
+              />
+              <Route
+                path={ROUTES.STAFF.COURT_UPDATE}
+                element={<StaffCourtUpdate />}
+              />
+              <Route path={ROUTES.STAFF.REVIEWS} element={<StaffReviewList />} />
+              <Route path={ROUTES.STAFF.PROMOTIONS} element={<StaffPromotionList />} />
             </Route>
           </Route>
 
@@ -74,25 +154,40 @@ function App() {
                       {/* public routes */}
                       <Route path={ROUTES.HOME} element={<HomePage />} />
                       <Route path={ROUTES.LOGIN} element={<LoginPage />} />
-                      <Route path={ROUTES.REGISTER} element={<RegisterPage />} />
+                      <Route
+                        path={ROUTES.REGISTER}
+                        element={<RegisterPage />}
+                      />
                       <Route path={ROUTES.COURTS} element={<CourtsPage />} />
-                      <Route path={ROUTES.COURT_DETAIL} element={<CourtDetailPage />} />
+                      <Route
+                        path={ROUTES.COURT_DETAIL}
+                        element={<CourtDetailPage />}
+                      />
                       <Route path={ROUTES.BOOKING} element={<BookingPage />} />
-                      <Route path={ROUTES.MY_BOOKINGS} element={<MyBookingsHistoryPage />} />
+                      <Route
+                        path={ROUTES.MY_BOOKINGS}
+                        element={<MyBookingsHistoryPage />}
+                      />
 
                       {/* cần đăng nhập */}
-                      <Route element={<PrivateRoute allowedRoles={['USER', 'ADMIN', 'STAFF']} />}>
-                        <Route path={ROUTES.PROFILE} element={<ProfilePage />} />
-                      </Route>
-
-                      {/* staff only */}
-                      <Route element={<PrivateRoute allowedRoles={['STAFF', 'ADMIN']} />}>
-                        <Route path={ROUTES.STAFF.DASHBOARD} element={<StaffDashboard />} />
-                        <Route path="/staff/users" element={<StaffUsers />} />
+                      <Route
+                        element={
+                          <PrivateRoute
+                            allowedRoles={["USER", "ADMIN", "STAFF"]}
+                          />
+                        }
+                      >
+                        <Route
+                          path={ROUTES.PROFILE}
+                          element={<ProfilePage />}
+                        />
                       </Route>
 
                       {/* errors */}
-                      <Route path={ROUTES.FORBIDDEN} element={<ForbiddenPage />} />
+                      <Route
+                        path={ROUTES.FORBIDDEN}
+                        element={<ForbiddenPage />}
+                      />
                       <Route path="*" element={<NotFoundPage />} />
                     </Routes>
                   </Suspense>

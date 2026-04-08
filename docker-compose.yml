@@ -34,7 +34,7 @@ services:
       mysql:
         condition: service_healthy
     environment:
-      DB_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-tennis_court}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=utf8
+      DB_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-tennis_court}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&useUnicode=true&characterEncoding=UTF-8
       DB_USERNAME: ${MYSQL_USER:-tennis_user}
       DB_PASSWORD: ${MYSQL_PASSWORD:-tennis_password}
       JWT_SIGNKEY: ${JWT_SIGNKEY:-mykey}
@@ -45,6 +45,8 @@ services:
       JAVA_OPTS: -Xms256m -Xmx512m
     ports:
       - "8000:8000"
+    volumes:
+      - ./frontend/public/images:/app/frontend/public/images
 
   frontend:
     build:
@@ -56,6 +58,8 @@ services:
       - backend
     ports:
       - "5173:80"
+    volumes:
+      - ./frontend/public/images:/usr/share/nginx/html/images
 
 volumes:
   mysql_data:
