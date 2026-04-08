@@ -8,6 +8,8 @@ import lombok.experimental.FieldDefaults;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
+
 @RestController
 @RequestMapping("/api/images")
 @CrossOrigin(origins = "*")
@@ -24,6 +26,18 @@ public class ImageController {
         return ApiResponse.<Void>builder()
                 .code(0)
                 .message("Image deleted successfully")
+                .build();
+    }
+
+    @PostMapping("/migrate-to-cloudinary")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ApiResponse<Map<String, Object>> migrateToCloudinary(
+            @RequestParam(value = "limit", required = false) Integer limit) {
+        Map<String, Object> result = imageService.migrateLocalImagesToCloudinary(limit);
+        return ApiResponse.<Map<String, Object>>builder()
+                .code(0)
+                .message("Image migration executed")
+                .result(result)
                 .build();
     }
 }

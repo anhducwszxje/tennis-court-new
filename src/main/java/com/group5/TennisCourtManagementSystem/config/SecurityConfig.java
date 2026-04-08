@@ -44,7 +44,6 @@ public class SecurityConfig {
             "/api/reviews",
             "/api/reviews/**",
             "/api/promotions/active",
-            "/uploads/**",
             "/api/payment/vnpay/return",
             "/api/payment/vnpay/ipn"
     };

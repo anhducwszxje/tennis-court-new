@@ -45,14 +45,16 @@ services:
       VNPAY_TMN_CODE: ${VNPAY_TMN_CODE:-VNPAY_PARTNER}
       VNPAY_HASH_SECRET: ${VNPAY_HASH_SECRET:-your-secret-key}
       VNPAY_URL: ${VNPAY_URL:-https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+      CLOUDINARY_FOLDER_PREFIX: ${CLOUDINARY_FOLDER_PREFIX:-tennis-court-management}
       MAIL_USERNAME: ${MAIL_USERNAME:-your-email@gmail.com}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-your-app-password}
       TZ: Asia/Ho_Chi_Minh
       JAVA_OPTS: -Xms256m -Xmx512m
     ports:
       - "8000:8000"
-    volumes:
-      - ./frontend/public/images:/app/frontend/public/images
 
   frontend:
     build:
@@ -64,8 +66,6 @@ services:
       - backend
     ports:
       - "5173:80"
-    volumes:
-      - ./frontend/public/images:/usr/share/nginx/html/images
 
 volumes:
   mysql_data:
