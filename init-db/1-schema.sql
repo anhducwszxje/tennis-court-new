@@ -1,6 +1,7 @@
 SET NAMES utf8mb4;
 SET CHARACTER SET utf8mb4;
 
+DROP TABLE IF EXISTS promotion_usages;
 DROP TABLE IF EXISTS promotions;
 DROP TABLE IF EXISTS reviews;
 DROP TABLE IF EXISTS payments;
@@ -8,6 +9,10 @@ DROP TABLE IF EXISTS bookings;
 DROP TABLE IF EXISTS images;
 DROP TABLE IF EXISTS courts;
 DROP TABLE IF EXISTS users;
+DROP TABLE IF EXISTS roles_permissions;
+DROP TABLE IF EXISTS users_roles;
+DROP TABLE IF EXISTS roles;
+DROP TABLE IF EXISTS permissions;
 
 CREATE TABLE users (
     user_id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -17,7 +22,7 @@ CREATE TABLE users (
     first_name VARCHAR(50),
     last_name VARCHAR(50),
     phone_number VARCHAR(20),
-    role VARCHAR(20) DEFAULT 'CUSTOMER',
+    role VARCHAR(20) DEFAULT 'USER',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -39,8 +44,8 @@ CREATE TABLE bookings (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     user_id BIGINT NOT NULL,
     court_id BIGINT NOT NULL,
-    start_time TIMESTAMP NOT NULL,
-    end_time TIMESTAMP NOT NULL,
+    start_time DATETIME NOT NULL,
+    end_time DATETIME NOT NULL,
     total_price DOUBLE,
     status VARCHAR(20) DEFAULT 'PENDING',
     note TEXT,
@@ -55,8 +60,8 @@ CREATE TABLE payments (
     amount DOUBLE NOT NULL,
     transaction_id VARCHAR(100),
     status VARCHAR(20) DEFAULT 'PENDING',
-    method VARCHAR(50) DEFAULT 'MoMo',
-    paid_at TIMESTAMP,
+    method VARCHAR(50) DEFAULT 'VNPAY',
+    paid_at DATETIME,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_payments_booking FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE CASCADE
 );
@@ -65,22 +70,35 @@ CREATE TABLE reviews (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     user_id BIGINT NOT NULL,
     court_id BIGINT NOT NULL,
+    booking_id BIGINT NOT NULL,
     rating INT NOT NULL CHECK (rating >= 1 AND rating <= 5),
     comment TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_reviews_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
-    CONSTRAINT fk_reviews_court FOREIGN KEY (court_id) REFERENCES courts(id) ON DELETE CASCADE
+    CONSTRAINT fk_reviews_court FOREIGN KEY (court_id) REFERENCES courts(id) ON DELETE CASCADE,
+    CONSTRAINT fk_reviews_booking FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE CASCADE,
+    UNIQUE (booking_id)
 );
 
 CREATE TABLE promotions (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-    code VARCHAR(50) NOT NULL UNIQUE,
-    discount_percent DOUBLE,
-    valid_from TIMESTAMP,
-    valid_until TIMESTAMP,
-    usage_limit INT,
-    is_active BOOLEAN DEFAULT TRUE,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    name NVARCHAR(100) NOT NULL,
+    promotion_code VARCHAR(50) UNIQUE,
+    auto_apply BOOLEAN DEFAULT TRUE,
+    discount_type VARCHAR(20) NOT NULL, -- PERCENTAGE or FIXED_AMOUNT
+    discount_value DOUBLE NOT NULL,
+    min_booking_value DOUBLE DEFAULT 0,
+    promotion_type VARCHAR(20) NOT NULL, -- UNLIMITED or LIMITED
+    start_date DATE,
+    end_date DATE,
+    time_start TIME,
+    time_end TIME,
+    usage_limit_total INT,
+    usage_limit_per_user_total INT,
+    usage_limit_per_user_per_day INT,
+    status VARCHAR(20) DEFAULT 'ACTIVE',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE images (
@@ -92,13 +110,15 @@ CREATE TABLE images (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE INDEX idx_users_username ON users(username);
-CREATE INDEX idx_users_email ON users(email);
-CREATE INDEX idx_courts_name ON courts(name);
-CREATE INDEX idx_bookings_user_id ON bookings(user_id);
-CREATE INDEX idx_bookings_court_id ON bookings(court_id);
-CREATE INDEX idx_bookings_status ON bookings(status);
-CREATE INDEX idx_payments_booking_id ON payments(booking_id);
-CREATE INDEX idx_reviews_user_id ON reviews(user_id);
-CREATE INDEX idx_reviews_court_id ON reviews(court_id);
-CREATE INDEX idx_promotions_code ON promotions(code);
+CREATE TABLE roles (
+    name VARCHAR(50) PRIMARY KEY,
+    description NVARCHAR(255)
+);
+
+CREATE TABLE users_roles (
+    user_id BIGINT NOT NULL,
+    role_name VARCHAR(50) NOT NULL,
+    PRIMARY KEY (user_id, role_name),
+    FOREIGN KEY (user_id) REFERENCES users(user_id),
+    FOREIGN KEY (role_name) REFERENCES roles(name)
+);
