@@ -14,7 +14,6 @@ import java.util.List;
 public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     // Logic kiểm tra trùng: Tìm các booking có thời gian giao thoa với khung giờ mới
-    // (S1 < E2) AND (E1 > S2)
     @Query("SELECT b FROM Booking b WHERE b.court.id = :courtId " +
             "AND b.status != 'CANCELLED' " +
             "AND (:startTime < b.endTime AND :endTime > b.startTime)")
@@ -25,4 +24,12 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     );
 
     List<Booking> findByUserUserID(long userId);
+
+    List<Booking> findByStatusInAndStartTimeBetween(List<BookingStatus> statuses, LocalDateTime start, LocalDateTime end);
+
+    long countByCreatedAtBetween(LocalDateTime start, LocalDateTime end);
+
+    List<Booking> findTop10ByOrderByCreatedAtDesc();
+
+    long countByStatusAndStartTimeBetween(BookingStatus status, LocalDateTime start, LocalDateTime end);
 }
