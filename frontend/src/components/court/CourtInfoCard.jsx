@@ -18,6 +18,12 @@ const CourtInfoCard = ({ courtId }) => {
   // Fetch court detail from API
   const { data: court, loading, error } = useFetch(`/courts/${courtId}`, {}, true);
 
+  const getImageUrl = (url) => {
+    if (!url) return null;
+    if (url.startsWith('http')) return url;
+    return url.startsWith('/') ? url : `/${url}`;
+  };
+
   if (loading) {
     return (
       <Card className="court-info-card loading">
@@ -51,7 +57,9 @@ const CourtInfoCard = ({ courtId }) => {
         {/* Court Image */}
         <div className="court-image-container">
           <img
-            src={court.images?.length > 0 ? `/${court.images[0].url}` : (court.imageUrl || 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=800')}
+            src={court.images?.length > 0
+              ? (getImageUrl(court.images[0].url) || 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=800')
+              : (court.imageUrl || 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=800')}
             alt={court.name}
             className="court-image"
           />

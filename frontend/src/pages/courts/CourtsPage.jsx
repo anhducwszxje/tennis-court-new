@@ -97,6 +97,12 @@ const CourtsPage = () => {
 
   const displayCourts = courts || sampleCourts;
 
+  const getImageUrl = (url) => {
+    if (!url) return null;
+    if (url.startsWith('http')) return url;
+    return url.startsWith('/') ? url : `/${url}`;
+  };
+
   return (
     <div className="courts-page">
       {/* Header */}
@@ -193,7 +199,12 @@ const CourtsPage = () => {
                     <Link to={`/courts/${court.id}`}>
                       <Card className="court-card" hoverable>
                         <div className="court-image">
-                          <img src={court.images?.length > 0 ? `/${court.images[0].url}` : (court.image || court.imageUrl || 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=800')} alt={court.name} />
+                          <img
+                            src={court.images?.length > 0
+                              ? (getImageUrl(court.images[0].url) || 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=800')
+                              : (court.image || court.imageUrl || 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=800')}
+                            alt={court.name}
+                          />
                           <Tag className="court-type-tag">
                             {SURFACE_TYPE_LABELS[court.surfaceType] || court.surfaceType}
                           </Tag>

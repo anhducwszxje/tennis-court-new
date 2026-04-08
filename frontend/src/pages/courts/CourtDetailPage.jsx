@@ -60,6 +60,12 @@ const CourtDetailPage = () => {
 
   const displayCourt = court;
   const [selectedImage, setSelectedImage] = useState(0);
+    const getImageUrl = (url) => {
+      if (!url) return null;
+      if (url.startsWith('http')) return url;
+      return url.startsWith('/') ? url : `/${url}`;
+    };
+
   const [reviews, setReviews] = useState([]);
   const [loadingReviews, setLoadingReviews] = useState(false);
 
@@ -138,8 +144,7 @@ const CourtDetailPage = () => {
                 <div className="main-image">
                   <img
                     src={displayCourt.images?.length > 0 ? 
-                      (displayCourt.images[selectedImage]?.url?.startsWith('http') ? displayCourt.images[selectedImage].url : 
-                        (displayCourt.images[selectedImage]?.url?.startsWith('/') ? displayCourt.images[selectedImage].url : `/${displayCourt.images[selectedImage]?.url}`)) 
+                      (getImageUrl(displayCourt.images[selectedImage]?.url) || displayCourt.imageUrl || 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=800')
                       : (displayCourt.imageUrl || 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=800')}
                     alt={displayCourt.name}
                   />
@@ -160,7 +165,7 @@ const CourtDetailPage = () => {
                         className={`thumbnail ${selectedImage === index ? 'active' : ''}`}
                         onClick={() => setSelectedImage(index)}
                       >
-                        <img src={img.url ? (img.url.startsWith('/') ? img.url : `/${img.url}`) : img} alt={`View ${index + 1}`} />
+                        <img src={img?.url ? (getImageUrl(img.url) || img.url) : img} alt={`View ${index + 1}`} />
                       </div>
                     ))}
                   </div>
@@ -319,7 +324,7 @@ const CourtDetailPage = () => {
                                 {review.imagePaths && review.imagePaths.length > 0 && (
                                   <div className="review-images">
                                     {review.imagePaths.map((path, idx) => (
-                                      <img key={idx} src={path.startsWith('/') ? path : `/${path}`} alt="review" style={{ width: 80, height: 80, objectFit: 'cover', borderRadius: 8, marginRight: 8 }} />
+                                      <img key={idx} src={getImageUrl(path) || path} alt="review" style={{ width: 80, height: 80, objectFit: 'cover', borderRadius: 8, marginRight: 8 }} />
                                     ))}
                                   </div>
                                 )}
