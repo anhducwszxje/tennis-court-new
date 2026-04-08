@@ -3,11 +3,14 @@ import { Form, Input, Button, DatePicker, TimePicker, message, Radio } from "ant
 import { Space, Card } from "antd";
 import dayjs from "dayjs";
 import { checkAvailable, createBooking } from "../../services/bookingAPI.js";
+import paymentAPI from "../../services/paymentAPI.js";
 import VoucherSelector from "./VoucherSelector";
+import { useNavigate } from "react-router-dom";
 import "./BookingForm.css";
 
 export default function BookingForm({ courtId }) {
   const [form] = Form.useForm();
+  const navigate = useNavigate();
 
   const [loadingCheck, setLoadingCheck] = useState(false);
   const [loadingCreate, setLoadingCreate] = useState(false);
@@ -35,7 +38,7 @@ export default function BookingForm({ courtId }) {
 
       const result = await checkAvailable(courtId, date, startTime, endTime);
 
-      if (result === true) {
+      if (Array.isArray(result) && result.length === 0) {
         message.success("Sân còn trống, bạn có thể đặt!");
       } else {
         message.error("Sân đã có người đặt trong khoảng thời gian này!");
@@ -52,6 +55,16 @@ export default function BookingForm({ courtId }) {
     try {
       const values = await form.validateFields();
 
+      if (!values.startTime || !values.endTime) {
+        message.error("Vui lòng chọn đủ giờ bắt đầu và giờ kết thúc");
+        return;
+      }
+
+      if (!values.endTime.isAfter(values.startTime)) {
+        message.error("Giờ kết thúc phải sau giờ bắt đầu");
+        return;
+      }
+
       const bookingData = {
         courtId: courtId,
         startTime: `${values.date.format("YYYY-MM-DD")}T${values.startTime.format(
@@ -67,27 +80,25 @@ export default function BookingForm({ courtId }) {
       setLoadingCreate(true);
 
       const result = await createBooking(bookingData);
-
-      message.success("Đặt sân thành công!");
-      console.log("Booking created:", result);
-
-      form.resetFields();
-    } catch (error) {
-      // message.error("Đặt sân thất bại! Kiểm tra lại dữ liệu.");
-      if (error.response) {
-        // Backend trả về status 4xx / 5xx
-        console.log("Status:", error.response.status);
-        console.log("Data:", error.response.data);
-        console.log("Headers:", error.response.headers);
-      } else if (error.request) {
-        // Gửi request nhưng không nhận được response
-        console.log("No response:", error.request);
-      } else {
-        // Lỗi cấu hình trước khi gửi request
-        console.log("Error message:", error.message);
+      const bookingId = result?.id || result?.result?.id || result?.bookingId;
+      if (!bookingId) {
+        throw new Error("Không nhận được mã booking từ server");
       }
 
-      message.error("Đặt sân thất bại!");
+      const paymentType = values.paymentType || "FULL_PAYMENT";
+      const checkoutRes = await paymentAPI.createVNPayCheckout(Number(bookingId), paymentType);
+      const paymentUrl = checkoutRes?.result?.paymentUrl;
+
+      if (!paymentUrl) {
+        message.success("Đặt sân thành công! Chuyển sang trang checkout...");
+        navigate(`/payment/${bookingId}?paymentType=${paymentType}`);
+        return;
+      }
+
+      message.success("Đặt sân thành công! Đang chuyển tới cổng VNPay...");
+      window.location.href = paymentUrl;
+    } catch (error) {
+      message.error(error?.message || "Đặt sân thất bại!");
     } finally {
       setLoadingCreate(false);
     }
@@ -225,12 +236,12 @@ export default function BookingForm({ courtId }) {
           <div className="form-section">
             <h3 className="section-title" style={{ fontSize: '15px', marginBottom: '12px' }}>Thanh toán & Khuyến mãi</h3>
             <Form.Item
-              name="paymentMethod"
-              initialValue="VNPAY"
+              name="paymentType"
+              initialValue="FULL_PAYMENT"
             >
               <Radio.Group style={{ width: '100%', display: 'flex' }}>
-                <Radio.Button value="VNPAY" style={{ flex: 1, textAlign: 'center' }}>Thanh toán VNPay</Radio.Button>
-                <Radio.Button value="CASH" style={{ flex: 1, textAlign: 'center' }}>Thanh toán tại sân</Radio.Button>
+                <Radio.Button value="FULL_PAYMENT" style={{ flex: 1, textAlign: 'center' }}>FULL PAYMENT</Radio.Button>
+                <Radio.Button value="DEPOSIT" style={{ flex: 1, textAlign: 'center' }}>DEPOSIT 50%</Radio.Button>
               </Radio.Group>
             </Form.Item>
 

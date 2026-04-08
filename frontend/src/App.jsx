@@ -22,6 +22,8 @@ const MyBookingsHistoryPage = lazy(
   () => import("./pages/booking/MyBookingsHistoryPage"),
 );
 const ProfilePage = lazy(() => import("./pages/user/ProfilePage"));
+const PaymentCheckoutPage = lazy(() => import("./pages/payment/PaymentCheckoutPage"));
+const PaymentResultPage = lazy(() => import("./pages/payment/PaymentResultPage"));
 const NotFoundPage = lazy(() => import("./pages/errors/NotFoundPage"));
 const ForbiddenPage = lazy(() => import("./pages/errors/ForbiddenPage"));
 const StaticInfoPage = lazy(() => import("./pages/info/StaticInfoPage"));
@@ -177,11 +179,7 @@ function App() {
 
                       {/* cần đăng nhập */}
                       <Route
-                        element={
-                          <PrivateRoute
-                            allowedRoles={["USER", "ADMIN", "STAFF"]}
-                          />
-                        }
+                        element={<PrivateRoute />}
                       >
                         <Route
                           path={ROUTES.PROFILE}
@@ -190,6 +188,14 @@ function App() {
                         <Route
                           path={ROUTES.MY_BOOKINGS}
                           element={<MyBookingsHistoryPage />}
+                        />
+                        <Route
+                          path={ROUTES.PAYMENT}
+                          element={<PaymentCheckoutPage />}
+                        />
+                        <Route
+                          path={ROUTES.PAYMENT_RESULT}
+                          element={<PaymentResultPage />}
                         />
                         <Route
                           path={ROUTES.SETTINGS}

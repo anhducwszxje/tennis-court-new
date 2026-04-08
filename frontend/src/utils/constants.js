@@ -81,6 +81,7 @@ export const ROUTES = {
 
   // Payment
   PAYMENT: '/payment/:bookingId',
+  PAYMENT_RESULT: '/payment/result',
   PAYMENT_SUCCESS: '/payment/success',
   PAYMENT_FAILED: '/payment/failed',
 
