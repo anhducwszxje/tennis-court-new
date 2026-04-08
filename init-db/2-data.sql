@@ -57,20 +57,21 @@ VALUES
 
 -- 6. Insert Images
 DELETE FROM images;
+-- Cloudinary sample URLs (replace 'sample-cloud' and paths with your real assets if needed)
 INSERT INTO images (id, url, media_type, entity_type, entity_id) 
 VALUES 
 -- Court Images
-(1, 'images/courts/image_1.jpg', 'IMAGE', 'COURT', 1),
-(2, 'images/courts/image_2.jpg', 'IMAGE', 'COURT', 2),
-(3, 'images/courts/image_3.jpg', 'IMAGE', 'COURT', 3),
-(4, 'images/courts/image_4.jpg', 'IMAGE', 'COURT', 4),
-(5, 'images/courts/image_5.jpg', 'IMAGE', 'COURT', 5),
+(1, 'https://res.cloudinary.com/sample-cloud/image/upload/v1712577601/tennis-court-management/courts/image_1.jpg', 'IMAGE', 'COURT', 1),
+(2, 'https://res.cloudinary.com/sample-cloud/image/upload/v1712577602/tennis-court-management/courts/image_2.jpg', 'IMAGE', 'COURT', 2),
+(3, 'https://res.cloudinary.com/sample-cloud/image/upload/v1712577603/tennis-court-management/courts/image_3.jpg', 'IMAGE', 'COURT', 3),
+(4, 'https://res.cloudinary.com/sample-cloud/image/upload/v1712577604/tennis-court-management/courts/image_4.jpg', 'IMAGE', 'COURT', 4),
+(5, 'https://res.cloudinary.com/sample-cloud/image/upload/v1712577605/tennis-court-management/courts/image_5.jpg', 'IMAGE', 'COURT', 5),
 -- Review Images
-(6, 'images/reviews/review_1.jpg', 'IMAGE', 'REVIEW', 1),
-(7, 'images/reviews/review_2.jpg', 'IMAGE', 'REVIEW', 2),
-(8, 'images/reviews/review_3.jpg', 'IMAGE', 'REVIEW', 5),
-(9, 'images/reviews/review_4.jpg', 'IMAGE', 'REVIEW', 6),
-(10, 'images/reviews/review_5.jpg', 'IMAGE', 'REVIEW', 9);
+(6, 'https://res.cloudinary.com/sample-cloud/image/upload/v1712577611/tennis-court-management/reviews/review_1.jpg', 'IMAGE', 'REVIEW', 1),
+(7, 'https://res.cloudinary.com/sample-cloud/image/upload/v1712577612/tennis-court-management/reviews/review_2.jpg', 'IMAGE', 'REVIEW', 2),
+(8, 'https://res.cloudinary.com/sample-cloud/image/upload/v1712577613/tennis-court-management/reviews/review_3.jpg', 'IMAGE', 'REVIEW', 5),
+(9, 'https://res.cloudinary.com/sample-cloud/image/upload/v1712577614/tennis-court-management/reviews/review_4.jpg', 'IMAGE', 'REVIEW', 6),
+(10, 'https://res.cloudinary.com/sample-cloud/image/upload/v1712577615/tennis-court-management/reviews/review_5.jpg', 'IMAGE', 'REVIEW', 9);
 
 
 
