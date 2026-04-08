@@ -2,7 +2,8 @@ package com.group5.TennisCourtManagementSystem.enums;
 
 public enum PaymentStatus {
     PENDING,
-    COMPLETED,
+    DEPOSITED,
+    PAID,
     FAILED,
     REFUNDED
 }

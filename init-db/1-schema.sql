@@ -60,6 +60,7 @@ CREATE TABLE payments (
     amount DOUBLE NOT NULL,
     transaction_id VARCHAR(100),
     status VARCHAR(20) DEFAULT 'PENDING',
+    payment_type VARCHAR(20) NOT NULL,
     method VARCHAR(50) DEFAULT 'VNPAY',
     paid_at DATETIME,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
