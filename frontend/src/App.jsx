@@ -42,6 +42,12 @@ const AdminCourtDetail = lazy(
 const AdminCourtUpdate = lazy(
   () => import("./pages/admin/courts/AdminCourtUpdate"),
 );
+const AdminReviewList = lazy(
+  () => import("./pages/admin/reviews/AdminReviewList"),
+);
+const AdminPromotionList = lazy(
+  () => import("./pages/admin/promotions/AdminPromotionList"),
+);
 
 // staff
 const StaffLayout = lazy(() => import("./components/staff/StaffLayout"));
@@ -57,6 +63,12 @@ const StaffCourtDetail = lazy(
 );
 const StaffCourtUpdate = lazy(
   () => import("./pages/staff/courts/StaffCourtUpdate"),
+);
+const StaffReviewList = lazy(
+  () => import("./pages/staff/reviews/StaffReviewList"),
+);
+const StaffPromotionList = lazy(
+  () => import("./pages/staff/promotions/StaffPromotionList"),
 );
 
 import { ROUTES } from "./utils/constants";
@@ -99,6 +111,8 @@ function App() {
                 element={<AdminCourtUpdate />}
               />
               <Route path={ROUTES.ADMIN.BOOKINGS} element={<AdminBookings />} />
+              <Route path={ROUTES.ADMIN.REVIEWS} element={<AdminReviewList />} />
+              <Route path={ROUTES.ADMIN.PROMOTIONS} element={<AdminPromotionList />} />
             </Route>
           </Route>
 
@@ -123,6 +137,8 @@ function App() {
                 path={ROUTES.STAFF.COURT_UPDATE}
                 element={<StaffCourtUpdate />}
               />
+              <Route path={ROUTES.STAFF.REVIEWS} element={<StaffReviewList />} />
+              <Route path={ROUTES.STAFF.PROMOTIONS} element={<StaffPromotionList />} />
             </Route>
           </Route>
 

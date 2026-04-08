@@ -15,6 +15,8 @@ import {
   HomeOutlined,
   BulbOutlined,
   BulbFilled,
+  StarOutlined,
+  TagOutlined,
 } from '@ant-design/icons';
 import { useApp } from '../../context/AppContext';
 import { ROUTES } from '../../utils/constants';
@@ -70,14 +72,28 @@ const AdminLayout = () => {
       icon: <CalendarOutlined />,
       path: ROUTES.ADMIN.BOOKINGS,
     },
+    {
+      key: 'reviews',
+      label: 'Quản lý đánh giá',
+      icon: <StarOutlined />,
+      path: ROUTES.ADMIN.REVIEWS,
+    },
+    {
+      key: 'promotions',
+      label: 'Quản lý khuyến mãi',
+      icon: <TagOutlined />,
+      path: ROUTES.ADMIN.PROMOTIONS,
+    },
   ];
 
   const getCurrentPage = () => {
     const path = location.pathname;
     if (path === ROUTES.ADMIN.DASHBOARD) return { title: 'Dashboard', breadcrumb: 'Tổng quan' };
     if (path === ROUTES.ADMIN.USERS) return { title: 'Quản lý người dùng', breadcrumb: 'Người dùng' };
-    if (path.startsWith(ROUTES.ADMIN.COURTS)) return { title: 'Quản lý sân', breadcrumb: 'Sân Tennis' };
+    if (path.startsWith('/admin/courts')) return { title: 'Quản lý sân', breadcrumb: 'Sân Tennis' };
     if (path === ROUTES.ADMIN.BOOKINGS) return { title: 'Quản lý đặt sân', breadcrumb: 'Đặt sân' };
+    if (path === ROUTES.ADMIN.REVIEWS) return { title: 'Quản lý đánh giá', breadcrumb: 'Đánh giá' };
+    if (path === ROUTES.ADMIN.PROMOTIONS) return { title: 'Quản lý khuyến mãi', breadcrumb: 'Khuyến mãi' };
     return { title: 'Admin', breadcrumb: '' };
   };
 

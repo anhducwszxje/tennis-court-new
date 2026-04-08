@@ -13,6 +13,8 @@ import {
   HomeOutlined,
   BulbOutlined,
   BulbFilled,
+  StarOutlined,
+  TagOutlined,
 } from '@ant-design/icons';
 import { useApp } from '../../context/AppContext';
 import { ROUTES } from '../../utils/constants';
@@ -55,15 +57,33 @@ const StaffLayout = () => {
       icon: <EnvironmentOutlined />,
       path: ROUTES.STAFF.COURTS,
     },
+    {
+      key: 'reviews',
+      label: 'Quản lý đánh giá',
+      icon: <StarOutlined />,
+      path: ROUTES.STAFF.REVIEWS,
+    },
+    {
+      key: 'promotions',
+      label: 'Quản lý khuyến mãi',
+      icon: <TagOutlined />,
+      path: ROUTES.STAFF.PROMOTIONS,
+    },
   ];
 
   const getCurrentPage = () => {
     const path = location.pathname;
-    if (path.startsWith(ROUTES.STAFF.COURTS)) {
+    if (path.startsWith('/staff/courts')) {
       return { title: 'Quản lý sân', breadcrumb: 'Sân Tennis' };
     }
-    if (path.startsWith(ROUTES.STAFF.USERS)) {
+    if (path.startsWith('/staff/users')) {
       return { title: 'Quản lý người dùng', breadcrumb: 'Người dùng' };
+    }
+    if (path === ROUTES.STAFF.REVIEWS) {
+      return { title: 'Quản lý đánh giá', breadcrumb: 'Đánh giá' };
+    }
+    if (path === ROUTES.STAFF.PROMOTIONS) {
+      return { title: 'Quản lý khuyến mãi', breadcrumb: 'Khuyến mãi' };
     }
     return { title: 'Staff', breadcrumb: '' };
   };

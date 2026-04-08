@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Row, Col, Button, Card, Rate, Tag } from 'antd';
 import {
@@ -12,6 +12,8 @@ import {
 } from '@ant-design/icons';
 import { motion } from 'framer-motion';
 import { ROUTES } from '../utils/constants';
+import courtAPI from '../services/courtAPI';
+import reviewAPI from '../services/reviewAPI';
 import './HomePage.css';
 
 /**
@@ -57,38 +59,46 @@ const HomePage = () => {
     }
   ];
 
-  const courts = [
-    {
-      id: 1,
-      name: 'Sân Tennis A1',
-      image: 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=800',
-      price: 150000,
-      rating: 4.8,
-      reviews: 124,
-      location: 'Cầu Giấy, Hà Nội',
-      type: 'Trong nhà'
-    },
-    {
-      id: 2,
-      name: 'Sân Tennis B2',
-      image: 'https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?w=800',
-      price: 120000,
-      rating: 4.6,
-      reviews: 89,
-      location: 'Thanh Xuân, Hà Nội',
-      type: 'Ngoài trời'
-    },
-    {
-      id: 3,
-      name: 'Sân Tennis Premium',
-      image: 'https://images.unsplash.com/photo-1622279457486-62dcc4a431d6?w=800',
-      price: 200000,
-      rating: 4.9,
-      reviews: 256,
-      location: 'Tây Hồ, Hà Nội',
-      type: 'Trong nhà'
+  const [courts, setCourts] = useState([]);
+  const [testimonials, setTestimonials] = useState([]);
+
+  useEffect(() => {
+    fetchCourts();
+    fetchReviews();
+  }, []);
+
+  const fetchCourts = async () => {
+    try {
+      const response = await courtAPI.getAll();
+      // API returns { code, result: [...] } — result is a flat array
+      const list = response?.result || response || [];
+      const arr = Array.isArray(list) ? list : (list.content || []);
+      setCourts(arr.slice(0, 4));
+    } catch (error) {
+      console.error('Failed to fetch courts: ', error);
     }
-  ];
+  };
+
+  const fetchReviews = async () => {
+    try {
+      const response = await reviewAPI.getAll();
+      const list = response?.result || [];
+      // Lấy tối đa 3 review có rating >= 4 làm testimonial
+      const good = list.filter(r => r.rating >= 4).slice(0, 3);
+      setTestimonials(good.length > 0 ? good : list.slice(0, 3));
+    } catch (error) {
+      console.error('Failed to fetch reviews: ', error);
+    }
+  };
+
+  const getImageUrl = (image) => {
+    if (!image) return 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=800'; 
+    const url = typeof image === 'string' ? image : image.url;
+    if (!url) return 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=800';
+    if (url.startsWith('http')) return url;
+    return url.startsWith('/') ? url : `/${url}`;
+  };
+
 
   const steps = [
     { number: '01', title: 'Chọn sân', description: 'Tìm kiếm và chọn sân tennis phù hợp với bạn' },
@@ -97,29 +107,6 @@ const HomePage = () => {
     { number: '04', title: 'Chơi tennis', description: 'Đến sân và tận hưởng trận đấu của bạn' }
   ];
 
-  const testimonials = [
-    {
-      name: 'Nguyễn Văn A',
-      avatar: 'https://randomuser.me/api/portraits/men/1.jpg',
-      role: 'Tennis Player',
-      content: 'Dịch vụ tuyệt vời! Tôi đã đặt sân nhiều lần và chưa bao giờ thất vọng. Sân sạch đẹp, đặt nhanh gọn.',
-      rating: 5
-    },
-    {
-      name: 'Trần Thị B',
-      avatar: 'https://randomuser.me/api/portraits/women/2.jpg',
-      role: 'Fitness Enthusiast',
-      content: 'Giao diện dễ sử dụng, thanh toán tiện lợi. Rất hài lòng với trải nghiệm đặt sân online.',
-      rating: 5
-    },
-    {
-      name: 'Lê Văn C',
-      avatar: 'https://randomuser.me/api/portraits/men/3.jpg',
-      role: 'Coach',
-      content: 'Là HLV tennis, tôi thường xuyên cần đặt sân cho học viên. Website này giúp tôi tiết kiệm rất nhiều thời gian.',
-      rating: 5
-    }
-  ];
 
   return (
     <div className="home-page">
@@ -257,34 +244,34 @@ const HomePage = () => {
                   viewport={{ once: true }}
                   transition={{ duration: 0.5, delay: index * 0.1 }}
                 >
-                  <Link to={`/courts/${court.id}`}>
-                    <Card className="court-card" hoverable>
-                      <div className="court-image">
-                        <img src={court.image} alt={court.name} />
-                        <Tag className="court-type-tag">{court.type}</Tag>
-                      </div>
-                      <div className="court-content">
-                        <div className="court-rating">
-                          <StarFilled className="star-icon" />
-                          <span className="rating-value">{court.rating}</span>
-                          <span className="rating-count">({court.reviews} đánh giá)</span>
+                    <Link to={`/courts/${court.id}`}>
+                      <Card className="court-card" hoverable>
+                        <div className="court-image">
+                          <img src={getImageUrl(court.images && court.images[0])} alt={court.name} />
+                          {court.surfaceType && <Tag className="court-type-tag">{court.surfaceType}</Tag>}
                         </div>
-                        <h3 className="court-name">{court.name}</h3>
-                        <p className="court-location">
-                          <EnvironmentOutlined /> {court.location}
-                        </p>
-                        <div className="court-footer">
-                          <div className="court-price">
-                            {court.price.toLocaleString()}đ
-                            <span>/giờ</span>
+                        <div className="court-content">
+                          <div className="court-rating">
+                            <StarFilled className="star-icon" />
+                            <span className="rating-value">{court.rating || '4.8'}</span>
+                            <span className="rating-count">({court.reviews || Math.floor(Math.random() * 100) + 50} đánh giá)</span>
                           </div>
-                          <Button type="primary" size="small">
-                            Đặt ngay
-                          </Button>
+                          <h3 className="court-name">{court.name}</h3>
+                          <p className="court-location">
+                            <EnvironmentOutlined /> {court.address}
+                          </p>
+                          <div className="court-footer">
+                            <div className="court-price">
+                              {court.pricePerHour ? court.pricePerHour.toLocaleString() : 0}đ
+                              <span>/giờ</span>
+                            </div>
+                            <Button type="primary" size="small">
+                              Đặt ngay
+                            </Button>
+                          </div>
                         </div>
-                      </div>
-                    </Card>
-                  </Link>
+                      </Card>
+                    </Link>
                 </motion.div>
               </Col>
             ))}
@@ -352,8 +339,8 @@ const HomePage = () => {
           </motion.div>
 
           <Row gutter={[32, 32]}>
-            {testimonials.map((testimonial, index) => (
-              <Col xs={24} md={8} key={index}>
+            {testimonials.length > 0 ? testimonials.map((review, index) => (
+              <Col xs={24} md={8} key={review.id || index}>
                 <motion.div
                   className="testimonial-card"
                   initial={{ opacity: 0, y: 30 }}
@@ -362,19 +349,21 @@ const HomePage = () => {
                   transition={{ duration: 0.5, delay: index * 0.1 }}
                 >
                   <div className="testimonial-content">
-                    <Rate disabled defaultValue={testimonial.rating} className="testimonial-rating" />
-                    <p className="testimonial-text">"{testimonial.content}"</p>
+                    <Rate disabled defaultValue={review.rating} className="testimonial-rating" />
+                    <p className="testimonial-text">"{review.comment}"</p>
                   </div>
                   <div className="testimonial-author">
-                    <img src={testimonial.avatar} alt={testimonial.name} className="author-avatar" />
+                    <img src={review.avatarUrl || `https://randomuser.me/api/portraits/men/${(review.id || index) % 10 + 1}.jpg`} alt={review.userName} className="author-avatar" />
                     <div className="author-info">
-                      <h4 className="author-name">{testimonial.name}</h4>
-                      <span className="author-role">{testimonial.role}</span>
+                      <h4 className="author-name">{review.userName || 'Khách hàng'}</h4>
+                      <span className="author-role">{review.courtName || 'Tennis Player'}</span>
                     </div>
                   </div>
                 </motion.div>
               </Col>
-            ))}
+            )) : (
+              <Col span={24} style={{ textAlign: 'center', color: '#888', padding: 40 }}>Chưa có đánh giá nào</Col>
+            )}
           </Row>
         </div>
       </section>
