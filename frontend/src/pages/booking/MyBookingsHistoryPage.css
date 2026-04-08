@@ -610,6 +610,17 @@
   transform: translateY(-2px);
 }
 
+.btn-review {
+  color: #faad14;
+  font-size: 16px;
+}
+
+.btn-review:hover {
+  background: rgba(250, 173, 20, 0.15);
+  border-color: #faad14;
+  transform: translateY(-2px);
+}
+
 /* ===================================
    Cancel Modal
    =================================== */

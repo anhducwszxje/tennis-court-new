@@ -1,0 +1,453 @@
+import React, { useState, useEffect } from 'react';
+import {
+  SearchOutlined,
+  CheckOutlined,
+  CloseOutlined,
+  EyeOutlined,
+  CalendarOutlined,
+  LeftOutlined,
+  RightOutlined,
+} from '@ant-design/icons';
+import { message, Modal } from 'antd';
+import { motion } from 'framer-motion';
+import api from '../../services/api';
+import './AdminPages.css';
+
+/**
+ * AdminBookings - Trang quản lý đặt sân.
+ * Xem danh sách booking, xác nhận, hủy, lọc theo trạng thái.
+ */
+
+const STATUS_LABELS = {
+  CONFIRMED: 'Đã xác nhận',
+  PENDING: 'Chờ xác nhận',
+  COMPLETED: 'Hoàn tất',
+  CANCELLED: 'Đã hủy',
+};
+
+const STATUS_CLASS = {
+  CONFIRMED: 'confirmed',
+  PENDING: 'pending',
+  COMPLETED: 'completed',
+  CANCELLED: 'cancelled',
+};
+
+const AdminBookings = () => {
+  const [bookings, setBookings] = useState([]);
+  const [courts, setCourts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [courtFilter, setCourtFilter] = useState('ALL');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [selectedBooking, setSelectedBooking] = useState(null);
+  const [showDetailModal, setShowDetailModal] = useState(false);
+  const pageSize = 10;
+
+  // ==================== FETCH DATA ====================
+  useEffect(() => {
+    fetchCourts();
+  }, []);
+
+  useEffect(() => {
+    if (courts.length > 0) {
+      fetchAllBookings();
+    }
+  }, [courts]);
+
+  const fetchCourts = async () => {
+    try {
+      const response = await api.get('/courts');
+      if (response.code === 0) {
+        setCourts(response.result || []);
+      }
+    } catch (error) {
+      console.error('Error fetching courts:', error);
+    }
+  };
+
+  const fetchAllBookings = async () => {
+    try {
+      setLoading(true);
+      // Lấy booking từ tất cả sân
+      const allBookings = [];
+      for (const court of courts) {
+        try {
+          const response = await api.get(`/bookings/court/${court.courtId || court.id}`);
+          if (response.data) {
+            allBookings.push(...response.data);
+          }
+        } catch {
+          // skip nếu sân không có booking
+        }
+      }
+      setBookings(allBookings);
+    } catch (error) {
+      console.error('Error fetching bookings:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // ==================== CONFIRM BOOKING ====================
+  const handleConfirm = (bookingId) => {
+    Modal.confirm({
+      title: 'Xác nhận booking',
+      content: `Bạn có chắc muốn xác nhận booking #${bookingId}?`,
+      okText: 'Xác nhận',
+      cancelText: 'Hủy',
+      onOk: async () => {
+        try {
+          await api.put(`/bookings/${bookingId}/confirm`);
+          message.success(`Đã xác nhận booking #${bookingId}`);
+          fetchAllBookings();
+        } catch (error) {
+          console.error('Error confirming booking:', error);
+        }
+      },
+    });
+  };
+
+  // ==================== CANCEL BOOKING ====================
+  const handleCancel = (bookingId) => {
+    Modal.confirm({
+      title: 'Hủy booking',
+      content: `Bạn có chắc muốn hủy booking #${bookingId}? Hành động này không thể hoàn tác.`,
+      okText: 'Hủy booking',
+      cancelText: 'Quay lại',
+      okButtonProps: { danger: true },
+      onOk: async () => {
+        try {
+          await api.put(`/bookings/${bookingId}/cancel`);
+          message.success(`Đã hủy booking #${bookingId}`);
+          fetchAllBookings();
+        } catch (error) {
+          console.error('Error cancelling booking:', error);
+        }
+      },
+    });
+  };
+
+  // ==================== VIEW DETAIL ====================
+  const handleViewDetail = (booking) => {
+    setSelectedBooking(booking);
+    setShowDetailModal(true);
+  };
+
+  // ==================== FILTERING & PAGINATION ====================
+  const filteredBookings = bookings.filter((booking) => {
+    const matchSearch =
+      !searchTerm ||
+      String(booking.id).includes(searchTerm) ||
+      (booking.userName && booking.userName.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (booking.courtName && booking.courtName.toLowerCase().includes(searchTerm.toLowerCase()));
+
+    const matchStatus = statusFilter === 'ALL' || booking.status === statusFilter;
+    const matchCourt = courtFilter === 'ALL' || booking.courtName === courtFilter;
+
+    return matchSearch && matchStatus && matchCourt;
+  });
+
+  const totalPages = Math.ceil(filteredBookings.length / pageSize);
+  const paginatedBookings = filteredBookings.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize
+  );
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, statusFilter, courtFilter]);
+
+  // ==================== FORMAT HELPERS ====================
+  const formatDateTime = (dateStr) => {
+    if (!dateStr) return '—';
+    try {
+      const date = new Date(dateStr);
+      return date.toLocaleString('vi-VN', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    } catch {
+      return dateStr;
+    }
+  };
+
+  const formatTime = (dateStr) => {
+    if (!dateStr) return '—';
+    try {
+      const date = new Date(dateStr);
+      return date.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+    } catch {
+      return dateStr;
+    }
+  };
+
+  const formatPrice = (price) => {
+    if (!price) return '—';
+    return new Intl.NumberFormat('vi-VN').format(price) + 'đ';
+  };
+
+  const getUniqueCourtNames = () => {
+    return [...new Set(bookings.map((b) => b.courtName).filter(Boolean))];
+  };
+
+  // ==================== RENDER ====================
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3 }}
+    >
+      {/* Page Header */}
+      <div className="admin-page-header">
+        <div className="admin-page-header-left">
+          <h2>Quản lý đặt sân</h2>
+          <p>Theo dõi, xác nhận và quản lý các lượt đặt sân ({filteredBookings.length} booking)</p>
+        </div>
+      </div>
+
+      {/* Filter Bar */}
+      <div className="admin-filter-bar">
+        <div className="admin-filter-search">
+          <SearchOutlined className="filter-search-icon" />
+          <input
+            type="text"
+            placeholder="Tìm theo mã, khách hàng, sân..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+        </div>
+        <select
+          className="admin-filter-select"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+        >
+          <option value="ALL">Tất cả trạng thái</option>
+          <option value="PENDING">Chờ xác nhận</option>
+          <option value="CONFIRMED">Đã xác nhận</option>
+          <option value="COMPLETED">Hoàn tất</option>
+          <option value="CANCELLED">Đã hủy</option>
+        </select>
+        <select
+          className="admin-filter-select"
+          value={courtFilter}
+          onChange={(e) => setCourtFilter(e.target.value)}
+        >
+          <option value="ALL">Tất cả sân</option>
+          {getUniqueCourtNames().map((name) => (
+            <option key={name} value={name}>{name}</option>
+          ))}
+        </select>
+      </div>
+
+      {/* Data Table */}
+      <div className="admin-data-card">
+        {loading ? (
+          <div className="admin-loading">
+            <div className="loading-spinner" />
+          </div>
+        ) : paginatedBookings.length === 0 ? (
+          <div className="admin-empty-state">
+            <div className="empty-icon"><CalendarOutlined /></div>
+            <h4>Không có booking nào</h4>
+            <p>Thử thay đổi bộ lọc để tìm kiếm</p>
+          </div>
+        ) : (
+          <>
+            <table className="admin-data-table">
+              <thead>
+                <tr>
+                  <th>Mã</th>
+                  <th>Khách hàng</th>
+                  <th>Sân</th>
+                  <th>Thời gian</th>
+                  <th>Tổng tiền</th>
+                  <th>Trạng thái</th>
+                  <th style={{ textAlign: 'right' }}>Hành động</th>
+                </tr>
+              </thead>
+              <tbody>
+                {paginatedBookings.map((booking, index) => (
+                  <tr key={booking.id || index}>
+                    <td className="infra-id">BK-{booking.id}</td>
+                    <td>
+                      <div className="table-user-cell">
+                        <div className={`table-user-avatar avatar-blue`}>
+                          {(booking.userName || 'U').charAt(0).toUpperCase()}
+                        </div>
+                        <div>
+                          <div className="table-user-name">{booking.userName || '—'}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="infra-subtitle">{booking.courtName || '—'}</td>
+                    <td className="infra-subtitle">
+                      <div>{formatTime(booking.startTime)} - {formatTime(booking.endTime)}</div>
+                      <div className="table-user-email">
+                        {booking.startTime ? new Date(booking.startTime).toLocaleDateString('vi-VN') : ''}
+                      </div>
+                    </td>
+                    <td className="infra-price" style={{ color: 'var(--infra-primary-dim)' }}>
+                      {formatPrice(booking.totalPrice)}
+                    </td>
+                    <td>
+                      <span className={`status-tag ${STATUS_CLASS[booking.status] || 'pending'}`}>
+                        <span className="status-dot" />
+                        {STATUS_LABELS[booking.status] || booking.status}
+                      </span>
+                    </td>
+                    <td>
+                      <div className="table-actions" style={{ justifyContent: 'flex-end' }}>
+                        <button
+                          className="table-action-btn"
+                          title="Chi tiết"
+                          onClick={() => handleViewDetail(booking)}
+                        >
+                          <EyeOutlined />
+                        </button>
+                        {booking.status === 'PENDING' && (
+                          <>
+                            <button
+                              className="table-action-btn success"
+                              title="Xác nhận"
+                              onClick={() => handleConfirm(booking.id)}
+                            >
+                              <CheckOutlined />
+                            </button>
+                            <button
+                              className="table-action-btn danger"
+                              title="Hủy"
+                              onClick={() => handleCancel(booking.id)}
+                            >
+                              <CloseOutlined />
+                            </button>
+                          </>
+                        )}
+                        {booking.status === 'CONFIRMED' && (
+                          <button
+                            className="table-action-btn danger"
+                            title="Hủy"
+                            onClick={() => handleCancel(booking.id)}
+                          >
+                            <CloseOutlined />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            {/* Pagination */}
+            <div className="admin-table-footer">
+              <div className="admin-table-count">
+                Hiển thị {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, filteredBookings.length)} trong {filteredBookings.length}
+              </div>
+              <div className="admin-pagination">
+                <button className="admin-page-btn" disabled={currentPage === 1} onClick={() => setCurrentPage((p) => p - 1)}>
+                  <LeftOutlined />
+                </button>
+                {Array.from({ length: Math.min(totalPages, 5) }, (_, i) => i + 1).map((page) => (
+                  <button key={page} className={`admin-page-btn ${currentPage === page ? 'active' : ''}`} onClick={() => setCurrentPage(page)}>
+                    {page}
+                  </button>
+                ))}
+                <button className="admin-page-btn" disabled={currentPage === totalPages || totalPages === 0} onClick={() => setCurrentPage((p) => p + 1)}>
+                  <RightOutlined />
+                </button>
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Booking Detail Modal */}
+      {showDetailModal && selectedBooking && (
+        <div className="admin-modal-overlay" onClick={() => setShowDetailModal(false)}>
+          <div className="admin-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="admin-modal-header">
+              <h3>Chi tiết Booking #{selectedBooking.id}</h3>
+              <button className="admin-modal-close" onClick={() => setShowDetailModal(false)}>✕</button>
+            </div>
+            <div className="admin-modal-body">
+              <div className="admin-form-group">
+                <label className="admin-form-label">Mã booking</label>
+                <div className="admin-modal-value" style={{ fontWeight: 700 }}>BK-{selectedBooking.id}</div>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+                <div className="admin-form-group">
+                  <label className="admin-form-label">Khách hàng</label>
+                  <div className="admin-modal-value">{selectedBooking.userName || '—'}</div>
+                </div>
+                <div className="admin-form-group">
+                  <label className="admin-form-label">Sân</label>
+                  <div className="admin-modal-value">{selectedBooking.courtName || '—'}</div>
+                </div>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+                <div className="admin-form-group">
+                  <label className="admin-form-label">Bắt đầu</label>
+                  <div className="admin-modal-value">{formatDateTime(selectedBooking.startTime)}</div>
+                </div>
+                <div className="admin-form-group">
+                  <label className="admin-form-label">Kết thúc</label>
+                  <div className="admin-modal-value">{formatDateTime(selectedBooking.endTime)}</div>
+                </div>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+                <div className="admin-form-group">
+                  <label className="admin-form-label">Tổng tiền</label>
+                  <div className="infra-price" style={{ fontSize: 18, color: 'var(--infra-primary-dim)' }}>
+                    {formatPrice(selectedBooking.totalPrice)}
+                  </div>
+                </div>
+                <div className="admin-form-group">
+                  <label className="admin-form-label">Trạng thái</label>
+                  <div>
+                    <span className={`status-tag ${STATUS_CLASS[selectedBooking.status] || 'pending'}`}>
+                      <span className="status-dot" />
+                      {STATUS_LABELS[selectedBooking.status] || selectedBooking.status}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              {selectedBooking.note && (
+                <div className="admin-form-group">
+                  <label className="admin-form-label">Ghi chú</label>
+                  <div className="infra-subtitle" style={{ fontSize: 13 }}>{selectedBooking.note}</div>
+                </div>
+              )}
+            </div>
+            <div className="admin-modal-footer">
+              {selectedBooking.status === 'PENDING' && (
+                <>
+                  <button
+                    className="admin-btn admin-btn-primary"
+                    onClick={() => { setShowDetailModal(false); handleConfirm(selectedBooking.id); }}
+                  >
+                    <CheckOutlined /> Xác nhận
+                  </button>
+                  <button
+                    className="admin-btn admin-btn-danger"
+                    onClick={() => { setShowDetailModal(false); handleCancel(selectedBooking.id); }}
+                  >
+                    <CloseOutlined /> Hủy booking
+                  </button>
+                </>
+              )}
+              <button className="admin-btn admin-btn-secondary" onClick={() => setShowDetailModal(false)}>
+                Đóng
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </motion.div>
+  );
+};
+
+export default AdminBookings;

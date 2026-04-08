@@ -1,0 +1,225 @@
+/* ==================== VOUCHER SELECTOR ==================== */
+.voucher-selector {
+  background: var(--infra-surface-container, #141414);
+  border: 1px solid var(--infra-outline-variant, #2a2a2a);
+  border-radius: 14px;
+  padding: 20px;
+  margin-top: 20px;
+  transition: all 0.3s;
+}
+
+.voucher-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.voucher-header-icon {
+  font-size: 18px;
+  color: #faad14;
+}
+
+.voucher-header-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--infra-on-surface, #fff);
+}
+
+.voucher-active-badge {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 700;
+  color: #52c41a;
+  background: rgba(82, 196, 26, 0.12);
+  padding: 3px 10px;
+  border-radius: 20px;
+}
+
+/* Voucher Card */
+.voucher-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.voucher-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  background: var(--infra-surface-container-high, #1a1a1a);
+  border: 1px solid var(--infra-outline-variant, #2a2a2a);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  user-select: none;
+}
+
+.voucher-card:hover {
+  border-color: #c9f31d;
+  background: rgba(201, 243, 29, 0.04);
+}
+
+.voucher-card.selected {
+  border-color: #c9f31d;
+  background: rgba(201, 243, 29, 0.08);
+  box-shadow: 0 0 0 2px rgba(201, 243, 29, 0.15);
+}
+
+.voucher-card-left {
+  flex-shrink: 0;
+}
+
+.voucher-card-badge {
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(201, 243, 29, 0.2), rgba(201, 243, 29, 0.06));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 800;
+  color: #c9f31d;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.voucher-card-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.voucher-card-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--infra-on-surface, #fff);
+  margin-bottom: 3px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.voucher-best-tag {
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  background: linear-gradient(90deg, #faad14, #ffc53d);
+  color: #000;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.voucher-card-code {
+  font-size: 11px;
+  color: var(--infra-on-surface-variant, #888);
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.voucher-card-condition {
+  font-size: 10px;
+  color: var(--infra-on-surface-variant, #666);
+}
+
+.voucher-card-expiry {
+  font-size: 10px;
+  color: var(--infra-on-surface-variant, #666);
+}
+
+.voucher-card-right {
+  flex-shrink: 0;
+}
+
+.voucher-check {
+  font-size: 22px;
+  color: #555;
+  transition: color 0.2s;
+}
+
+.voucher-check.selected {
+  color: #c9f31d;
+}
+
+.voucher-check-empty {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--infra-outline-variant, #333);
+  transition: border-color 0.2s;
+}
+
+.voucher-card:hover .voucher-check-empty {
+  border-color: #c9f31d;
+}
+
+/* Show all button */
+.voucher-show-all {
+  width: 100%;
+  margin-top: 10px;
+  padding: 8px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #c9f31d;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.voucher-show-all:hover {
+  background: rgba(201, 243, 29, 0.06);
+}
+
+/* Summary */
+.voucher-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: rgba(82, 196, 26, 0.08);
+  border: 1px solid rgba(82, 196, 26, 0.2);
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--infra-on-surface, #fff);
+}
+
+.voucher-summary-value {
+  font-weight: 800;
+  color: #52c41a;
+}
+
+.voucher-remove {
+  margin-left: auto;
+  border: none;
+  background: transparent;
+  color: #ff4d4f;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transition: opacity 0.2s;
+}
+
+.voucher-remove:hover {
+  opacity: 0.8;
+}
+
+/* Theme-light overrides */
+.theme-light .voucher-card-badge {
+  background: linear-gradient(135deg, rgba(22, 119, 255, 0.12), rgba(22, 119, 255, 0.04));
+  color: #1677ff;
+}
+
+.theme-light .voucher-card.selected {
+  border-color: #1677ff;
+  background: rgba(22, 119, 255, 0.06);
+  box-shadow: 0 0 0 2px rgba(22, 119, 255, 0.12);
+}

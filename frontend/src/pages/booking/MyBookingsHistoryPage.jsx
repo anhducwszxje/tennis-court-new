@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Spin, Empty } from 'antd';
 import useFetch from '../../hooks/useFetch';
+import UserReviewSection from '../../components/review/UserReviewSection';
 import './MyBookingsHistoryPage.css';
 
 const MyHistoryBookingPage = () => {
@@ -15,6 +16,8 @@ const MyHistoryBookingPage = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [showCancelModal, setShowCancelModal] = useState(false);
+  const [reviewBooking, setReviewBooking] = useState(null);
+  const [reviewedIds, setReviewedIds] = useState(new Set());
 
   useEffect(() => {
     if (bookingsData) {
@@ -251,6 +254,15 @@ const MyHistoryBookingPage = () => {
                             </svg>
                           </button>
                         )}
+                        {booking.status === 'COMPLETED' && !reviewedIds.has(booking.id) && (
+                          <button
+                            className="btn-action btn-review"
+                            title="Đánh giá"
+                            onClick={() => setReviewBooking(booking)}
+                          >
+                            ⭐
+                          </button>
+                        )}
                         <button className="btn-action btn-view" title="Xem chi tiết">
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
                             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" strokeWidth="2"/>
@@ -286,6 +298,23 @@ const MyHistoryBookingPage = () => {
                 Giữ lại
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Review Modal */}
+      {reviewBooking && (
+        <div className="modal-overlay" onClick={() => setReviewBooking(null)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 480, padding: 0, background: 'transparent', border: 'none', boxShadow: 'none' }}>
+            <UserReviewSection
+              bookingId={reviewBooking.id}
+              courtId={reviewBooking.courtId}
+              courtName={reviewBooking.courtName}
+              onReviewSubmit={() => {
+                setReviewedIds(prev => new Set([...prev, reviewBooking.id]));
+                setTimeout(() => setReviewBooking(null), 1500);
+              }}
+            />
           </div>
         </div>
       )}

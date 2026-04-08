@@ -3,6 +3,7 @@ package com.group5.TennisCourtManagementSystem.DTO.response;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
+import java.util.List;
 
 @Data
 @Builder
@@ -17,6 +18,7 @@ public class CourtResponse {
     String address;
     Double pricePerHour;
     String surfaceType;
-    String imageUrl;
+    List<ImageResponse> images;
     Boolean isActive;
+    Boolean isDeleted;
 }

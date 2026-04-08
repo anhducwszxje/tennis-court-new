@@ -1,51 +1,41 @@
-import axios from "axios";
+import api from './api';
 
-const BASE_URL = "/api/bookings";
+const BASE_URL = '/bookings';
 
 export const createBooking = async (data) => {
-  const token = localStorage.getItem("token");
+  const response = await api.post(BASE_URL, data);
 
-  const response = await axios.post(
-    "http://localhost:8080/api/bookings",
-    data,
-    {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    }
-  );
-
-  return response.data;
+  return response;
 };
 
 export const getBookingById = async (id) => {
-  const response = await axios.get(`${BASE_URL}/${id}`);
-  return response.data;
+  const response = await api.get(`${BASE_URL}/${id}`);
+  return response;
 };
 
 export const getBookingsByUserId = async () => {
-  const response = await axios.get(`${BASE_URL}/user`);
-  return response.data;
+  const response = await api.get(`${BASE_URL}/user`);
+  return response;
 };
 
 export const cancelBooking = async (id) => {
-  const response = await axios.put(`${BASE_URL}/${id}/cancel`);
-  return response.data;
+  const response = await api.put(`${BASE_URL}/${id}/cancel`);
+  return response;
 };
 
 export const confirmBooking = async (id) => {
-  const response = await axios.put(`${BASE_URL}/${id}/confirm`);
-  return response.data;
+  const response = await api.put(`${BASE_URL}/${id}/confirm`);
+  return response;
 };
 
 export const getBookingsByCourtId = async (courtId) => {
-  const response = await axios.get(`${BASE_URL}/court/${courtId}`);
-  return response.data;
+  const response = await api.get(`${BASE_URL}/court/${courtId}`);
+  return response;
 };
 
 export const checkAvailable = async (courtId, date, startTime, endTime) => {
-  const response = await axios.get(`${BASE_URL}/available`, {
+  const response = await api.get(`${BASE_URL}/available`, {
     params: { courtId, date, startTime, endTime },
   });
-  return response.data;
+  return response;
 };

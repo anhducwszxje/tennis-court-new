@@ -85,7 +85,12 @@ public enum ErrorCode {
     IMAGE_UPLOAD_FAILED(1904, "Upload ảnh thất bại", HttpStatus.INTERNAL_SERVER_ERROR),
     FILE_TYPE_NOT_SUPPORTED(1902, "Định dạng file không được hỗ trợ", HttpStatus.BAD_REQUEST),
     FILE_SIZE_EXCEEDED(1903, "Kích thước file vượt quá giới hạn cho phép", HttpStatus.BAD_REQUEST),
-    ;
+
+    // lỗi promotion 2000-2099
+    PROMOTION_NOT_FOUND(2000, "Khuyến mãi không tồn tại", HttpStatus.NOT_FOUND),
+    PROMOTION_NOT_ELIGIBLE(2001, "Khuyến mãi không đủ điều kiện", HttpStatus.BAD_REQUEST),
+    PROMOTION_CODE_INVALID(2002, "Mã khuyến mãi không hợp lệ", HttpStatus.BAD_REQUEST),
+    PROMOTION_DISCOUNT_INVALID(2003, "Loại giảm giá không hợp lệ", HttpStatus.BAD_REQUEST);
 
     private final int code;
     private final String message;
