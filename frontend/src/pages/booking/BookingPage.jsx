@@ -43,6 +43,9 @@ const BookingPage = () => {
 
   return (
     <div className="booking-page">
+
+      
+
       {/* Booking Form Section */}
       <section className="booking-form-section">
         <BookingForm courtId={courtId} onSubmit={handleBookingSubmit} />
@@ -50,8 +53,12 @@ const BookingPage = () => {
 
       {/*Court Information */}
       <section className="court-info-section">
-        <CourtInfoCard courtId={courtId} />
+        <CourtInfoCard
+         courtId = {courtId}
+         />
       </section>
+
+      
 
       {/* Success Modal */}
       {bookingSuccess && (

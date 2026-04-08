@@ -45,4 +45,5 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-docs/
+/ai_recommendation/venv
+/ai_recommendation/__pycache__
