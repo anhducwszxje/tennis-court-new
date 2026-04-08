@@ -4,6 +4,7 @@ import com.group5.TennisCourtManagementSystem.entity.Booking;
 import com.group5.TennisCourtManagementSystem.entity.Court;
 import com.group5.TennisCourtManagementSystem.entity.User;
 import com.group5.TennisCourtManagementSystem.enums.BookingStatus;
+import com.group5.TennisCourtManagementSystem.exception.AppException;
 import com.group5.TennisCourtManagementSystem.repository.BookingRepository;
 import com.group5.TennisCourtManagementSystem.repository.CourtRepository;
 import com.group5.TennisCourtManagementSystem.repository.UserRepository;
@@ -13,6 +14,7 @@ import com.group5.TennisCourtManagementSystem.service.PromotionService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,6 +23,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
+@Slf4j
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class BookingServiceImpl implements BookingService {
@@ -33,7 +36,7 @@ public class BookingServiceImpl implements BookingService {
     // Tạo mới một đơn đặt sân (có hỗ trợ promotion)
     @Transactional
     public Booking createBooking(String username, Long courtId, LocalDateTime start, LocalDateTime end,
-                                 String note, String promotionCode) {
+            String note, String promotionCode) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng với tên: " + username));
 
@@ -64,18 +67,18 @@ public class BookingServiceImpl implements BookingService {
             promotionService.applyPromotionToBooking(booking.getId(), promotionCode);
             // Reload lại booking sau khi áp promotion (giá đã được cập nhật)
             booking = bookingRepository.findById(booking.getId()).orElse(booking);
-        } catch (Exception e) {
+        } catch (AppException e) {
             // Nếu promotion không hợp lệ, vẫn giữ nguyên booking không có promotion
+            log.warn("Apply promotion skipped for bookingId={}: {}", booking.getId(), e.getMessage());
         }
 
         return booking;
     }
 
-
     // Cập nhật thông tin đặt sân (Sửa booking)
     @Transactional
     public Booking updateBooking(Long bookingId, Long courtId, LocalDateTime start, LocalDateTime end,
-                                 String note, BookingStatus status) {
+            String note, BookingStatus status) {
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn đặt sân để cập nhật"));
 
@@ -105,8 +108,10 @@ public class BookingServiceImpl implements BookingService {
         }
 
         // Cập nhật các thông tin khác
-        if (note != null) booking.setNote(note);
-        if (status != null) booking.setStatus(status);
+        if (note != null)
+            booking.setNote(note);
+        if (status != null)
+            booking.setStatus(status);
 
         return bookingRepository.save(booking);
     }

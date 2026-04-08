@@ -75,7 +75,13 @@ public class PromotionServiceImpl implements PromotionService {
 
     @Override
     public List<PromotionResponse> getPromotionActive() {
-        return promotionRepository.findByStatus(PromotionStatus.ACTIVE).stream().map(promotionMapper::toResponse).toList();
+        LocalDate today = LocalDate.now();
+        return promotionRepository.findByStatus(PromotionStatus.ACTIVE)
+                .stream()
+                .filter(p -> p.getStartDate() == null || !today.isBefore(p.getStartDate()))
+                .filter(p -> p.getEndDate() == null || !today.isAfter(p.getEndDate()))
+                .map(promotionMapper::toResponse)
+                .toList();
     }
 
     @Override
@@ -89,13 +95,15 @@ public class PromotionServiceImpl implements PromotionService {
                 .filter(p -> isEligible(p, booking))
                 .toList();
 
-        if (eligible.isEmpty()) return null;
+        if (eligible.isEmpty())
+            return null;
 
         Promotion best = eligible.stream()
                 .max(Comparator
                         .comparing(Promotion::getDiscountValue)
                         .thenComparing(p -> p.getPromotionType() == PromotionType.LIMITED)
-                        .thenComparing(p -> p.getEndDate() == null ? LocalDate.MAX : p.getEndDate(), Comparator.naturalOrder())
+                        .thenComparing(p -> p.getEndDate() == null ? LocalDate.MAX : p.getEndDate(),
+                                Comparator.naturalOrder())
                         .thenComparing(Promotion::getId))
                 .orElse(null);
 
@@ -103,7 +111,7 @@ public class PromotionServiceImpl implements PromotionService {
     }
 
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = AppException.class)
     public PromotionResponse applyPromotionToBooking(Long bookingId, String promotionCode) {
         if (bookingId == null) {
             throw new AppException(ErrorCode.INVALID_REQUEST);
@@ -126,7 +134,8 @@ public class PromotionServiceImpl implements PromotionService {
             }
         } else {
             PromotionResponse best = getBestPromotion(bookingId);
-            if (best == null) return null;
+            if (best == null)
+                return null;
             promotion = promotionRepository.findById(best.getId()).orElseThrow();
         }
 
@@ -160,14 +169,17 @@ public class PromotionServiceImpl implements PromotionService {
     }
 
     private boolean isEligible(Promotion promotion, Booking booking) {
-        if (promotion.getStatus() != PromotionStatus.ACTIVE) return false;
-        if (promotion.getPromotionType() == null) return false;
+        if (promotion.getStatus() != PromotionStatus.ACTIVE)
+            return false;
+        if (promotion.getPromotionType() == null)
+            return false;
 
         if (promotion.getMinBookingValue() != null && booking.getTotalPrice() < promotion.getMinBookingValue()) {
             return false;
         }
 
-        if (promotion.getTimeStart() != null && booking.getStartTime().toLocalTime().isBefore(promotion.getTimeStart())) {
+        if (promotion.getTimeStart() != null
+                && booking.getStartTime().toLocalTime().isBefore(promotion.getTimeStart())) {
             return false;
         }
         if (promotion.getTimeEnd() != null && booking.getEndTime().toLocalTime().isAfter(promotion.getTimeEnd())) {
@@ -180,28 +192,35 @@ public class PromotionServiceImpl implements PromotionService {
                 : LocalDate.now();
 
         if (promotion.getPromotionType() == PromotionType.LIMITED) {
-            if (promotion.getStartDate() == null || promotion.getEndDate() == null) return false;
-            if (createdDate.isBefore(promotion.getStartDate()) || createdDate.isAfter(promotion.getEndDate())) return false;
+            if (promotion.getStartDate() == null || promotion.getEndDate() == null)
+                return false;
+            if (createdDate.isBefore(promotion.getStartDate()) || createdDate.isAfter(promotion.getEndDate()))
+                return false;
 
             if (promotion.getUsageLimitTotal() != null) {
                 long used = promotionUsageRepository.countByPromotionId(promotion.getId());
-                if (used >= promotion.getUsageLimitTotal()) return false;
+                if (used >= promotion.getUsageLimitTotal())
+                    return false;
             }
 
             // theo đợt: 1 user chỉ dùng đc 1 mã 1 đợt
             boolean usedByUser = promotionUsageRepository.existsByPromotionIdAndUserUserID(
                     promotion.getId(), booking.getUser().getUserID());
-            if (usedByUser) return false;
+            if (usedByUser)
+                return false;
         }
 
         if (promotion.getPromotionType() == PromotionType.UNLIMITED) {
-            if (promotion.getStartDate() != null && createdDate.isBefore(promotion.getStartDate())) return false;
-            if (promotion.getEndDate() != null && createdDate.isAfter(promotion.getEndDate())) return false;
+            if (promotion.getStartDate() != null && createdDate.isBefore(promotion.getStartDate()))
+                return false;
+            if (promotion.getEndDate() != null && createdDate.isAfter(promotion.getEndDate()))
+                return false;
 
             // vô thời hạn: 1 user giới hạn 1 lần / ngày (reset ngày mới)
             boolean usedToday = promotionUsageRepository.existsByPromotionIdAndUserUserIDAndUsedDate(
                     promotion.getId(), booking.getUser().getUserID(), createdDate);
-            if (usedToday) return false;
+            if (usedToday)
+                return false;
         }
 
         return true;
