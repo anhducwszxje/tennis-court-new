@@ -44,48 +44,8 @@ const BookingPage = () => {
 
   return (
     <div className="booking-page">
-      {/* Hero Section */}
-      <section className="booking-hero">
-        <div className="hero-overlay"></div>
-        <div className="hero-content">
-          <div className="hero-badge">
-            <span className="badge-icon">⛳</span>
-            <span>Premium Sports Facilities</span>
-          </div>
-          <h1 className="hero-title">
-            Book Your Perfect
-            <span className="gradient-text"> Court Experience</span>
-          </h1>
-          <p className="hero-description">
-            Reserve your preferred court with just a few clicks. Enjoy world-class facilities, 
-            professional equipment, and an unforgettable sporting experience.
-          </p>
-          <div className="hero-features">
-            <div className="feature-item">
-              <div className="feature-icon">✓</div>
-              <span>Instant Confirmation</span>
-            </div>
-            <div className="feature-item">
-              <div className="feature-icon">✓</div>
-              <span>Best Price Guarantee</span>
-            </div>
-            <div className="feature-item">
-              <div className="feature-icon">✓</div>
-              <span>24/7 Support</span>
-            </div>
-          </div>
-        </div>
-        <div className="hero-scroll-indicator">
-          <span>Scroll to book</span>
-          <div className="scroll-arrow"></div>
-        </div>
-      </section>
 
-      <section className="court-info-section">
-        <CourtInfoCard
-         courtId = {courtId}
-         />
-      </section>
+      
 
       {/* Booking Form Section */}
       <section className="booking-form-section">
@@ -95,84 +55,14 @@ const BookingPage = () => {
          />
       </section>
 
-      {/* Why Book With Us */}
-      <section className="benefits-section">
-        <div className="benefits-container">
-          <div className="section-header">
-            <span className="section-subtitle">Why Choose Us</span>
-            <h2 className="section-title">Exceptional Benefits</h2>
-            <div className="title-underline"></div>
-          </div>
-
-          <div className="benefits-grid">
-            <div className="benefit-card">
-              <div className="benefit-icon-wrapper">
-                <div className="benefit-icon">🏆</div>
-              </div>
-              <h3 className="benefit-title">Premium Facilities</h3>
-              <p className="benefit-description">
-                State-of-the-art courts maintained to professional standards with 
-                top-quality equipment and amenities.
-              </p>
-            </div>
-
-            <div className="benefit-card">
-              <div className="benefit-icon-wrapper">
-                <div className="benefit-icon">💰</div>
-              </div>
-              <h3 className="benefit-title">Flexible Pricing</h3>
-              <p className="benefit-description">
-                Competitive rates with special packages for members, students, 
-                and group bookings.
-              </p>
-            </div>
-
-            <div className="benefit-card">
-              <div className="benefit-icon-wrapper">
-                <div className="benefit-icon">📅</div>
-              </div>
-              <h3 className="benefit-title">Easy Scheduling</h3>
-              <p className="benefit-description">
-                Book online 24/7 with real-time availability. Modify or cancel 
-                reservations with ease.
-              </p>
-            </div>
-
-            <div className="benefit-card">
-              <div className="benefit-icon-wrapper">
-                <div className="benefit-icon">👥</div>
-              </div>
-              <h3 className="benefit-title">Expert Coaching</h3>
-              <p className="benefit-description">
-                Access to certified coaches and training programs to improve 
-                your game at all skill levels.
-              </p>
-            </div>
-
-            <div className="benefit-card">
-              <div className="benefit-icon-wrapper">
-                <div className="benefit-icon">🌟</div>
-              </div>
-              <h3 className="benefit-title">Member Perks</h3>
-              <p className="benefit-description">
-                Exclusive discounts, priority booking, and special events for 
-                loyal members and regular players.
-              </p>
-            </div>
-
-            <div className="benefit-card">
-              <div className="benefit-icon-wrapper">
-                <div className="benefit-icon">🔒</div>
-              </div>
-              <h3 className="benefit-title">Secure Booking</h3>
-              <p className="benefit-description">
-                Safe and encrypted payment processing with instant confirmation 
-                and booking receipts.
-              </p>
-            </div>
-          </div>
-        </div>
+      {/*Court Information */}
+      <section className="court-info-section">
+        <CourtInfoCard
+         courtId = {courtId}
+         />
       </section>
+
+      
 
       {/* Success Modal */}
       {bookingSuccess && (
@@ -231,7 +121,7 @@ const BookingPage = () => {
       )}
 
       {/* CTA Section */}
-      <section className="cta-section">
+      {/* <section className="cta-section">
         <div className="cta-content">
           <h2 className="cta-title">Ready to Play?</h2>
           <p className="cta-description">
@@ -244,7 +134,7 @@ const BookingPage = () => {
             </svg>
           </button>
         </div>
-      </section>
+      </section> */}
     </div>
   );
 };

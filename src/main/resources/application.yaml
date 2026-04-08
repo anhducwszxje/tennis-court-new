@@ -6,10 +6,10 @@ spring:
     name: Tennis Court Management System
 
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/tennis_court}
-    username: ${DB_USERNAME:postgres}
-    password: ${DB_PASSWORD:password}
-    driver-class-name: org.postgresql.Driver
+    url: jdbc:mysql://localhost:3306/tenniscourtmanagement?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+    username: Vy
+    password: "16122005"
+    driver-class-name: com.mysql.cj.jdbc.Driver
     hikari:
       maximum-pool-size: 5
       minimum-idle: 2
@@ -24,12 +24,12 @@ spring:
     properties:
       hibernate:
         format_sql: true
-    generate-ddl: true
+        dialect: org.hibernate.dialect.MySQLDialect
 
   sql:
     init:
       mode: never
-      platform: postgresql
+      platform: mysql
 
   mail:
     host: smtp.gmail.com

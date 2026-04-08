@@ -27,6 +27,10 @@ public class Booking {
     @JoinColumn(name = "court_id",nullable = false)
     private Court court;
 
+    @OneToOne
+    @JoinColumn(name = "promotion_id")
+    private Promotion promotion;
+
     private LocalDateTime startTime;
     private LocalDateTime endTime;
 
