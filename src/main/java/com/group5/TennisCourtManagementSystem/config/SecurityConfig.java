@@ -38,6 +38,17 @@ public class SecurityConfig {
             "/api/payment/vnpay/ipn"
     };
 
+    private final String[] PUBLIC_GET_ENDPOINTS = {
+            "/api/courts",
+            "/api/courts/**",
+            "/api/reviews",
+            "/api/reviews/**",
+            "/api/promotions/active",
+            "/uploads/**",
+            "/api/payment/vnpay/return",
+            "/api/payment/vnpay/ipn"
+    };
+
     @Value(value = "${jwt.SIGNKEY}")
     protected String SIGNKEY;
 
@@ -63,9 +74,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(request -> request
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(HttpMethod.POST, PUBLIC_ENDPOINTS).permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/courts", "/api/courts/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/payment/vnpay/return", "/api/payment/vnpay/ipn").permitAll()
+                        .requestMatchers(HttpMethod.GET, PUBLIC_GET_ENDPOINTS).permitAll()
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2

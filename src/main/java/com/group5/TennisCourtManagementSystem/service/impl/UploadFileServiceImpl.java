@@ -40,8 +40,8 @@ public class UploadFileServiceImpl implements UploadFileService {
             Path filePath = dirPath.resolve(fileName);
 
             Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
-            // Return 'images/...' instead of '/images/...' as requested
-            return "images/" + subDir + "/" + fileName;
+            // Return '/images/...' for frontend compatibility
+            return "/images/" + subDir + "/" + fileName;
         } catch (IOException e) {
             throw new RuntimeException("Could not store file", e);
         }
