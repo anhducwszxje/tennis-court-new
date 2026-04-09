@@ -58,6 +58,12 @@ const StaffLayout = () => {
       path: ROUTES.STAFF.COURTS,
     },
     {
+      key: 'bookings',
+      label: 'Quản lý đặt sân',
+      icon: <EnvironmentOutlined />,
+      path: ROUTES.STAFF.BOOKINGS,
+    },
+    {
       key: 'reviews',
       label: 'Quản lý đánh giá',
       icon: <StarOutlined />,

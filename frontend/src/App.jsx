@@ -55,6 +55,7 @@ const AdminPromotionList = lazy(
 // staff
 const StaffLayout = lazy(() => import("./components/staff/StaffLayout"));
 const StaffUsers = lazy(() => import("./pages/staff/StaffUsers"));
+const StaffBookings = lazy(() => import("./pages/staff/StaffBookings.jsx"));
 const StaffCourtList = lazy(
   () => import("./pages/staff/courts/StaffCourtList"),
 );
@@ -128,6 +129,7 @@ function App() {
               />
               <Route path={ROUTES.STAFF.USERS} element={<StaffUsers />} />
               <Route path={ROUTES.STAFF.COURTS} element={<StaffCourtList />} />
+              <Route path={ROUTES.STAFF.BOOKINGS} element={<StaffBookings/>} />
               <Route
                 path={ROUTES.STAFF.COURT_CREATE}
                 element={<StaffCourtCreate />}
