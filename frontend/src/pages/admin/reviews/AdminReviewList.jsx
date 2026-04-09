@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { message } from 'antd';
+import { message, Descriptions, Image } from 'antd';
 import {
   StarFilled,
   DeleteOutlined,
@@ -141,7 +141,7 @@ const AdminReviewList = () => {
                 reviews.map((review) => (
                   <tr key={review.id}>
                     <td><span className="infra-id">#{review.id}</span></td>
-                    <td><p className="infra-name">{review.userName || 'Ẩn danh'}</p></td>
+                    <td><p className="infra-name">{review.username || 'Ẩn danh'}</p></td>
                     <td>{review.courtName || '—'}</td>
                     <td>{renderStars(review.rating)}</td>
                     <td style={{ maxWidth: 250, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -172,32 +172,46 @@ const AdminReviewList = () => {
         <div className="delete-modal-overlay" onClick={() => setDetailModal({ open: false, review: null })}>
           <div className="delete-modal" onClick={e => e.stopPropagation()} style={{ maxWidth: 520, textAlign: 'left' }}>
             <h3 style={{ marginBottom: 16 }}>Chi tiết đánh giá #{detailModal.review.id}</h3>
-            <div style={{ marginBottom: 12 }}>
-              <span style={{ fontSize: 11, color: 'var(--infra-on-surface-variant)', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 700 }}>Khách hàng</span>
-              <p style={{ margin: '4px 0 0', fontWeight: 600 }}>{detailModal.review.userName || 'Ẩn danh'}</p>
-            </div>
-            <div style={{ marginBottom: 12 }}>
-              <span style={{ fontSize: 11, color: 'var(--infra-on-surface-variant)', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 700 }}>Sân</span>
-              <p style={{ margin: '4px 0 0', fontWeight: 600 }}>{detailModal.review.courtName || '—'}</p>
-            </div>
-            <div style={{ marginBottom: 12 }}>
-              <span style={{ fontSize: 11, color: 'var(--infra-on-surface-variant)', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 700 }}>Đánh giá</span>
-              <div style={{ marginTop: 4 }}>{renderStars(detailModal.review.rating)}</div>
-            </div>
-            <div style={{ marginBottom: 12 }}>
-              <span style={{ fontSize: 11, color: 'var(--infra-on-surface-variant)', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 700 }}>Nhận xét</span>
-              <p style={{ margin: '4px 0 0', lineHeight: 1.6 }}>{detailModal.review.comment || '—'}</p>
-            </div>
-            {detailModal.review.imagePaths?.length > 0 && (
-              <div style={{ marginBottom: 12 }}>
-                <span style={{ fontSize: 11, color: 'var(--infra-on-surface-variant)', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 700 }}>Ảnh</span>
-                <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
-                  {detailModal.review.imagePaths.map((path, i) => (
-                    <img key={i} src={path} alt="" style={{ width: 80, height: 80, objectFit: 'cover', borderRadius: 8, border: '1px solid var(--infra-outline-variant)' }} />
-                  ))}
-                </div>
-              </div>
-            )}
+            <Descriptions 
+              bordered 
+              column={1} 
+              size="small"
+              labelStyle={{ width: '120px', fontWeight: 'bold', color: 'var(--infra-on-surface-variant)' }}
+              contentStyle={{ background: 'var(--infra-surface)', borderColor: 'var(--infra-outline-variant)' }}
+            >
+              <Descriptions.Item label="Khách hàng">
+                {detailModal.review.username || 'Ẩn danh'}
+              </Descriptions.Item>
+              <Descriptions.Item label="Sân">
+                {detailModal.review.courtName || '—'}
+              </Descriptions.Item>
+              <Descriptions.Item label="Đánh giá">
+                {renderStars(detailModal.review.rating)}
+              </Descriptions.Item>
+              <Descriptions.Item label="Thời gian">
+                {detailModal.review.createdAt ? new Date(detailModal.review.createdAt).toLocaleString('vi-VN') : '—'}
+              </Descriptions.Item>
+              <Descriptions.Item label="Nhận xét">
+                {detailModal.review.comment || '—'}
+              </Descriptions.Item>
+              {detailModal.review.imagePaths?.length > 0 && (
+                <Descriptions.Item label="Ảnh đính kèm">
+                  <Image.PreviewGroup>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      {detailModal.review.imagePaths.map((path, i) => (
+                        <Image 
+                          key={i} 
+                          src={path.startsWith('/') ? path : `/${path}`} 
+                          width={80} 
+                          height={80} 
+                          style={{ objectFit: 'cover', borderRadius: 8, border: '1px solid var(--infra-outline-variant)' }} 
+                        />
+                      ))}
+                    </div>
+                  </Image.PreviewGroup>
+                </Descriptions.Item>
+              )}
+            </Descriptions>
             <div className="delete-modal-actions" style={{ marginTop: 20 }}>
               <button className="btn-cancel" onClick={() => setDetailModal({ open: false, review: null })}>Đóng</button>
             </div>
@@ -237,7 +251,7 @@ const AdminReviewList = () => {
           <div className="delete-modal" onClick={e => e.stopPropagation()}>
             <div className="delete-modal-icon">🗑️</div>
             <h3>Xóa đánh giá?</h3>
-            <p>Bạn có chắc muốn xóa đánh giá <strong>#{deleteModal.review.id}</strong> của <strong>{deleteModal.review.userName || 'khách hàng'}</strong>?</p>
+            <p>Bạn có chắc muốn xóa đánh giá <strong>#{deleteModal.review.id}</strong> của <strong>{deleteModal.review.username || 'khách hàng'}</strong>?</p>
             <div className="delete-modal-actions">
               <button className="btn-cancel" onClick={() => setDeleteModal({ open: false, review: null })}>Hủy bỏ</button>
               <button className="btn-delete-confirm" onClick={handleDelete}>Xác nhận xóa</button>
