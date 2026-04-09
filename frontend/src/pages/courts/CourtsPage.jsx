@@ -4,6 +4,7 @@ import { SearchOutlined, EnvironmentOutlined, FilterOutlined, StarFilled } from 
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import useFetch from '../../hooks/useFetch';
+import reviewAPI from '../../services/reviewAPI';
 import { COURT_TYPE_LABELS, SURFACE_TYPE_LABELS } from '../../utils/constants';
 import './CourtsPage.css';
 
@@ -95,7 +96,35 @@ const CourtsPage = () => {
     },
   ];
 
-  const displayCourts = courts || sampleCourts;
+  const [displayCourts, setDisplayCourts] = useState([]);
+
+  useEffect(() => {
+    const list = courts || sampleCourts;
+    if (!list || list.length === 0) {
+      setDisplayCourts([]);
+      return;
+    }
+    const fetchRatings = async () => {
+      const updated = await Promise.all(list.map(async (court) => {
+        if (!court.id) return court;
+        try {
+          const [resAvg, resCount] = await Promise.all([
+            reviewAPI.getAverageRatingByCourtId(court.id),
+            reviewAPI.countReviewsByCourtId(court.id)
+          ]);
+          return {
+            ...court,
+            rating: resAvg?.result > 0 ? Number(resAvg.result).toFixed(1) : 0,
+            reviewCount: resCount?.result || 0
+          };
+        } catch {
+          return { ...court, rating: 0, reviewCount: 0 };
+        }
+      }));
+      setDisplayCourts(updated);
+    };
+    fetchRatings();
+  }, [courts]);
 
   return (
     <div className="courts-page">
@@ -189,8 +218,9 @@ const CourtsPage = () => {
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.4, delay: index * 0.1 }}
+                    style={{ height: '100%' }}
                   >
-                    <Link to={`/courts/${court.id}`}>
+                    <Link to={`/courts/${court.id}`} style={{ display: 'block', height: '100%' }}>
                       <Card className="court-card" hoverable>
                         <div className="court-image">
                           <img src={court.images?.length > 0 ? `/${court.images[0].url}` : (court.image || court.imageUrl || 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=800')} alt={court.name} />
@@ -201,8 +231,8 @@ const CourtsPage = () => {
                         <div className="court-content">
                           <div className="court-rating">
                             <StarFilled className="star-icon" />
-                            <span className="rating-value">{court.rating || 4.5}</span>
-                            <span className="rating-count">({court.reviewCount || 0})</span>
+                            <span className="rating-value">{court.rating || 0}</span>
+                            <span className="rating-count">({court.reviewCount || 0} đánh giá)</span>
                           </div>
                           <h3 className="court-name">{court.name}</h3>
                           <p className="court-location">

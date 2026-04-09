@@ -149,4 +149,14 @@ public class ReviewServiceImpl implements ReviewService {
                 .map(Image::getUrl)
                 .toList();
     }
+
+    @Override
+    public Double getAverageRatingByCourtId(Long courtId) {
+        return reviewRepository.findAverageRatingByCourtId(courtId);
+    }
+
+    @Override
+    public Long countReviewsByCourtId(Long courtId) {
+        return reviewRepository.countReviewsByCourtId(courtId);
+    }
 }

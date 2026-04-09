@@ -9,6 +9,10 @@ const reviewAPI = {
   // Public: lấy review theo sân
   getByCourtId: (courtId) => get(`${REVIEW_BASE}/court/${courtId}`),
 
+  getAverageRatingByCourtId: (courtId) => get(`${REVIEW_BASE}/court/${courtId}/average-rating`),
+
+  countReviewsByCourtId: (courtId) => get(`${REVIEW_BASE}/court/${courtId}/review-count`),
+
   // Public: lấy review theo ID
   getById: (id) => get(`${REVIEW_BASE}/${id}`),
 

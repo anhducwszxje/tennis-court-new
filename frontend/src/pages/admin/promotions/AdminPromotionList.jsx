@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { message } from 'antd';
+import { message, Descriptions, Tag } from 'antd';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   DeleteOutlined,
@@ -248,22 +248,47 @@ const AdminPromotionList = () => {
         <div className="delete-modal-overlay" onClick={() => setDetailModal({ open: false, promo: null })}>
           <div className="delete-modal" onClick={e => e.stopPropagation()} style={{ maxWidth: 520, textAlign: 'left' }}>
             <h3 style={{ marginBottom: 20 }}>Chi tiết khuyến mãi #{detailModal.promo.id}</h3>
-            {[
-              ['Tên', detailModal.promo.name],
-              ['Mã code', detailModal.promo.promotionCode || '—'],
-              ['Loại', PROMOTION_TYPE_LABELS[detailModal.promo.promotionType]],
-              ['Giảm giá', detailModal.promo.discountType === 'PERCENTAGE' ? `${detailModal.promo.discountValue}%` : formatCurrency(detailModal.promo.discountValue)],
-              ['Min booking', formatCurrency(detailModal.promo.minBookingValue)],
-              ['Thời gian', detailModal.promo.startDate && detailModal.promo.endDate ? `${detailModal.promo.startDate} → ${detailModal.promo.endDate}` : 'Không giới hạn'],
-              ['Giờ áp dụng', detailModal.promo.timeStart && detailModal.promo.timeEnd ? `${detailModal.promo.timeStart} - ${detailModal.promo.timeEnd}` : 'Cả ngày'],
-              ['Auto-apply', detailModal.promo.autoApply ? 'Có' : 'Không'],
-              ['Trạng thái', STATUS_LABELS[detailModal.promo.status]],
-            ].map(([label, value]) => (
-              <div key={label} style={{ marginBottom: 10 }}>
-                <span style={{ fontSize: 11, color: 'var(--infra-on-surface-variant)', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 700 }}>{label}</span>
-                <p style={{ margin: '4px 0 0', fontWeight: 600 }}>{value}</p>
-              </div>
-            ))}
+            <Descriptions 
+              bordered 
+              column={1} 
+              size="small"
+              labelStyle={{ width: '140px', fontWeight: 'bold', color: 'var(--infra-on-surface-variant)' }}
+              contentStyle={{ background: 'var(--infra-surface)', borderColor: 'var(--infra-outline-variant)' }}
+            >
+              <Descriptions.Item label="Tên">{detailModal.promo.name}</Descriptions.Item>
+              <Descriptions.Item label="Mã code">
+                {detailModal.promo.promotionCode ? <Tag color="blue">{detailModal.promo.promotionCode}</Tag> : '—'}
+              </Descriptions.Item>
+              <Descriptions.Item label="Loại">
+                {PROMOTION_TYPE_LABELS[detailModal.promo.promotionType] || detailModal.promo.promotionType}
+              </Descriptions.Item>
+              <Descriptions.Item label="Giảm giá">
+                <span className="infra-price" style={{ fontSize: 14 }}>
+                  {detailModal.promo.discountType === 'PERCENTAGE' 
+                    ? `${detailModal.promo.discountValue}%` 
+                    : formatCurrency(detailModal.promo.discountValue)}
+                </span>
+              </Descriptions.Item>
+              <Descriptions.Item label="Min booking">{formatCurrency(detailModal.promo.minBookingValue)}</Descriptions.Item>
+              <Descriptions.Item label="Thời gian">
+                {detailModal.promo.startDate && detailModal.promo.endDate 
+                  ? `${detailModal.promo.startDate} → ${detailModal.promo.endDate}` 
+                  : 'Không giới hạn'}
+              </Descriptions.Item>
+              <Descriptions.Item label="Giờ áp dụng">
+                {detailModal.promo.timeStart && detailModal.promo.timeEnd 
+                  ? `${detailModal.promo.timeStart} - ${detailModal.promo.timeEnd}` 
+                  : 'Cả ngày'}
+              </Descriptions.Item>
+              <Descriptions.Item label="Trạng thái">
+                <Tag color={STATUS_CLASS[detailModal.promo.status] === 'active' ? 'success' : 'error'}>
+                  {STATUS_LABELS[detailModal.promo.status]}
+                </Tag>
+              </Descriptions.Item>
+              <Descriptions.Item label="Auto-apply">
+                {detailModal.promo.autoApply ? 'Bật' : 'Tắt'}
+              </Descriptions.Item>
+            </Descriptions>
             <div className="delete-modal-actions" style={{ marginTop: 20 }}>
               <button className="btn-cancel" onClick={() => setDetailModal({ open: false, promo: null })}>Đóng</button>
             </div>

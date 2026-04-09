@@ -15,6 +15,9 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+
 
 @RestController
 @RequestMapping("/api/reviews")
@@ -87,5 +90,25 @@ public class ReviewController {
                 .code(1000)
                 .message("delete successfully")
                 .build();
+    }
+
+    @GetMapping("/court/{courtId}/average-rating")
+    public ApiResponse<Double> getAverageRatingByCourtId(@PathVariable Long courtId) {
+        Double averageRating = reviewService.getAverageRatingByCourtId(courtId);
+        return ApiResponse.<Double>builder()
+                .code(1000)
+                .message("Average rating retrieved successfully")
+                .result(averageRating)
+                .build();
+    }
+
+    @GetMapping("/court/{courtId}/review-count")
+    public ApiResponse<Long> countReviewsByCourtId(@PathVariable Long courtId) {
+        Long reviewCount = reviewService.countReviewsByCourtId(courtId);
+        return ApiResponse.<Long>builder()
+                .code(1000)
+                .message("Review count retrieved successfully")
+                .result(reviewCount)
+                .build();    
     }
 }
