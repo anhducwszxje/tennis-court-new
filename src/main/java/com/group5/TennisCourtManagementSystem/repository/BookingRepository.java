@@ -2,6 +2,7 @@ package com.group5.TennisCourtManagementSystem.repository;
 
 import com.group5.TennisCourtManagementSystem.entity.Booking;
 import com.group5.TennisCourtManagementSystem.enums.BookingStatus;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -32,4 +33,9 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     List<Booking> findTop10ByOrderByCreatedAtDesc();
 
     long countByStatusAndStartTimeBetween(BookingStatus status, LocalDateTime start, LocalDateTime end);
+
+    List<Booking> findByStatus(BookingStatus status);
+
+    @Query("SELECT b FROM Booking b ORDER BY b.createdAt DESC")
+    List<Booking> findTopRecentBookings(Pageable pageable);
 }

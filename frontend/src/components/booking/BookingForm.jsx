@@ -7,6 +7,8 @@ import paymentAPI from "../../services/paymentAPI.js";
 import VoucherSelector from "./VoucherSelector";
 import { useNavigate } from "react-router-dom";
 import "./BookingForm.css";
+import TimeSlotSelector from "./TimeSlotSelector.jsx";
+
 
 export default function BookingForm({ courtId }) {
   const [form] = Form.useForm();
@@ -77,7 +79,22 @@ export default function BookingForm({ courtId }) {
         promotionCode: selectedPromo?.promotionCode || null,
       };
 
+      // final availability check before creating booking
       setLoadingCreate(true);
+      try {
+        const date = values.date.format("YYYY-MM-DD");
+        const startTime = values.startTime.format("HH:mm");
+        const endTime = values.endTime.format("HH:mm");
+        const avail = await checkAvailable(courtId, date, startTime, endTime);
+        if (Array.isArray(avail) && avail.length > 0) {
+          message.error('Khung giờ này đã có người đặt. Vui lòng chọn thời gian khác.');
+          setLoadingCreate(false);
+          return;
+        }
+      } catch (e) {
+        // If availability check failed, allow server to validate but inform user
+        console.warn('Availability check failed before create', e);
+      }
 
       const result = await createBooking(bookingData);
       const bookingId = result?.id || result?.result?.id || result?.bookingId;
@@ -137,87 +154,68 @@ export default function BookingForm({ courtId }) {
               rules={[{ required: true, message: "Vui lòng chọn ngày!" }]}
             >
               <DatePicker
+                disabled
                 style={{ width: "100%" }}
                 format="YYYY-MM-DD"
                 className="custom-input"
                 size="large"
                 placeholder="Chọn ngày"
+                disabledDate={(current) => {
+                  const today = dayjs().startOf("day");
+                  const max = dayjs().add(2, "month").endOf("day");
+                  if (!current) return true;
+                  return current.isBefore(today, "day") || current.isAfter(max, "day");
+                }}
               />
             </Form.Item>
 
-            {/* <div className="form-row">
-              <Form.Item
-                label="Giờ bắt đầu"
-                name="startTime"
-                rules={[{ required: true, message: "Vui lòng chọn startTime!" }]}
-                style={{ flex: 1 }}
-              >
-                <TimePicker 
-                  style={{ width: "100%" }} 
-                  format="HH:mm"
-                  className="custom-input"
-                  size="large"
-                  placeholder="Chọn giờ bắt đầu"
-                />
-              </Form.Item>
+            {/* Hidden fields to store startTime/endTime from TimeSlotSelector so Form can validate and return them */}
+            <Form.Item name="startTime" style={{ display: 'none' }}>
+              <Input type="hidden" />
+            </Form.Item>
 
-              <Form.Item
-                label="Giờ kết thúc"
-                name="endTime"
-                rules={[{ required: true, message: "Vui lòng chọn endTime!" }]}
-                style={{ flex: 1 }}
-              >
-                <TimePicker 
-                  style={{ width: "100%" }} 
-                  format="HH:mm"
-                  className="custom-input"
-                  size="large"
-                  placeholder="Chọn giờ kết thúc"
-                />
-              </Form.Item>
-            </div> */}
-            <div className="form-row" style={{ display: 'flex', gap: '16px' }}>
-              <Form.Item
-                label="Giờ bắt đầu"
-                name="startTime"
-                rules={[{ required: true, message: "Vui lòng chọn giờ bắt đầu!" }]}
-                style={{ flex: 1 }}
-              >
-                <TimePicker
-                  style={{ width: "100%" }}
-                  format="HH:mm"
-                  className="custom-input"
-                  size="large"
-                  placeholder="Chọn giờ bắt đầu"
-                  needConfirm={false} 
-                  minuteStep={30}
-                  hideDisabledOptions 
-                  // Ngăn việc hiển thị thời gian thay đổi khi di chuột hoặc cuộn
-                  // Chỉ hiển thị giá trị sau khi đã thực sự click chọn
-                  inputReadOnly={true}
-                />
-              </Form.Item>
+            <Form.Item name="endTime" style={{ display: 'none' }}>
+              <Input type="hidden" />
+            </Form.Item>
 
-              <Form.Item
-                label="Giờ kết thúc"
-                name="endTime"
-                rules={[{ required: true, message: "Vui lòng chọn giờ kết thúc!" }]}
-                style={{ flex: 1 }}
-              >
-                <TimePicker
-                  style={{ width: "100%" }}
-                  format="HH:mm"
-                  className="custom-input"
-                  size="large"
-                  placeholder="Chọn giờ kết thúc"
-                  needConfirm={false}
-                  minuteStep={30}
-                  hideDisabledOptions
-                  // Chỉ hiển thị giá trị khi click chọn
-                  inputReadOnly={true}
-                />
-              </Form.Item>
-            </div>
+            {/* Time Slot Selector: table (rows = time slots 6:00-22:00, cols = days of week) */}
+              <div className="form-section">
+               <TimeSlotSelector
+                 courtId={courtId}
+                  onChange={(selection) => {
+                  // support multiple selection shapes from TimeSlotSelector:
+                  // - { date: dayjs, startHour, endHour }
+                  // - { date: dayjs, startTime: dayjs|string, endTime: dayjs|string }
+                  if (!selection) {
+                    form.setFieldsValue({ startTime: null, endTime: null, date: null });
+                    return;
+                  }
+
+                  const { date } = selection;
+                  let start = selection.startTime ?? null;
+                  let end = selection.endTime ?? null;
+
+                  // if hours provided instead, build ISO times from date
+                  if (!start && selection.startHour != null) {
+                    start = dayjs(date.format("YYYY-MM-DD") + `T${String(selection.startHour).padStart(2, "0")}:00`);
+                  } else if (typeof start === "string") {
+                    start = dayjs(start);
+                  }
+
+                  if (!end && selection.endHour != null) {
+                    end = dayjs(date.format("YYYY-MM-DD") + `T${String(selection.endHour).padStart(2, "0")}:00`);
+                  } else if (typeof end === "string") {
+                    end = dayjs(end);
+                  }
+
+                  form.setFieldsValue({
+                    date: date,
+                    startTime: start,
+                    endTime: end,
+                  });
+                }}
+               />
+             </div>
           </div>
 
           {/* Note */}

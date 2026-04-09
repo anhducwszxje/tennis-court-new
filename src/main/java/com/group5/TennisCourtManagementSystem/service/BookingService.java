@@ -1,5 +1,6 @@
 package com.group5.TennisCourtManagementSystem.service;
 
+import com.group5.TennisCourtManagementSystem.DTO.response.BookingResponse;
 import com.group5.TennisCourtManagementSystem.entity.Booking;
 import com.group5.TennisCourtManagementSystem.enums.BookingStatus;
 
@@ -16,4 +17,12 @@ public interface BookingService{
     Booking confirmBooking(Long bookingId);
     void checkOverlap(Long courtId, LocalDateTime start, LocalDateTime end, Long excludeBookingId);
     List<Booking> findBookingsByCourtIdAtDate(Long courtId, LocalDateTime start, LocalDateTime end);
+
+    List<BookingResponse> findNearestBookings();
+
+    List<BookingResponse> findBookingByStatus(BookingStatus status);
+
+    List<BookingResponse> findAllBookings();
+    Booking bookingCompleted(Long bookingId);
+    Booking bookingPending(Long bookingId);
 }

@@ -1,5 +1,6 @@
 package com.group5.TennisCourtManagementSystem.service.impl;
 
+import com.group5.TennisCourtManagementSystem.DTO.response.BookingResponse;
 import com.group5.TennisCourtManagementSystem.entity.Booking;
 import com.group5.TennisCourtManagementSystem.entity.Court;
 import com.group5.TennisCourtManagementSystem.entity.User;
@@ -15,6 +16,8 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -169,6 +172,88 @@ public class BookingServiceImpl implements BookingService {
         booking.setStatus(BookingStatus.CONFIRMED);
         return bookingRepository.save(booking);
     }
+
+    @Transactional
+    public Booking bookingCompleted(Long bookingId) {
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn đặt sân"));
+
+        if (booking.getStatus() != BookingStatus.CONFIRMED) {
+            throw new RuntimeException("Chỉ có thể xác nhận đơn đang chờ xử lý");
+        }
+
+        booking.setStatus(BookingStatus.COMPLETED);
+        return bookingRepository.save(booking);
+    }
+
+    @Transactional
+    public Booking bookingPending(Long bookingId) {
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn đặt sân"));
+
+        if (booking.getStatus() != BookingStatus.CONFIRMED) {
+            throw new RuntimeException("Chỉ có thể xác nhận đơn đang chờ xử lý");
+        }
+
+        booking.setStatus(BookingStatus.PENDING);
+        return bookingRepository.save(booking);
+    }
+
+    @Override
+    public List<BookingResponse> findNearestBookings() {
+        Pageable pageable = PageRequest.of(0, 10);
+        List<Booking> list = bookingRepository.findTopRecentBookings(pageable);
+
+        List<BookingResponse> result = list.stream()
+                .map(booking -> BookingResponse.builder()
+                        .id(booking.getId())
+                        .courtName(booking.getCourt() != null ? booking.getCourt().getName() : null)
+                        .userName(booking.getUser() != null ? booking.getUser().getUsername() : null)
+                        .startTime(booking.getStartTime())
+                        .endTime(booking.getEndTime())
+                        .totalPrice(booking.getTotalPrice())
+                        .status(booking.getStatus())
+                        .note(booking.getNote())
+                        .build())
+                .toList();
+        return result;
+    }
+    @Override
+    public List<BookingResponse> findBookingByStatus(BookingStatus status) {
+        List<Booking> list = bookingRepository.findByStatus(status);
+        List<BookingResponse> result = list.stream()
+                .map(booking -> BookingResponse.builder()
+                        .id(booking.getId())
+                        .courtName(booking.getCourt() != null ? booking.getCourt().getName() : null)
+                        .userName(booking.getUser() != null ? booking.getUser().getUsername() : null)
+                        .startTime(booking.getStartTime())
+                        .endTime(booking.getEndTime())
+                        .totalPrice(booking.getTotalPrice())
+                        .status(booking.getStatus())
+                        .note(booking.getNote())
+                        .build())
+                .toList();
+        return result;
+    }
+
+    @Override
+    public List<BookingResponse> findAllBookings() {
+        List<Booking> list = bookingRepository.findAll();
+        List<BookingResponse> result = list.stream()
+                .map(booking -> BookingResponse.builder()
+                        .id(booking.getId())
+                        .courtName(booking.getCourt() != null ? booking.getCourt().getName() : null)
+                        .userName(booking.getUser() != null ? booking.getUser().getUsername() : null)
+                        .startTime(booking.getStartTime())
+                        .endTime(booking.getEndTime())
+                        .totalPrice(booking.getTotalPrice())
+                        .status(booking.getStatus())
+                        .note(booking.getNote())
+                        .build())
+                .toList();
+        return result;
+    }
+
 
     private void validateBookingTime(LocalDateTime start, LocalDateTime end) {
         if (start.isAfter(end)) {

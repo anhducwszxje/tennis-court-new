@@ -34,7 +34,6 @@ const STATUS_CLASS = {
 
 const AdminBookings = () => {
   const [bookings, setBookings] = useState([]);
-  const [courts, setCourts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -46,50 +45,58 @@ const AdminBookings = () => {
 
   // ==================== FETCH DATA ====================
   useEffect(() => {
-    fetchCourts();
+    fetchAllBookings();
   }, []);
-
-  useEffect(() => {
-    if (courts.length > 0) {
-      fetchAllBookings();
-    }
-  }, [courts]);
-
-  const fetchCourts = async () => {
-    try {
-      const response = await api.get('/courts');
-      if (response.code === 0) {
-        setCourts(response.result || []);
-      }
-    } catch (error) {
-      console.error('Error fetching courts:', error);
-    }
-  };
 
   const fetchAllBookings = async () => {
     try {
       setLoading(true);
-      // Lấy booking từ tất cả sân
-      const allBookings = [];
-      for (const court of courts) {
-        try {
-          const response = await api.get(`/bookings/court/${court.courtId || court.id}`);
-          if (response.data) {
-            allBookings.push(...response.data);
-          }
-        } catch {
-          // skip nếu sân không có booking
-        }
-      }
-      setBookings(allBookings);
+      const response = await api.get("/bookings/getAllBookings");
+      console.log("BOOKINGS:", response);
+      setBookings(response.result || []);
     } catch (error) {
-      console.error('Error fetching bookings:', error);
+      console.error("Error fetching bookings:", error);
     } finally {
       setLoading(false);
     }
   };
 
-  // ==================== CONFIRM BOOKING ====================
+  // ==================== CHANGE STATUS ====================
+  const handleStatusChange = (booking, newStatus) => {
+    if (booking.status === newStatus) return;
+
+    Modal.confirm({
+      title: 'Cập nhật trạng thái',
+      content: `Bạn có chắc muốn chuyển trạng thái booking #${booking.id} thành "${STATUS_LABELS[newStatus]}"?`,
+      okText: 'Cập nhật',
+      cancelText: 'Hủy',
+      onOk: async () => {
+        try {
+          // Xử lý gọi API dựa trên trạng thái được chọn
+          if (newStatus === 'CONFIRMED') {
+            await api.put(`/bookings/${booking.id}/confirm`);
+          } else if (newStatus === 'CANCELLED') {
+            await api.put(`/bookings/${booking.id}/cancel`);
+          }
+          else if (newStatus === 'COMPLETED') {
+            await api.put(`/bookings/${booking.id}/cancel`);
+          }else if (newStatus === 'PENDING') {
+            await api.put(`/bookings/${booking.id}/cancel`);
+          } else {
+            // Fallback nếu backend có API cập nhật trạng thái chung
+            await api.put(`/bookings/${booking.id}/status`, { status: newStatus });
+          }
+          message.success(`Đã cập nhật trạng thái booking #${booking.id}`);
+          fetchAllBookings();
+        } catch (error) {
+          console.error('Error updating status:', error);
+          message.error('Cập nhật trạng thái thất bại');
+        }
+      },
+    });
+  };
+
+  // ==================== CONFIRM BOOKING (For Modal) ====================
   const handleConfirm = (bookingId) => {
     Modal.confirm({
       title: 'Xác nhận booking',
@@ -108,7 +115,7 @@ const AdminBookings = () => {
     });
   };
 
-  // ==================== CANCEL BOOKING ====================
+  // ==================== CANCEL BOOKING (For Modal) ====================
   const handleCancel = (bookingId) => {
     Modal.confirm({
       title: 'Hủy booking',
@@ -293,12 +300,30 @@ const AdminBookings = () => {
                     <td className="infra-price" style={{ color: 'var(--infra-primary-dim)' }}>
                       {formatPrice(booking.totalPrice)}
                     </td>
+                    
+                    {/* Ô Chọn Trạng Thái - Thêm điều kiện disabled */}
                     <td>
-                      <span className={`status-tag ${STATUS_CLASS[booking.status] || 'pending'}`}>
-                        <span className="status-dot" />
-                        {STATUS_LABELS[booking.status] || booking.status}
-                      </span>
+                      <select
+                        className="admin-form-select"
+                        value={booking.status}
+                        onChange={(e) => handleStatusChange(booking, e.target.value)}
+                        disabled={booking.status === 'CANCELLED'} // Khóa ô select nếu trạng thái đã hủy
+                        style={{ 
+                          padding: '6px 10px', 
+                          fontSize: '13px', 
+                          minWidth: '130px',
+                          opacity: booking.status === 'CANCELLED' ? 0.6 : 1,
+                          cursor: booking.status === 'CANCELLED' ? 'not-allowed' : 'pointer'
+                        }}
+                      >
+                        {Object.keys(STATUS_LABELS).map((key) => (
+                          <option key={key} value={key}>
+                            {STATUS_LABELS[key]}
+                          </option>
+                        ))}
+                      </select>
                     </td>
+
                     <td>
                       <div className="table-actions" style={{ justifyContent: 'flex-end' }}>
                         <button
@@ -308,33 +333,6 @@ const AdminBookings = () => {
                         >
                           <EyeOutlined />
                         </button>
-                        {booking.status === 'PENDING' && (
-                          <>
-                            <button
-                              className="table-action-btn success"
-                              title="Xác nhận"
-                              onClick={() => handleConfirm(booking.id)}
-                            >
-                              <CheckOutlined />
-                            </button>
-                            <button
-                              className="table-action-btn danger"
-                              title="Hủy"
-                              onClick={() => handleCancel(booking.id)}
-                            >
-                              <CloseOutlined />
-                            </button>
-                          </>
-                        )}
-                        {booking.status === 'CONFIRMED' && (
-                          <button
-                            className="table-action-btn danger"
-                            title="Hủy"
-                            onClick={() => handleCancel(booking.id)}
-                          >
-                            <CloseOutlined />
-                          </button>
-                        )}
                       </div>
                     </td>
                   </tr>

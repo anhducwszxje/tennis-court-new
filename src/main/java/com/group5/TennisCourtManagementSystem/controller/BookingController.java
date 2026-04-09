@@ -1,16 +1,14 @@
 package com.group5.TennisCourtManagementSystem.controller;
 
 import com.group5.TennisCourtManagementSystem.DTO.request.BookingRequest;
+import com.group5.TennisCourtManagementSystem.DTO.response.ApiResponse;
 import com.group5.TennisCourtManagementSystem.DTO.response.BookingResponse;
 import com.group5.TennisCourtManagementSystem.entity.Booking;
 import com.group5.TennisCourtManagementSystem.entity.Payment;
-import com.group5.TennisCourtManagementSystem.entity.User;
 import com.group5.TennisCourtManagementSystem.enums.BookingStatus;
 import com.group5.TennisCourtManagementSystem.enums.PaymentStatus;
 import com.group5.TennisCourtManagementSystem.repository.PaymentRepository;
-import com.group5.TennisCourtManagementSystem.repository.UserRepository;
-import com.group5.TennisCourtManagementSystem.service.impl.BookingServiceImpl;
-import com.group5.TennisCourtManagementSystem.service.impl.UserServiceImpl;
+import com.group5.TennisCourtManagementSystem.service.BookingService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -32,7 +30,7 @@ import java.util.List;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @CrossOrigin(origins = "http://localhost:5173")
 public class BookingController {
-    BookingServiceImpl bookingServiceImpl;
+    BookingService bookingService;
     PaymentRepository paymentRepository;
 
     // POST /api/bookings
@@ -40,7 +38,7 @@ public class BookingController {
     public ResponseEntity<BookingResponse> createBooking(@RequestBody BookingRequest request,
             @AuthenticationPrincipal Jwt jwt) {
         String username = jwt.getSubject();
-        Booking booking = bookingServiceImpl.createBooking(
+        Booking booking = bookingService.createBooking(
                 username,
                 request.getCourtId(),
                 request.getStartTime(),
@@ -56,7 +54,7 @@ public class BookingController {
     public ResponseEntity<BookingResponse> updateBooking(
             @PathVariable Long bookingId,
             @RequestBody BookingRequest request) {
-        Booking booking = bookingServiceImpl.updateBooking(
+        Booking booking = bookingService.updateBooking(
                 bookingId,
                 request.getCourtId(),
                 request.getStartTime(),
@@ -69,29 +67,39 @@ public class BookingController {
 
     @GetMapping("/{bookingId}")
     public ResponseEntity<BookingResponse> getBookingById(@PathVariable Long bookingId) {
-        return ResponseEntity.ok(convertToResponse(bookingServiceImpl.getBookingById(bookingId)));
+        return ResponseEntity.ok(convertToResponse(bookingService.getBookingById(bookingId)));
     }
 
     @GetMapping("/user")
     public ResponseEntity<List<BookingResponse>> getBookingsByUserId(@AuthenticationPrincipal Jwt jwt) {
         String username = jwt.getSubject();
-        return ResponseEntity.ok(convertListToResponse(bookingServiceImpl.getMyHistory(username)));
+        return ResponseEntity.ok(convertListToResponse(bookingService.getMyHistory(username)));
     }
 
     // Tìm các đơn đặt của sân
     @GetMapping("/court/{courtId}")
     public ResponseEntity<List<BookingResponse>> getBookingsByCourtId(@PathVariable Long courtId) {
-        return ResponseEntity.ok(convertListToResponse(bookingServiceImpl.getBookingsByCourtId(courtId)));
+        return ResponseEntity.ok(convertListToResponse(bookingService.getBookingsByCourtId(courtId)));
     }
 
     @PutMapping("/{bookingId}/confirm")
     public ResponseEntity<BookingResponse> confirmBooking(@PathVariable Long bookingId) {
-        return ResponseEntity.ok(convertToResponse(bookingServiceImpl.confirmBooking(bookingId)));
+        return ResponseEntity.ok(convertToResponse(bookingService.confirmBooking(bookingId)));
     }
 
     @PutMapping("/{bookingId}/cancel")
     public ResponseEntity<BookingResponse> cancelBooking(@PathVariable Long bookingId) {
-        return ResponseEntity.ok(convertToResponse(bookingServiceImpl.cancelBooking(bookingId)));
+        return ResponseEntity.ok(convertToResponse(bookingService.cancelBooking(bookingId)));
+    }
+
+    @PutMapping("/{bookingId}/complete")
+    public ResponseEntity<BookingResponse> bookingCompleted(@PathVariable Long bookingId) {
+        return ResponseEntity.ok(convertToResponse(bookingService.bookingCompleted(bookingId)));
+    }
+
+    @PutMapping("/{bookingId}/pending")
+    public ResponseEntity<BookingResponse> bookingPending(@PathVariable Long bookingId) {
+        return ResponseEntity.ok(convertToResponse(bookingService.bookingPending(bookingId)));
     }
 
     @GetMapping("/available")
@@ -104,7 +112,31 @@ public class BookingController {
         LocalDateTime end = LocalDateTime.of(date, endTime);
 
         return ResponseEntity.ok(
-                bookingServiceImpl.findBookingsByCourtIdAtDate(courtId, start, end));
+                bookingService.findBookingsByCourtIdAtDate(courtId, start, end));
+    }
+
+    @GetMapping("/getTopBookings")
+    public ApiResponse<List<BookingResponse>> findTop5NearestBookings() {
+        List<BookingResponse> responses = bookingService.findNearestBookings();
+        return ApiResponse.<List<BookingResponse>>builder()
+                .result(responses)
+                .build();
+    }
+
+    @GetMapping("/getAllBookings")
+    public ApiResponse<List<BookingResponse>> findAllBookings() {
+        List<BookingResponse> responses = bookingService.findAllBookings();
+        return ApiResponse.<List<BookingResponse>>builder()
+                .result(responses)
+                .build();
+    }
+
+    @GetMapping("/getBookingByStatus")
+    public ApiResponse<List<BookingResponse>> findBookingsByStatus(@RequestParam BookingStatus status) {
+        List<BookingResponse> responses = bookingService.findBookingByStatus(status);
+        return ApiResponse.<List<BookingResponse>>builder()
+                .result(responses)
+                .build();
     }
 
     // @PutMapping("/{bookingId}/confirm")
