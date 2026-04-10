@@ -42,6 +42,7 @@ public class Booking {
     @Enumerated(EnumType.STRING)
     private BookingStatus status;
 
+    
     private String note;
 
     @Column(name = "created_at", updatable = false)
