@@ -7,6 +7,7 @@ export const API_ENDPOINTS = {
   AUTH: {
     LOGIN: '/auth/login',
     REGISTER: '/auth/register',
+    REGISTER_REQUEST_OTP: '/auth/register/request-otp',
     LOGOUT: '/auth/logout',
     REFRESH: '/auth/refresh',
     PROFILE: '/auth/profile',
@@ -52,6 +53,7 @@ export const ROUTES = {
   HOME: '/',
   LOGIN: '/login',
   REGISTER: '/register',
+  REGISTER_VERIFY_OTP: '/register/verify-otp',
   FORGOT_PASSWORD: '/forgot-password',
 
   // Courts

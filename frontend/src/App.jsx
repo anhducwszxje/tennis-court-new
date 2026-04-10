@@ -15,6 +15,7 @@ import ErrorBoundary from "./components/common/ErrorBoundary";
 const HomePage = lazy(() => import("./pages/HomePage"));
 const LoginPage = lazy(() => import("./pages/auth/LoginPage"));
 const RegisterPage = lazy(() => import("./pages/auth/RegisterPage"));
+const VerifyRegisterOtpPage = lazy(() => import("./pages/auth/VerifyRegisterOtpPage"));
 const CourtsPage = lazy(() => import("./pages/courts/CourtsPage"));
 const CourtDetailPage = lazy(() => import("./pages/courts/CourtDetailPage"));
 const BookingPage = lazy(() => import("./pages/booking/BookingPage.jsx"));
@@ -162,6 +163,10 @@ function App() {
                       <Route
                         path={ROUTES.REGISTER}
                         element={<RegisterPage />}
+                      />
+                      <Route
+                        path={ROUTES.REGISTER_VERIFY_OTP}
+                        element={<VerifyRegisterOtpPage />}
                       />
                       <Route path={ROUTES.COURTS} element={<CourtsPage />} />
                       <Route
