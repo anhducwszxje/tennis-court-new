@@ -47,6 +47,10 @@ spring:
 app:
   cors:
     allowed-origins: http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173
+  register-otp:
+    expiration-minutes: ${REGISTER_OTP_EXPIRATION_MINUTES:10}
+    resend-cooldown-seconds: ${REGISTER_OTP_RESEND_COOLDOWN_SECONDS:60}
+    max-verify-attempts: ${REGISTER_OTP_MAX_VERIFY_ATTEMPTS:5}
 
 jwt:
   SIGNKEY: "${JWT_SIGNKEY:YOUR_JWT_SIGNKEY}"

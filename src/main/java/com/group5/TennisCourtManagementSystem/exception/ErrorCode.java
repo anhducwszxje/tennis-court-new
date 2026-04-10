@@ -35,6 +35,13 @@ public enum ErrorCode {
     PHONE_INVALID(1208, "Số điện thoại không đúng định dạng", HttpStatus.BAD_REQUEST),
     PASSWORD_NOT_MATCH(1209, "Mật khẩu không khớp", HttpStatus.BAD_REQUEST),
     USER_DISABLED(1210, "Tài khoản đã bị vô hiệu hóa", HttpStatus.FORBIDDEN),
+    OTP_REQUIRED(1211, "Vui lòng nhập mã OTP", HttpStatus.BAD_REQUEST),
+    OTP_INVALID(1212, "Mã OTP không hợp lệ", HttpStatus.BAD_REQUEST),
+    OTP_EXPIRED(1213, "Mã OTP đã hết hạn", HttpStatus.BAD_REQUEST),
+    OTP_NOT_REQUESTED(1214, "Vui lòng yêu cầu mã OTP trước khi đăng ký", HttpStatus.BAD_REQUEST),
+    OTP_RESEND_TOO_SOON(1215, "Bạn vừa yêu cầu OTP. Vui lòng thử lại sau", HttpStatus.TOO_MANY_REQUESTS),
+    OTP_ATTEMPTS_EXCEEDED(1216, "Bạn đã nhập sai OTP quá số lần cho phép. Vui lòng yêu cầu OTP mới",
+            HttpStatus.BAD_REQUEST),
 
     // lỗi sân 1300-1399
     COURT_NOT_FOUND(1300, "Sân không tồn tại", HttpStatus.NOT_FOUND),

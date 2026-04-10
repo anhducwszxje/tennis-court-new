@@ -3,47 +3,125 @@ package com.group5.TennisCourtManagementSystem.service.impl;
 import com.group5.TennisCourtManagementSystem.DTO.request.IntrospectRequest;
 import com.group5.TennisCourtManagementSystem.DTO.request.LoginRequest;
 import com.group5.TennisCourtManagementSystem.DTO.request.RegisterRequest;
+import com.group5.TennisCourtManagementSystem.DTO.request.RegisterOtpRequest;
 import com.group5.TennisCourtManagementSystem.DTO.response.AuthResponse;
 import com.group5.TennisCourtManagementSystem.DTO.response.IntrospectResponse;
 import com.group5.TennisCourtManagementSystem.config.JwtUtil;
 import com.group5.TennisCourtManagementSystem.entity.Role;
+import com.group5.TennisCourtManagementSystem.entity.RegisterOtpVerification;
 import com.group5.TennisCourtManagementSystem.entity.User;
 import com.group5.TennisCourtManagementSystem.exception.AppException;
 import com.group5.TennisCourtManagementSystem.exception.ErrorCode;
 import com.group5.TennisCourtManagementSystem.repository.RoleRepository;
+import com.group5.TennisCourtManagementSystem.repository.RegisterOtpVerificationRepository;
 import com.group5.TennisCourtManagementSystem.repository.UserRepository;
 import com.group5.TennisCourtManagementSystem.service.AuthService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
+import lombok.experimental.NonFinal;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.mail.MailAuthenticationException;
+import org.springframework.mail.MailException;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
+import org.springframework.transaction.annotation.Transactional;
 import java.util.HashSet;
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import java.security.SecureRandom;
 
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Slf4j
 public class AuthServiceImpl implements AuthService {
+    private static final SecureRandom OTP_RANDOM = new SecureRandom();
+    private static final int OTP_LENGTH = 6;
 
     UserRepository userRepository;
     RoleRepository roleRepository;
+    RegisterOtpVerificationRepository registerOtpVerificationRepository;
     PasswordEncoder passwordEncoder;
     JwtUtil jwtUtil;
+    JavaMailSender mailSender;
+
+    @Value("${app.register-otp.expiration-minutes:10}")
+    @NonFinal
+    int otpExpirationMinutes;
+
+    @Value("${app.register-otp.resend-cooldown-seconds:60}")
+    @NonFinal
+    int otpResendCooldownSeconds;
+
+    @Value("${app.register-otp.max-verify-attempts:5}")
+    @NonFinal
+    int otpMaxVerifyAttempts;
 
     @Override
+    @Transactional
+    public void sendRegisterOtp(RegisterOtpRequest request) {
+        String email = normalizeEmail(request.getEmail());
+
+        if (userRepository.existsByEmail(email)) {
+            throw new AppException(ErrorCode.EMAIL_EXISTED);
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        RegisterOtpVerification registerOtp = registerOtpVerificationRepository.findByEmail(email)
+                .orElse(RegisterOtpVerification.builder().email(email).build());
+
+        if (registerOtp.getLastSentAt() != null) {
+            LocalDateTime resendAllowedAt = registerOtp.getLastSentAt().plusSeconds(otpResendCooldownSeconds);
+
+            if (now.isBefore(resendAllowedAt)) {
+                long remainingSeconds = Math.max(1, Duration.between(now, resendAllowedAt).toSeconds());
+                throw new AppException(
+                        ErrorCode.OTP_RESEND_TOO_SOON,
+                        "Bạn vừa yêu cầu OTP. Vui lòng thử lại sau " + remainingSeconds + " giây");
+            }
+        }
+
+        String otpCode = generateOtpCode();
+        registerOtp.setOtpHash(passwordEncoder.encode(otpCode));
+        registerOtp.setExpiresAt(now.plusMinutes(otpExpirationMinutes));
+        registerOtp.setLastSentAt(now);
+        registerOtp.setVerifyAttempts(0);
+        registerOtp.setResendCount(registerOtp.getResendCount() + 1);
+
+        registerOtpVerificationRepository.save(registerOtp);
+        sendOtpEmail(email, otpCode);
+    }
+
+    @Override
+    @Transactional
     public AuthResponse register(RegisterRequest request) {
+        String email = normalizeEmail(request.getEmail());
+
+        if (userRepository.existsByUsername(request.getUsername())) {
+            throw new AppException(ErrorCode.USERNAME_EXISTED);
+        }
+
+        if (userRepository.existsByEmail(email)) {
+            throw new AppException(ErrorCode.EMAIL_EXISTED);
+        }
+
+        validateRegisterOtp(email, request.getOtpCode());
+
         User user = User.builder()
                 .username(request.getUsername())
                 .password(passwordEncoder.encode(request.getPassword()))
                 .firstName(request.getFirstName())
                 .lastName(request.getLastName())
-                .email(request.getEmail())
+                .email(email)
                 .phoneNumber(request.getPhone())
                 .dob(request.getDob())
                 .build();
@@ -58,6 +136,8 @@ public class AuthServiceImpl implements AuthService {
         } catch (DataIntegrityViolationException e) {
             throw new AppException(ErrorCode.USER_EXISTED);
         }
+
+        registerOtpVerificationRepository.deleteByEmail(email);
 
         return buildAuthResponse(user);
     }
@@ -105,6 +185,74 @@ public class AuthServiceImpl implements AuthService {
         return IntrospectResponse.builder()
                 .isValid(isValid)
                 .build();
+    }
+
+    private void validateRegisterOtp(String email, String otpCode) {
+        RegisterOtpVerification registerOtp = registerOtpVerificationRepository.findByEmail(email)
+                .orElseThrow(() -> new AppException(ErrorCode.OTP_NOT_REQUESTED));
+
+        LocalDateTime now = LocalDateTime.now();
+        if (now.isAfter(registerOtp.getExpiresAt())) {
+            registerOtpVerificationRepository.deleteByEmail(email);
+            throw new AppException(ErrorCode.OTP_EXPIRED);
+        }
+
+        if (registerOtp.getVerifyAttempts() >= otpMaxVerifyAttempts) {
+            throw new AppException(ErrorCode.OTP_ATTEMPTS_EXCEEDED);
+        }
+
+        if (!passwordEncoder.matches(otpCode, registerOtp.getOtpHash())) {
+            registerOtp.setVerifyAttempts(registerOtp.getVerifyAttempts() + 1);
+            registerOtpVerificationRepository.save(registerOtp);
+
+            if (registerOtp.getVerifyAttempts() >= otpMaxVerifyAttempts) {
+                throw new AppException(ErrorCode.OTP_ATTEMPTS_EXCEEDED);
+            }
+
+            throw new AppException(ErrorCode.OTP_INVALID);
+        }
+    }
+
+    private void sendOtpEmail(String email, String otpCode) {
+        SimpleMailMessage mailMessage = new SimpleMailMessage();
+        mailMessage.setTo(email);
+        mailMessage.setSubject("Mã OTP xác minh đăng ký tài khoản Tennis Court");
+        mailMessage.setText(buildOtpEmailContent(otpCode));
+
+        try {
+            mailSender.send(mailMessage);
+        } catch (MailAuthenticationException exception) {
+            log.error("Xác thực SMTP thất bại khi gửi OTP đến email {}", email, exception);
+            throw new AppException(
+                    ErrorCode.NOTIFICATION_SEND_FAILED,
+                    "Xác thực email thất bại");
+        } catch (MailException exception) {
+            log.error("Gửi email OTP thất bại đến email {}", email, exception);
+            throw new AppException(
+                    ErrorCode.NOTIFICATION_SEND_FAILED,
+                    "Không thể gửi email OTP. Vui lòng thử lại sau ít phút");
+        }
+    }
+
+    private String buildOtpEmailContent(String otpCode) {
+        return "Xin chào,\n\n"
+                + "Mã OTP xác minh email của bạn là: " + otpCode + "\n"
+                + "Mã có hiệu lực trong " + otpExpirationMinutes + " phút.\n"
+                + "Vui lòng không chia sẻ mã này cho bất kỳ ai.\n\n"
+                + "Trân trọng,\n"
+                + "Tennis Court Management System";
+    }
+
+    private String generateOtpCode() {
+        return String.format(Locale.ROOT, "%0" + OTP_LENGTH + "d", OTP_RANDOM.nextInt(1_000_000));
+    }
+
+    private String normalizeEmail(String email) {
+        if (email == null) {
+            throw new AppException(ErrorCode.EMAIL_INVALID);
+        }
+
+        return email.trim().toLowerCase(Locale.ROOT);
     }
 
     private AuthResponse buildAuthResponse(User user) {
