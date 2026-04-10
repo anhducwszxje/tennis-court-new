@@ -32,6 +32,24 @@ const STATUS_CLASS = {
   CANCELLED: 'cancelled',
 };
 
+const PAYMENT_STATUS_LABELS = {
+  PENDING: 'Chưa thanh toán',
+  DEPOSITED: 'Đã đặt cọc',
+  PAID: 'Đã thanh toán đủ',
+  FAILED: 'Thanh toán thất bại',
+  REFUNDED: 'Đã hoàn tiền',
+};
+
+const PAYMENT_STATUS_CLASS = {
+  PENDING: 'pending',
+  DEPOSITED: 'deposited',
+  PAID: 'paid',
+  FAILED: 'failed',
+  REFUNDED: 'refunded',
+};
+
+const normalizePaymentStatus = (paymentStatus) => paymentStatus || 'PENDING';
+
 const AdminBookings = () => {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -42,6 +60,7 @@ const AdminBookings = () => {
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const pageSize = 10;
+  const selectedPaymentStatusKey = normalizePaymentStatus(selectedBooking?.paymentStatus);
 
   // ==================== FETCH DATA ====================
   useEffect(() => {
@@ -272,12 +291,16 @@ const AdminBookings = () => {
                   <th>Sân</th>
                   <th>Thời gian</th>
                   <th>Tổng tiền</th>
+                  <th>Thanh toán</th>
                   <th>Trạng thái</th>
                   <th style={{ textAlign: 'right' }}>Hành động</th>
                 </tr>
               </thead>
               <tbody>
-                {paginatedBookings.map((booking, index) => (
+                {paginatedBookings.map((booking, index) => {
+                  const paymentStatusKey = normalizePaymentStatus(booking.paymentStatus);
+
+                  return (
                   <tr key={booking.id || index}>
                     <td className="infra-id">BK-{booking.id}</td>
                     <td>
@@ -299,6 +322,12 @@ const AdminBookings = () => {
                     </td>
                     <td className="infra-price" style={{ color: 'var(--infra-primary-dim)' }}>
                       {formatPrice(booking.totalPrice)}
+                    </td>
+
+                    <td>
+                      <span className={`payment-status-tag ${PAYMENT_STATUS_CLASS[paymentStatusKey] || 'pending'}`}>
+                        {PAYMENT_STATUS_LABELS[paymentStatusKey] || paymentStatusKey}
+                      </span>
                     </td>
                     
                     {/* Ô Chọn Trạng Thái - Thêm điều kiện disabled */}
@@ -336,7 +365,8 @@ const AdminBookings = () => {
                       </div>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
 
@@ -411,6 +441,14 @@ const AdminBookings = () => {
                       {STATUS_LABELS[selectedBooking.status] || selectedBooking.status}
                     </span>
                   </div>
+                </div>
+              </div>
+              <div className="admin-form-group">
+                <label className="admin-form-label">Trạng thái thanh toán</label>
+                <div>
+                  <span className={`payment-status-tag ${PAYMENT_STATUS_CLASS[selectedPaymentStatusKey] || 'pending'}`}>
+                    {PAYMENT_STATUS_LABELS[selectedPaymentStatusKey] || selectedPaymentStatusKey}
+                  </span>
                 </div>
               </div>
               {selectedBooking.note && (
