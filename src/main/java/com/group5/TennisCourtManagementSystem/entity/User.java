@@ -44,9 +44,18 @@ public class User {
     @Column(name = "phone_number")
     private String phoneNumber;
 
+    @Builder.Default
+    @Column(name = "role", nullable = false)
+    private String role = "USER";
+
     LocalDate dob;
 
-    @ManyToMany
+    @ManyToMany(fetch = jakarta.persistence.FetchType.EAGER)
+    @JoinTable(
+            name = "users_roles",
+            joinColumns = @JoinColumn(name = "user_id"),
+            inverseJoinColumns = @JoinColumn(name = "role_name")
+    )
     Set<Role> roles;
 
 }

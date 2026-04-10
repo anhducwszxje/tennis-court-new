@@ -29,7 +29,8 @@
 
 /* ==================== CONTAINER ==================== */
 .booking-form-container {
-  min-height: 100vh;
+  width: 100%;
+  min-height: auto;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
@@ -93,7 +94,6 @@
 /* ==================== CARD ==================== */
 .booking-form-card {
   width: 100%;
-  max-width: 580px;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-xl);

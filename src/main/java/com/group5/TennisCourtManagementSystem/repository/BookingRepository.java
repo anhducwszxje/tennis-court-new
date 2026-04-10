@@ -1,6 +1,8 @@
 package com.group5.TennisCourtManagementSystem.repository;
 
 import com.group5.TennisCourtManagementSystem.entity.Booking;
+import com.group5.TennisCourtManagementSystem.enums.BookingStatus;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -13,7 +15,6 @@ import java.util.List;
 public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     // Logic kiểm tra trùng: Tìm các booking có thời gian giao thoa với khung giờ mới
-    // (S1 < E2) AND (E1 > S2)
     @Query("SELECT b FROM Booking b WHERE b.court.id = :courtId " +
             "AND b.status != 'CANCELLED' " +
             "AND (:startTime < b.endTime AND :endTime > b.startTime)")
@@ -25,6 +26,19 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     List<Booking> findByUserUserID(long userId);
 
+    List<Booking> findByStatusInAndStartTimeBetween(List<BookingStatus> statuses, LocalDateTime start, LocalDateTime end);
+
+    long countByCreatedAtBetween(LocalDateTime start, LocalDateTime end);
+
+    List<Booking> findTop10ByOrderByCreatedAtDesc();
+
+    long countByStatusAndStartTimeBetween(BookingStatus status, LocalDateTime start, LocalDateTime end);
+
+    List<Booking> findByStatus(BookingStatus status);
+
+    @Query("SELECT b FROM Booking b ORDER BY b.createdAt DESC")
+    List<Booking> findTopRecentBookings(Pageable pageable);
+}
     @Query("SELECT b FROM Booking b WHERE b.status <> 'CANCELLED' AND b.startTime BETWEEN :fromTime AND :toTime")
     List<Booking> findUpcomingBookingsForReminder(
             @Param("fromTime") LocalDateTime fromTime,

@@ -35,6 +35,13 @@ public enum ErrorCode {
     PHONE_INVALID(1208, "Số điện thoại không đúng định dạng", HttpStatus.BAD_REQUEST),
     PASSWORD_NOT_MATCH(1209, "Mật khẩu không khớp", HttpStatus.BAD_REQUEST),
     USER_DISABLED(1210, "Tài khoản đã bị vô hiệu hóa", HttpStatus.FORBIDDEN),
+    OTP_REQUIRED(1211, "Vui lòng nhập mã OTP", HttpStatus.BAD_REQUEST),
+    OTP_INVALID(1212, "Mã OTP không hợp lệ", HttpStatus.BAD_REQUEST),
+    OTP_EXPIRED(1213, "Mã OTP đã hết hạn", HttpStatus.BAD_REQUEST),
+    OTP_NOT_REQUESTED(1214, "Vui lòng yêu cầu mã OTP trước khi đăng ký", HttpStatus.BAD_REQUEST),
+    OTP_RESEND_TOO_SOON(1215, "Bạn vừa yêu cầu OTP. Vui lòng thử lại sau", HttpStatus.TOO_MANY_REQUESTS),
+    OTP_ATTEMPTS_EXCEEDED(1216, "Bạn đã nhập sai OTP quá số lần cho phép. Vui lòng yêu cầu OTP mới",
+            HttpStatus.BAD_REQUEST),
 
     // lỗi sân 1300-1399
     COURT_NOT_FOUND(1300, "Sân không tồn tại", HttpStatus.NOT_FOUND),
@@ -85,7 +92,12 @@ public enum ErrorCode {
     IMAGE_UPLOAD_FAILED(1904, "Upload ảnh thất bại", HttpStatus.INTERNAL_SERVER_ERROR),
     FILE_TYPE_NOT_SUPPORTED(1902, "Định dạng file không được hỗ trợ", HttpStatus.BAD_REQUEST),
     FILE_SIZE_EXCEEDED(1903, "Kích thước file vượt quá giới hạn cho phép", HttpStatus.BAD_REQUEST),
-    ;
+
+    // lỗi promotion 2000-2099
+    PROMOTION_NOT_FOUND(2000, "Khuyến mãi không tồn tại", HttpStatus.NOT_FOUND),
+    PROMOTION_NOT_ELIGIBLE(2001, "Khuyến mãi không đủ điều kiện", HttpStatus.BAD_REQUEST),
+    PROMOTION_CODE_INVALID(2002, "Mã khuyến mãi không hợp lệ", HttpStatus.BAD_REQUEST),
+    PROMOTION_DISCOUNT_INVALID(2003, "Loại giảm giá không hợp lệ", HttpStatus.BAD_REQUEST);
 
     private final int code;
     private final String message;

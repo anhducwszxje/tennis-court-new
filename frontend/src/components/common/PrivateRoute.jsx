@@ -5,14 +5,14 @@ import { ROUTES } from '../../utils/constants';
 
 // bảo vệ route cần đăng nhập hoặc phân quyền
 const PrivateRoute = ({ allowedRoles }) => {
-  const { user, isAuthenticated } = useApp();
+  const { user, isAuthenticated, hasRole, authInitialized } = useApp();
   const location = useLocation();
 
-  console.log("AUTH:", isAuthenticated);
-  console.log("USER:", user);
-  console.log("ROLE:", user?.role);
-  console.log("ALLOWED:", allowedRoles);  
-  console.log("USER FULL:", JSON.stringify(user, null, 2));
+  // Chờ context restore phiên đăng nhập từ localStorage để tránh redirect nhầm.
+  if (!authInitialized) {
+    return null;
+  }
+
   // chưa login -> về trang login
   if (!isAuthenticated || !user) {
     return (
@@ -24,6 +24,10 @@ const PrivateRoute = ({ allowedRoles }) => {
     );
   }
 
+  // không có quyền -> về home
+  if (allowedRoles && allowedRoles.length > 0 && !hasRole(allowedRoles)) {
+    return <Navigate to={ROUTES.FORBIDDEN} state={{ from: location.pathname }} replace />;
+  }
   // không có quyền -> về 403 hoặc home
   const userRole = user.role || user.roles?.[0]?.name || user.roles?.[0] || null;
 

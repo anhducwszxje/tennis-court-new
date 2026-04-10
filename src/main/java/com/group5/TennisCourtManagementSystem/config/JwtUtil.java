@@ -80,6 +80,12 @@ public class JwtUtil {
 
     private String buildScope(User user) {
         StringJoiner stringJoiner = new StringJoiner(" ");
+
+        // Backward compatibility: keep authority from legacy single role column.
+        if (user.getRole() != null && !user.getRole().isBlank()) {
+            stringJoiner.add("ROLE_" + user.getRole().trim());
+        }
+
         if (user.getRoles() != null && !user.getRoles().isEmpty()) {
             user.getRoles().forEach(role -> {
                 stringJoiner.add("ROLE_" + role.getName());

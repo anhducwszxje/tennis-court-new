@@ -15,9 +15,13 @@ const decodeJwtPayload = (token) => {
     const payloadPart = token.split('.')[1];
     if (!payloadPart) return null;
 
-    const base64 = payloadPart.replace(/-/g, '+').replace(/_/g, '/');
+    const base64 = payloadPart
+      .replace(/-/g, '+')
+      .replace(/_/g, '/');
     const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
-    return JSON.parse(atob(padded));
+    const decoded = atob(padded);
+
+    return JSON.parse(decoded);
   } catch (error) {
     return null;
   }
@@ -71,6 +75,7 @@ export const AppProvider = ({ children }) => {
   const [token, setToken] = useState(null);
   const [refreshToken, setRefreshToken] = useState(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [authInitialized, setAuthInitialized] = useState(false);
 
   // UI state
   const [loading, setLoading] = useState(false);
@@ -87,10 +92,15 @@ export const AppProvider = ({ children }) => {
     if (savedUser && savedToken) {
       try {
         const parsedUser = JSON.parse(savedUser);
+        const normalizedUser = normalizeUserWithToken(parsedUser, savedToken);
+
+        setUser(normalizedUser);
         setUser(normalizeUserWithToken(parsedUser, savedToken));
         setToken(savedToken);
         setRefreshToken(savedRefreshToken);
         setIsAuthenticated(true);
+
+        localStorage.setItem('user', JSON.stringify(normalizedUser));
       } catch (error) {
         console.error('Error parsing saved user:', error);
         localStorage.removeItem('user');
@@ -98,6 +108,8 @@ export const AppProvider = ({ children }) => {
         localStorage.removeItem('refreshToken');
       }
     }
+
+    setAuthInitialized(true);
   }, []);
 
   // ==================== AUTH METHODS ====================
@@ -108,6 +120,7 @@ export const AppProvider = ({ children }) => {
    * @param {string} authToken - JWT token
    * @param {string|null} authRefreshToken - Refresh token tùy chọn
    */
+  const login = (userData, authToken) => {
   const login = (userData, authToken, authRefreshToken = null) => {
     const normalizedUser = normalizeUserWithToken(userData, authToken);
 
@@ -125,6 +138,8 @@ export const AppProvider = ({ children }) => {
     }
 
     message.success(`Chào mừng ${normalizedUser.firstName || normalizedUser.username}!`);
+
+    return normalizedUser;
   };
 
   /**
@@ -162,7 +177,13 @@ export const AppProvider = ({ children }) => {
     if (!user) return false;
 
     const roleArray = Array.isArray(roles) ? roles : [roles];
-    return roleArray.includes(user.role);
+    const userRoles = Array.isArray(user.roles)
+      ? user.roles
+      : user.role
+        ? [user.role]
+        : [];
+
+    return roleArray.some((role) => userRoles.includes(role));
   };
 
   /**
@@ -202,6 +223,7 @@ export const AppProvider = ({ children }) => {
     token,
     refreshToken,
     isAuthenticated,
+    authInitialized,
 
     // Auth methods
     login,

@@ -23,23 +23,129 @@
   font-size: 16px;
 }
 
-/* Filters */
+/* ============================================================
+   FILTERS SECTION
+   ============================================================ */
 .courts-filters {
   padding: 24px 0;
-  background: var(--bg-dark);
-  border-bottom: 1px solid var(--border-color);
+  background: rgba(255, 255, 255, 0.03);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   position: sticky;
   top: 72px;
   z-index: 100;
+  backdrop-filter: blur(12px);
 }
 
-.search-input {
-  background: var(--bg-card) !important;
-  border-color: var(--border-color) !important;
+/* Search Input */
+.courts-filters .search-input {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 10px !important;
+  color: #fff !important;
+  transition: all 0.3s ease;
 }
 
+.courts-filters .search-input:hover,
+.courts-filters .search-input:focus-within {
+  border-color: var(--primary-color) !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+}
+
+.courts-filters .search-input input {
+  background: transparent !important;
+  color: #fff !important;
+}
+
+.courts-filters .search-input input::placeholder {
+  color: rgba(255, 255, 255, 0.4) !important;
+}
+
+.courts-filters .search-input .anticon {
+  color: rgba(255, 255, 255, 0.5) !important;
+}
+
+/* Search clear button */
+.courts-filters .search-input .ant-input-clear-icon {
+  color: rgba(255, 255, 255, 0.6) !important;
+  font-size: 14px;
+}
+
+.courts-filters .search-input .ant-input-clear-icon:hover {
+  color: #fff !important;
+}
+
+/* Select (filter) */
+.courts-filters .filter-select .ant-select-selector {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 10px !important;
+  color: #fff !important;
+  transition: all 0.3s ease;
+}
+
+.courts-filters .filter-select:hover .ant-select-selector,
+.courts-filters .filter-select.ant-select-focused .ant-select-selector {
+  border-color: var(--primary-color) !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+}
+
+.courts-filters .filter-select .ant-select-selection-placeholder {
+  color: rgba(255, 255, 255, 0.4) !important;
+}
+
+.courts-filters .filter-select .ant-select-selection-item {
+  color: #fff !important;
+}
+
+/* Clear (X) button for Select — high contrast on dark bg */
+.courts-filters .filter-select .ant-select-clear {
+  background: rgba(255, 255, 255, 0.15) !important;
+  color: #fff !important;
+  border-radius: 50%;
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  transition: all 0.2s ease;
+}
+
+.courts-filters .filter-select .ant-select-clear:hover {
+  background: rgba(255, 255, 255, 0.3) !important;
+  color: #fff !important;
+}
+
+.courts-filters .filter-select .ant-select-arrow {
+  color: rgba(255, 255, 255, 0.5) !important;
+}
+
+/* Select dropdown (popup) */
+.ant-select-dropdown {
+  background: #1e1e2e !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5) !important;
+}
+
+.ant-select-item {
+  color: rgba(255, 255, 255, 0.8) !important;
+  border-radius: 6px !important;
+}
+
+.ant-select-item-option-active {
+  background: rgba(255, 255, 255, 0.06) !important;
+}
+
+.ant-select-item-option-selected {
+  background: rgba(163, 230, 53, 0.15) !important;
+  color: #a3e635 !important;
+  font-weight: 600 !important;
+}
+
+/* Price filter */
 .price-filter {
-  color: var(--text-secondary);
+  color: rgba(255, 255, 255, 0.7);
   font-size: 13px;
 }
 
@@ -51,7 +157,33 @@
   border-color: var(--primary-color) !important;
 }
 
-/* Courts List */
+.price-filter .ant-slider-handle::after {
+  box-shadow: 0 0 0 2px var(--primary-color) !important;
+}
+
+.price-filter .ant-slider-rail {
+  background: rgba(255, 255, 255, 0.1) !important;
+}
+
+/* Filter Button */
+.courts-filters .filter-button {
+  background: rgba(163, 230, 53, 0.12) !important;
+  border: 1px solid rgba(163, 230, 53, 0.3) !important;
+  color: #a3e635 !important;
+  border-radius: 10px !important;
+  font-weight: 600;
+  transition: all 0.3s ease;
+}
+
+.courts-filters .filter-button:hover {
+  background: rgba(163, 230, 53, 0.2) !important;
+  border-color: #a3e635 !important;
+  transform: translateY(-1px);
+}
+
+/* ============================================================
+   COURTS LIST
+   ============================================================ */
 .courts-list {
   background: var(--bg-dark);
   min-height: 60vh;
@@ -63,19 +195,22 @@
   padding: 60px 0;
 }
 
-/* Court Card - reuse from HomePage */
+/* ============================================================
+   COURT CARD
+   ============================================================ */
 .courts-page .court-card {
-  background: var(--bg-card) !important;
-  border: 1px solid var(--border-color) !important;
-  border-radius: var(--radius-lg) !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 16px !important;
   overflow: hidden;
-  transition: all 0.3s ease;
+  transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .courts-page .court-card:hover {
   transform: translateY(-8px);
-  border-color: var(--primary-color) !important;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+  border-color: rgba(163, 230, 53, 0.4) !important;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.4),
+              0 0 0 1px rgba(163, 230, 53, 0.1);
 }
 
 .courts-page .court-card .ant-card-body {
@@ -103,12 +238,14 @@
   position: absolute;
   top: 12px;
   left: 12px;
-  background: rgba(0, 0, 0, 0.7) !important;
-  border: none !important;
-  color: var(--text-primary) !important;
+  background: rgba(0, 0, 0, 0.6) !important;
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+  color: #fff !important;
   font-size: 11px;
-  padding: 2px 10px;
+  padding: 3px 12px;
   border-radius: 20px;
+  font-weight: 500;
 }
 
 .courts-page .court-content {
@@ -129,19 +266,19 @@
 
 .courts-page .rating-value {
   font-weight: 600;
-  color: var(--text-primary);
+  color: #fff;
   font-size: 13px;
 }
 
 .courts-page .rating-count {
-  color: var(--text-muted);
+  color: rgba(255, 255, 255, 0.45);
   font-size: 12px;
 }
 
 .courts-page .court-name {
   font-size: 16px;
   font-weight: 600;
-  color: var(--text-primary);
+  color: #fff;
   margin-bottom: 6px;
   white-space: nowrap;
   overflow: hidden;
@@ -149,7 +286,7 @@
 }
 
 .courts-page .court-location {
-  color: var(--text-secondary);
+  color: rgba(255, 255, 255, 0.5);
   font-size: 13px;
   margin-bottom: 12px;
   white-space: nowrap;
@@ -167,7 +304,7 @@
   align-items: center;
   justify-content: space-between;
   padding-top: 12px;
-  border-top: 1px solid var(--border-color);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .courts-page .court-price {
@@ -179,6 +316,5 @@
 .courts-page .court-price span {
   font-size: 12px;
   font-weight: 400;
-  color: var(--text-muted);
+  color: rgba(255, 255, 255, 0.4);
 }
-

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Form, Input, Button, Checkbox, Divider, Alert } from 'antd';
 import { UserOutlined, LockOutlined, GoogleOutlined, FacebookOutlined } from '@ant-design/icons';
@@ -13,14 +13,44 @@ import './AuthPages.css';
  */
 const LoginPage = () => {
   const [loading, setLoading] = useState(false);
-  const { login } = useApp();
+  const { login, isAuthenticated, authInitialized, user } = useApp();
   const navigate = useNavigate();
   const location = useLocation();
   const oauth2Error = new URLSearchParams(location.search).get('oauth2Error');
   const oauth2ErrorDescription = new URLSearchParams(location.search).get('oauth2ErrorDescription');
 
-  // Redirect về trang trước đó sau khi login
-  const from = location.state?.from || ROUTES.HOME;
+  useEffect(() => {
+    if (authInitialized && isAuthenticated && user) {
+      // Đã đăng nhập rồi -> redirect theo role
+      const roles = user?.roles || [];
+      if (roles.includes('ADMIN')) {
+        navigate(ROUTES.ADMIN.DASHBOARD, { replace: true });
+      } else if (roles.includes('STAFF')) {
+        navigate(ROUTES.STAFF.DASHBOARD, { replace: true });
+      } else {
+        navigate(ROUTES.HOME, { replace: true });
+      }
+    }
+  }, [authInitialized, isAuthenticated, user, navigate]);
+
+  // Redirect về trang trước đó sau khi login (chỉ áp dụng cho USER thường)
+  const from = location.state?.from || null;
+
+  /**
+   * Xác định trang redirect dựa trên role của user
+   */
+  const getRedirectByRole = (normalizedUser) => {
+    const roles = normalizedUser?.roles || [];
+
+    if (roles.includes('ADMIN')) {
+      return ROUTES.ADMIN.DASHBOARD; // /admin
+    }
+    if (roles.includes('STAFF')) {
+      return ROUTES.STAFF.DASHBOARD; // /staff
+    }
+    // USER thường: chuyển về trang trước đó hoặc trang chủ
+    return from || ROUTES.HOME;
+  };
 
   const handleGoogleLogin = () => {
     sessionStorage.setItem('oauth2_redirect_to', from);
@@ -53,8 +83,11 @@ const LoginPage = () => {
           email,
         };
 
-        login(userData, accessToken);
-        navigate(from, { replace: true });
+        const normalizedUser = login(userData, accessToken);
+
+        // Redirect dựa trên role
+        const redirectPath = getRedirectByRole(normalizedUser);
+        navigate(redirectPath, { replace: true });
       }
     } catch (error) {
       // Error đã được xử lý trong api.js interceptor

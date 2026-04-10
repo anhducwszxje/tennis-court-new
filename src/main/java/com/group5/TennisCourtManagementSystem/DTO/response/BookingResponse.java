@@ -1,7 +1,7 @@
 package com.group5.TennisCourtManagementSystem.DTO.response;
 
-
 import com.group5.TennisCourtManagementSystem.enums.BookingStatus;
+import com.group5.TennisCourtManagementSystem.enums.PaymentStatus;
 import lombok.Builder;
 import lombok.Data;
 
@@ -18,4 +18,7 @@ public class BookingResponse {
     private Double totalPrice;
     private BookingStatus status;
     private String note;
+    private PaymentStatus paymentStatus;
+    private String displayStatus;
+    private Boolean allowPayment;
 }

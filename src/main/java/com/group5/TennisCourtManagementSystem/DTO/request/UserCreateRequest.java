@@ -1,5 +1,7 @@
 package com.group5.TennisCourtManagementSystem.DTO.request;
 
+import java.util.List;
+
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -34,4 +36,6 @@ public class UserCreateRequest {
 
     @Pattern(regexp = "^0[0-9]{9,10}$", message = "PHONE_INVALID")
     private String phoneNumber;
+
+    private List<String> roles;
 }

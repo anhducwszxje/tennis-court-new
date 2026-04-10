@@ -2,6 +2,7 @@ package com.group5.TennisCourtManagementSystem.controller;
 
 import com.group5.TennisCourtManagementSystem.DTO.request.LoginRequest;
 import com.group5.TennisCourtManagementSystem.DTO.request.RegisterRequest;
+import com.group5.TennisCourtManagementSystem.DTO.request.RegisterOtpRequest;
 import com.group5.TennisCourtManagementSystem.DTO.request.TokenRefreshRequest;
 import com.group5.TennisCourtManagementSystem.DTO.response.ApiResponse;
 import com.group5.TennisCourtManagementSystem.DTO.response.AuthResponse;
@@ -24,6 +25,16 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
     AuthService authService;
     JwtUtil jwtUtil;
+
+    @PostMapping("/register/request-otp")
+    public ApiResponse<Void> requestRegisterOtp(@RequestBody @Valid RegisterOtpRequest request) {
+        authService.sendRegisterOtp(request);
+
+        return ApiResponse.<Void>builder()
+                .code(0)
+                .message("Mã OTP đã được gửi đến email của bạn")
+                .build();
+    }
 
     @PostMapping("/register")
     public ApiResponse<AuthResponse> register(@RequestBody @Valid RegisterRequest request) {
