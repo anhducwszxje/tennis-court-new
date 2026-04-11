@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Spin } from 'antd';
+import { LoadingOutlined } from '@ant-design/icons';
 import { useApp } from '../../context/AppContext';
 import { ROUTES } from '../../utils/constants';
 
@@ -38,7 +39,7 @@ const LoginSuccessPage = () => {
   return (
     <div className="page-loader" style={{ minHeight: '60vh' }}>
       <Spin
-        size="large"
+        indicator={<LoadingOutlined style={{ fontSize: 48 }} spin />}
         tip={`Đang xử lý đăng nhập${provider ? ` bằng ${provider === 'facebook' ? 'Facebook' : 'Google'}` : ''}...`}
       />
     </div>

@@ -14,6 +14,7 @@ import ErrorBoundary from "./components/common/ErrorBoundary";
 // pages - lazy load
 const HomePage = lazy(() => import("./pages/HomePage"));
 const LoginPage = lazy(() => import("./pages/auth/LoginPage"));
+const LoginSuccessPage = lazy(() => import("./pages/auth/LoginSuccessPage"));
 const RegisterPage = lazy(() => import("./pages/auth/RegisterPage"));
 const VerifyRegisterOtpPage = lazy(() => import("./pages/auth/VerifyRegisterOtpPage"));
 const CourtsPage = lazy(() => import("./pages/courts/CourtsPage"));
@@ -130,7 +131,7 @@ function App() {
               />
               <Route path={ROUTES.STAFF.USERS} element={<StaffUsers />} />
               <Route path={ROUTES.STAFF.COURTS} element={<StaffCourtList />} />
-              <Route path={ROUTES.STAFF.BOOKINGS} element={<StaffBookings/>} />
+              <Route path={ROUTES.STAFF.BOOKINGS} element={<StaffBookings />} />
               <Route
                 path={ROUTES.STAFF.COURT_CREATE}
                 element={<StaffCourtCreate />}
@@ -160,6 +161,7 @@ function App() {
                       {/* public routes */}
                       <Route path={ROUTES.HOME} element={<HomePage />} />
                       <Route path={ROUTES.LOGIN} element={<LoginPage />} />
+                      <Route path={ROUTES.LOGIN_SUCCESS} element={<LoginSuccessPage />} />
                       <Route
                         path={ROUTES.REGISTER}
                         element={<RegisterPage />}
@@ -225,20 +227,6 @@ function App() {
           />
         </Routes>
       </Suspense>
-              {/* admin only */}
-              <Route element={<PrivateRoute allowedRoles={['ADMIN']} />}>
-                <Route path={ROUTES.ADMIN.DASHBOARD} element={<AdminDashboard />} />
-              </Route>
-
-              {/* 404 */}
-              <Route path="*" element={<NotFoundPage />} />
-            </Routes>
-          </Suspense>
-        </main>
-
-        <ChatbotWidget />
-        <Footer />
-      </div>
     </ErrorBoundary>
   );
 }

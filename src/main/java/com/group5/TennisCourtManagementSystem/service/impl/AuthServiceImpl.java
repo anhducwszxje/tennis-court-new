@@ -169,7 +169,6 @@ public class AuthServiceImpl implements AuthService {
         String normalizedProvider = normalizeProvider(provider);
         String providerId = resolveProviderId(normalizedProvider, attributes);
         String email = getAttribute(attributes, "email");
-        String displayName = getAttribute(attributes, "name");
         String givenName = firstNonBlank(getAttribute(attributes, "given_name"), getAttribute(attributes, "first_name"));
         String familyName = firstNonBlank(getAttribute(attributes, "family_name"), getAttribute(attributes, "last_name"));
 
@@ -179,12 +178,12 @@ public class AuthServiceImpl implements AuthService {
                     // If email is available, try to find by email
                     if (email != null && !email.isBlank()) {
                         return userRepository.findByEmail(email)
-                                .map(existingUser -> updateOAuthProfile(existingUser, normalizedProvider, providerId, displayName, givenName, familyName))
-                                .orElseGet(() -> createOAuthUser(normalizedProvider, email, providerId, displayName, givenName, familyName));
+                                .map(existingUser -> linkOAuth2Profile(existingUser, normalizedProvider, providerId))
+                                .orElseGet(() -> createOAuthUser(normalizedProvider, email, providerId, givenName, familyName));
                     } else {
                         // If no email, create a temporary email from provider + providerId
                         String tempEmail = normalizedProvider.toLowerCase() + "_" + providerId + "@oauth.local";
-                        return createOAuthUser(normalizedProvider, tempEmail, providerId, displayName, givenName, familyName);
+                        return createOAuthUser(normalizedProvider, tempEmail, providerId, givenName, familyName);
                     }
                 });
 
@@ -308,15 +307,17 @@ public class AuthServiceImpl implements AuthService {
                 .build();
     }
 
-    private User createOAuthUser(String provider, String email, String providerId, String displayName, String givenName, String familyName) {
-        String baseUsername = resolveUsername(email, displayName);
-        String username = resolveUniqueUsername(baseUsername);
+    private User createOAuthUser(String provider, String email, String providerId, String givenName, String familyName) {
+        // Email part always as base username
+        String baseUsername = email.contains("@") ? email.substring(0, email.indexOf('@')) : email;
+        String sanitizedUsername = sanitizeUsername(baseUsername);
+        String username = resolveUniqueUsername(sanitizedUsername != null ? sanitizedUsername : email);
 
         User user = User.builder()
                 .username(username)
                 .password(passwordEncoder.encode(UUID.randomUUID().toString()))
-                .firstName(resolveFirstName(givenName, displayName))
-                .lastName(resolveLastName(familyName, displayName))
+                .firstName(givenName)
+                .lastName(familyName)
                 .email(email)
                 .provider(provider)
                 .providerId(providerId)
@@ -326,7 +327,8 @@ public class AuthServiceImpl implements AuthService {
         return userRepository.save(user);
     }
 
-    private User updateOAuthProfile(User user, String provider, String providerId, String displayName, String givenName, String familyName) {
+    private User linkOAuth2Profile(User user, String provider, String providerId) {
+        // Chỉ link provider account mà không cập nhật tên (để tránh ghi đè tên cũ của user)
         boolean updated = false;
 
         if (user.getProvider() == null || user.getProvider().isBlank()) {
@@ -336,16 +338,6 @@ public class AuthServiceImpl implements AuthService {
 
         if (providerId != null && !providerId.isBlank() && (user.getProviderId() == null || user.getProviderId().isBlank())) {
             user.setProviderId(providerId);
-            updated = true;
-        }
-
-        if ((user.getFirstName() == null || user.getFirstName().isBlank()) && resolveFirstName(givenName, displayName) != null) {
-            user.setFirstName(resolveFirstName(givenName, displayName));
-            updated = true;
-        }
-
-        if ((user.getLastName() == null || user.getLastName().isBlank()) && resolveLastName(familyName, displayName) != null) {
-            user.setLastName(resolveLastName(familyName, displayName));
             updated = true;
         }
 
@@ -361,15 +353,6 @@ public class AuthServiceImpl implements AuthService {
         Optional<Role> roleUser = roleRepository.findById("USER");
         roleUser.ifPresent(roles::add);
         user.setRoles(roles);
-    }
-
-    private String resolveUsername(String email, String displayName) {
-        String candidate = sanitizeUsername(displayName);
-        if (candidate == null || candidate.isBlank()) {
-            candidate = email.contains("@") ? email.substring(0, email.indexOf('@')) : email;
-        }
-
-        return sanitizeUsername(candidate);
     }
 
     private String resolveUniqueUsername(String baseUsername) {
@@ -391,41 +374,6 @@ public class AuthServiceImpl implements AuthService {
 
         String sanitized = value.trim().toLowerCase().replaceAll("[^a-z0-9._-]", "_");
         return sanitized.isBlank() ? null : sanitized;
-    }
-
-    private String resolveFirstName(String givenName, String displayName) {
-        if (givenName != null && !givenName.isBlank()) {
-            return givenName.trim();
-        }
-
-        if (displayName != null && !displayName.isBlank()) {
-            String[] parts = displayName.trim().split("\\s+");
-            return parts.length > 0 ? parts[0] : displayName.trim();
-        }
-
-        return null;
-    }
-
-    private String resolveLastName(String familyName, String displayName) {
-        if (familyName != null && !familyName.isBlank()) {
-            return familyName.trim();
-        }
-
-        if (displayName != null && !displayName.isBlank()) {
-            String[] parts = displayName.trim().split("\\s+");
-            if (parts.length > 1) {
-                StringBuilder builder = new StringBuilder();
-                for (int i = 1; i < parts.length; i++) {
-                    if (i > 1) {
-                        builder.append(' ');
-                    }
-                    builder.append(parts[i]);
-                }
-                return builder.toString();
-            }
-        }
-
-        return null;
     }
 
     private String getAttribute(Map<String, Object> attributes, String key) {

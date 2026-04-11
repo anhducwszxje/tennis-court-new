@@ -69,6 +69,7 @@ public class EmailServiceImpl implements EmailService {
     @Override
     public void sendBookingConfirmation(Booking booking) {
         Map<String, Object> context = baseBookingContext(booking);
+        context.put("bookingStatus", "Đã xác nhận");
         sendTemplateEmail(
                 booking.getUser().getEmail(),
                 "Xác nhận đặt sân thành công",
@@ -80,6 +81,7 @@ public class EmailServiceImpl implements EmailService {
     @Override
     public void sendBookingCancellation(Booking booking, String reason) {
         Map<String, Object> context = baseBookingContext(booking);
+        context.put("bookingStatus", "Đã hủy");
         context.put("reason", reason == null || reason.isBlank() ? "Theo yêu cầu của khách hàng" : reason);
 
         sendTemplateEmail(

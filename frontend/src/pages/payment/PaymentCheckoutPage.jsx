@@ -1,7 +1,6 @@
-import React, { useMemo, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { Card, Button, Radio, Typography, message, Spin } from 'antd';
-import { ArrowLeftOutlined } from '@ant-design/icons';
 import useFetch from '../../hooks/useFetch';
 import paymentAPI from '../../services/paymentAPI';
 
@@ -10,11 +9,11 @@ const { Title, Text } = Typography;
 const PaymentCheckoutPage = () => {
   const { bookingId } = useParams();
   const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
 
   const initialType = searchParams.get('paymentType') || 'FULL_PAYMENT';
   const [paymentType, setPaymentType] = useState(initialType);
   const [submitting, setSubmitting] = useState(false);
+  const cancelled = searchParams.get('cancelled') === 'true';
 
   const { data: booking, loading } = useFetch(`/bookings/${bookingId}`);
 
@@ -26,6 +25,12 @@ const PaymentCheckoutPage = () => {
 
   const formatMoney = (value) =>
     new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value || 0);
+
+  useEffect(() => {
+    if (cancelled) {
+      message.warning('Bạn đã hủy thanh toán. Có thể chọn phương thức và thanh toán lại.');
+    }
+  }, [cancelled]);
 
   const handleCheckout = async () => {
     try {
@@ -54,12 +59,16 @@ const PaymentCheckoutPage = () => {
   }
 
   return (
-    <div style={{ padding: '24px', maxWidth: 840, margin: '0 auto' }}>
-      <Button icon={<ArrowLeftOutlined />} onClick={() => navigate(-1)} style={{ marginBottom: 16 }}>
-        Quay lại
-      </Button>
-
-      <Card>
+    <div
+      style={{
+        minHeight: 'calc(100vh - 120px)',
+        padding: '96px 24px 32px',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Card style={{ width: '100%', maxWidth: 840 }}>
         <Title level={3}>Checkout Thanh Toán VNPay</Title>
         <Text>Booking ID: #{bookingId}</Text>
         <br />

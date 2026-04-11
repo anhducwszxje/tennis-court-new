@@ -14,6 +14,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.util.UriComponentsBuilder;
 
 import java.io.IOException;
 import java.util.HashMap;
@@ -63,18 +64,33 @@ public class PaymentController {
     public void handleVNPayReturn(HttpServletRequest request, HttpServletResponse response) throws IOException {
         Map<String, String> vnpParams = extractVNPayParams(request);
         Payment payment = vnPayService.processPaymentReturn(vnpParams);
-        // Redirect về frontend với kết quả thanh toán
-        String frontendUrl = "http://localhost:5173/payment/result";
-        String status = (payment.getStatus() == PaymentStatus.DEPOSITED || payment.getStatus() == PaymentStatus.PAID)
-                ? "success"
-                : "failed";
+        String responseCode = vnpParams.get("vnp_ResponseCode");
 
-        String redirectUrl = frontendUrl
-                + "?status=" + status
-                + "&bookingId=" + payment.getBooking().getId()
-                + "&amount=" + payment.getAmount().longValue()
-                + "&transactionId=" + payment.getTransactionId()
-                + "&paymentType=" + payment.getPaymentType().name();
+        // User cancelled on VNPay screen -> send back to checkout page they came from.
+        if ("24".equals(responseCode)) {
+            String checkoutUrl = UriComponentsBuilder.fromUriString("http://localhost:5173/payment/" + payment.getBooking().getId())
+                .queryParam("paymentType", payment.getPaymentType().name())
+                .queryParam("courtId", payment.getBooking().getCourt().getId())
+                .queryParam("cancelled", "true")
+                .build(true)
+                .toUriString();
+            response.sendRedirect(checkoutUrl);
+            return;
+        }
+
+        // Redirect về frontend với kết quả thanh toán
+        String status = (payment.getStatus() == PaymentStatus.DEPOSITED || payment.getStatus() == PaymentStatus.PAID)
+            ? "success"
+            : "failed";
+
+        String redirectUrl = UriComponentsBuilder.fromUriString("http://localhost:5173/payment/result")
+            .queryParam("status", status)
+            .queryParam("bookingId", payment.getBooking().getId())
+            .queryParam("amount", payment.getAmount().longValue())
+            .queryParam("transactionId", payment.getTransactionId())
+            .queryParam("paymentType", payment.getPaymentType().name())
+            .build(true)
+            .toUriString();
 
         response.sendRedirect(redirectUrl);
     }

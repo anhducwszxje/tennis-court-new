@@ -20,6 +20,7 @@ import java.time.LocalTime;
 public class PromotionRequest {
     String name;
     String promotionCode;
+    @Builder.Default
     Boolean autoApply = true;
     @NotNull
     DiscountType discountType;

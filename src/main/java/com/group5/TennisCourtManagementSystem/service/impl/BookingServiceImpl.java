@@ -1,20 +1,19 @@
 package com.group5.TennisCourtManagementSystem.service.impl;
 
-import com.group5.TennisCourtManagementSystem.DTO.response.BookingResponse;
 import com.group5.TennisCourtManagementSystem.DTO.request.NotificationRequest;
+import com.group5.TennisCourtManagementSystem.DTO.response.BookingResponse;
 import com.group5.TennisCourtManagementSystem.entity.Booking;
 import com.group5.TennisCourtManagementSystem.entity.Court;
 import com.group5.TennisCourtManagementSystem.entity.User;
 import com.group5.TennisCourtManagementSystem.enums.BookingStatus;
-import com.group5.TennisCourtManagementSystem.exception.AppException;
 import com.group5.TennisCourtManagementSystem.enums.NotificationType;
+import com.group5.TennisCourtManagementSystem.exception.AppException;
 import com.group5.TennisCourtManagementSystem.repository.BookingRepository;
 import com.group5.TennisCourtManagementSystem.repository.CourtRepository;
 import com.group5.TennisCourtManagementSystem.repository.UserRepository;
 import com.group5.TennisCourtManagementSystem.service.BookingService;
-import com.group5.TennisCourtManagementSystem.service.PromotionService;
-
 import com.group5.TennisCourtManagementSystem.service.NotificationService;
+import com.group5.TennisCourtManagementSystem.service.PromotionService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -31,7 +30,6 @@ import java.util.List;
 @Service
 @Slf4j
 @RequiredArgsConstructor
-@Slf4j
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class BookingServiceImpl implements BookingService {
 
@@ -39,11 +37,12 @@ public class BookingServiceImpl implements BookingService {
     CourtRepository courtRepository;
     UserRepository userRepository;
     NotificationService notificationService;
+    PromotionService promotionService;
 
     @Override
     @Transactional
     public Booking createBooking(String username, Long courtId, LocalDateTime start, LocalDateTime end,
-            String note, String promotionCode) {
+                                 String note, String promotionCode) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng với tên: " + username));
 
@@ -65,34 +64,27 @@ public class BookingServiceImpl implements BookingService {
 
         booking = bookingRepository.save(booking);
 
-        // Áp dụng khuyến mãi nếu có (cả code nhập tay và auto-apply)
         try {
             promotionService.applyPromotionToBooking(booking.getId(), promotionCode);
-            // Reload lại booking sau khi áp promotion (giá đã được cập nhật)
             booking = bookingRepository.findById(booking.getId()).orElse(booking);
         } catch (AppException e) {
-            // Nếu promotion không hợp lệ, vẫn giữ nguyên booking không có promotion
             log.warn("Apply promotion skipped for bookingId={}: {}", booking.getId(), e.getMessage());
         }
 
-        return booking;
-    }
-
-    // Cập nhật thông tin đặt sân (Sửa booking)
-        Booking saved = bookingRepository.save(booking);
         safeSendNotification(
-                saved,
+                booking,
                 NotificationType.SYSTEM_ANNOUNCEMENT,
                 "Đã tiếp nhận yêu cầu đặt sân",
-                "Yêu cầu đặt sân #" + saved.getId() + " đã được tạo và đang chờ xác nhận."
+                "Yêu cầu đặt sân #" + booking.getId() + " đã được tạo và đang chờ xác nhận."
         );
-        return saved;
+
+        return booking;
     }
 
     @Override
     @Transactional
     public Booking updateBooking(Long bookingId, Long courtId, LocalDateTime start, LocalDateTime end,
-            String note, BookingStatus status) {
+                                 String note, BookingStatus status) {
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn đặt sân để cập nhật"));
 
@@ -120,11 +112,6 @@ public class BookingServiceImpl implements BookingService {
             scheduleChanged = true;
         }
 
-        // Cập nhật các thông tin khác
-        if (note != null)
-            booking.setNote(note);
-        if (status != null)
-            booking.setStatus(status);
         if (note != null && !note.equals(booking.getNote())) {
             booking.setNote(note);
             contentChanged = true;
@@ -150,7 +137,6 @@ public class BookingServiceImpl implements BookingService {
         return saved;
     }
 
-    // Lấy lịch sử đặt sân của một người dùng
     @Override
     public List<Booking> getMyHistory(String username) {
         User user = userRepository.findByUsername(username)
@@ -158,18 +144,11 @@ public class BookingServiceImpl implements BookingService {
         return bookingRepository.findByUserUserID(user.getUserID());
     }
 
-    // Tìm Booking từ ID
     @Override
     public Booking getBookingById(Long bookingId) {
         return bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn đặt sân"));
     }
-
-    // Tìm Booking từ courtId (7 ngày tới)
-    public List<Booking> getBookingsByCourtId(Long courtId) {
-        LocalDateTime startTime = LocalDateTime.now();
-        LocalDateTime endTime = startTime.plusHours(24 * 7);
-        List<Booking> bookings = bookingRepository.findOverlappingBookings(courtId, startTime, endTime);
 
     @Override
     public List<Booking> getBookingsByCourtId(Long courtId) {
@@ -199,7 +178,6 @@ public class BookingServiceImpl implements BookingService {
         return saved;
     }
 
-    // Xác nhận đơn đặt sân
     @Override
     @Transactional
     public Booking confirmBooking(Long bookingId) {
@@ -217,6 +195,7 @@ public class BookingServiceImpl implements BookingService {
         return saved;
     }
 
+    @Override
     @Transactional
     public Booking bookingCompleted(Long bookingId) {
         Booking booking = bookingRepository.findById(bookingId)
@@ -230,6 +209,7 @@ public class BookingServiceImpl implements BookingService {
         return bookingRepository.save(booking);
     }
 
+    @Override
     @Transactional
     public Booking bookingPending(Long bookingId) {
         Booking booking = bookingRepository.findById(bookingId)
@@ -248,7 +228,7 @@ public class BookingServiceImpl implements BookingService {
         Pageable pageable = PageRequest.of(0, 10);
         List<Booking> list = bookingRepository.findTopRecentBookings(pageable);
 
-        List<BookingResponse> result = list.stream()
+        return list.stream()
                 .map(booking -> BookingResponse.builder()
                         .id(booking.getId())
                         .courtName(booking.getCourt() != null ? booking.getCourt().getName() : null)
@@ -260,12 +240,12 @@ public class BookingServiceImpl implements BookingService {
                         .note(booking.getNote())
                         .build())
                 .toList();
-        return result;
     }
+
     @Override
     public List<BookingResponse> findBookingByStatus(BookingStatus status) {
         List<Booking> list = bookingRepository.findByStatus(status);
-        List<BookingResponse> result = list.stream()
+        return list.stream()
                 .map(booking -> BookingResponse.builder()
                         .id(booking.getId())
                         .courtName(booking.getCourt() != null ? booking.getCourt().getName() : null)
@@ -277,13 +257,12 @@ public class BookingServiceImpl implements BookingService {
                         .note(booking.getNote())
                         .build())
                 .toList();
-        return result;
     }
 
     @Override
     public List<BookingResponse> findAllBookings() {
         List<Booking> list = bookingRepository.findAll();
-        List<BookingResponse> result = list.stream()
+        return list.stream()
                 .map(booking -> BookingResponse.builder()
                         .id(booking.getId())
                         .courtName(booking.getCourt() != null ? booking.getCourt().getName() : null)
@@ -295,9 +274,7 @@ public class BookingServiceImpl implements BookingService {
                         .note(booking.getNote())
                         .build())
                 .toList();
-        return result;
     }
-
 
     private void validateBookingTime(LocalDateTime start, LocalDateTime end) {
         if (start.isAfter(end)) {
@@ -321,8 +298,6 @@ public class BookingServiceImpl implements BookingService {
         }
     }
 
-    public List<Booking> findBookingsByCourtIdAtDate(Long courtId, LocalDateTime start, LocalDateTime end) {
-        return bookingRepository.findOverlappingBookings(courtId, start, end);
     @Override
     public List<Booking> findBookingsByCourtIdAtDate(Long courtId, LocalDateTime start, LocalDateTime end) {
         return bookingRepository.findOverlappingBookings(courtId, start, end);

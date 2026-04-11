@@ -120,7 +120,6 @@ export const AppProvider = ({ children }) => {
    * @param {string} authToken - JWT token
    * @param {string|null} authRefreshToken - Refresh token tùy chọn
    */
-  const login = (userData, authToken) => {
   const login = (userData, authToken, authRefreshToken = null) => {
     const normalizedUser = normalizeUserWithToken(userData, authToken);
 

@@ -16,6 +16,7 @@ public interface ReviewMapper {
     @Mapping(target = "court", ignore = true)
     @Mapping(target = "booking", ignore = true)
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
     Review toReview(ReviewRequest request);
 
     @Mapping(target = "username", source = "user.username")

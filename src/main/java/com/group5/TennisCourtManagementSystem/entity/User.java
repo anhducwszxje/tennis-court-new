@@ -35,10 +35,10 @@ public class User {
     @Column(name = "email", unique = true, nullable = false)
     private String email;
 
-    @Column(name = "provider")
+    @Column(name = "provider", length = 50)
     private String provider;
 
-    @Column(name = "provider_id")
+    @Column(name = "provider_id", length = 100)
     private String providerId;
 
     @Column(name = "phone_number")

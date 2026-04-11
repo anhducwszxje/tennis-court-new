@@ -38,10 +38,10 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     @Query("SELECT b FROM Booking b ORDER BY b.createdAt DESC")
     List<Booking> findTopRecentBookings(Pageable pageable);
-}
-    @Query("SELECT b FROM Booking b WHERE b.status <> 'CANCELLED' AND b.startTime BETWEEN :fromTime AND :toTime")
-    List<Booking> findUpcomingBookingsForReminder(
-            @Param("fromTime") LocalDateTime fromTime,
-            @Param("toTime") LocalDateTime toTime
-    );
+
+        @Query("SELECT b FROM Booking b WHERE b.status <> 'CANCELLED' AND b.startTime BETWEEN :fromTime AND :toTime")
+        List<Booking> findUpcomingBookingsForReminder(
+                        @Param("fromTime") LocalDateTime fromTime,
+                        @Param("toTime") LocalDateTime toTime
+        );
 }

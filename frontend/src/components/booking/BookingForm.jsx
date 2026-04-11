@@ -1,18 +1,13 @@
-import React, { useState } from "react";
-import { Form, Input, Button, DatePicker, TimePicker, message, Radio } from "antd";
-import { Space, Card } from "antd";
+import React, { useEffect, useState } from "react";
+import { Form, Input, Button, DatePicker, TimePicker, message, notification, Radio, Space, Card } from "antd";
 import dayjs from "dayjs";
+import { useNavigate } from "react-router-dom";
 import { checkAvailable, createBooking } from "../../services/bookingAPI.js";
 import paymentAPI from "../../services/paymentAPI.js";
-import VoucherSelector from "./VoucherSelector";
-import { useNavigate } from "react-router-dom";
-import React, { useState, useEffect } from "react";
-import { Form, Input, Button, DatePicker, TimePicker, message, notification } from "antd";
-import dayjs from "dayjs";
-import { checkAvailable, createBooking } from "../../services/bookingAPI.js";
 import { emitInstantNotification } from "../../utils/instantNotification.js";
-import "./BookingForm.css";
+import VoucherSelector from "./VoucherSelector";
 import TimeSlotSelector from "./TimeSlotSelector.jsx";
+import "./BookingForm.css";
 
 
 export default function BookingForm({ courtId }) {
@@ -23,7 +18,7 @@ export default function BookingForm({ courtId }) {
   const [loadingCreate, setLoadingCreate] = useState(false);
   const [selectedPromo, setSelectedPromo] = useState(null);
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (courtId) {
       form.setFieldsValue({ courtId });
     }
@@ -53,6 +48,8 @@ export default function BookingForm({ courtId }) {
   };
 
   const handleCreateBooking = async () => {
+    setLoadingCreate(true);
+
     try {
       const values = await form.validateFields();
 
@@ -66,59 +63,36 @@ export default function BookingForm({ courtId }) {
         return;
       }
 
+      const date = values.date.format("YYYY-MM-DD");
+      const startTime = values.startTime.format("HH:mm");
+      const endTime = values.endTime.format("HH:mm");
+
+      try {
+        const avail = await checkAvailable(courtId, date, startTime, endTime);
+        if (Array.isArray(avail) && avail.length > 0) {
+          message.error("Khung giờ này đã có người đặt. Vui lòng chọn thời gian khác.");
+          return;
+        }
+      } catch (e) {
+        console.warn("Availability check failed before create", e);
+      }
+
       const bookingData = {
-        courtId: courtId,
-        startTime: `${values.date.format("YYYY-MM-DD")}T${values.startTime.format(
-          "HH:mm:ss",
-        )}`,
-        endTime: `${values.date.format("YYYY-MM-DD")}T${values.endTime.format(
-          "HH:mm:ss",
-        )}`,
+        courtId,
+        startTime: `${date}T${values.startTime.format("HH:mm:ss")}`,
+        endTime: `${date}T${values.endTime.format("HH:mm:ss")}`,
         note: values.note || "",
         promotionCode: selectedPromo?.promotionCode || null,
       };
 
-      // final availability check before creating booking
-      setLoadingCreate(true);
-      try {
-        const date = values.date.format("YYYY-MM-DD");
-        const startTime = values.startTime.format("HH:mm");
-        const endTime = values.endTime.format("HH:mm");
-        const avail = await checkAvailable(courtId, date, startTime, endTime);
-        if (Array.isArray(avail) && avail.length > 0) {
-          message.error('Khung giờ này đã có người đặt. Vui lòng chọn thời gian khác.');
-          setLoadingCreate(false);
-          return;
-        }
-      } catch (e) {
-        // If availability check failed, allow server to validate but inform user
-        console.warn('Availability check failed before create', e);
-      }
-
       const result = await createBooking(bookingData);
-      const bookingId = result?.id || result?.result?.id || result?.bookingId;
+      const createdBooking = result?.result || result;
+      const bookingId = createdBooking?.id || result?.id || result?.bookingId;
+
       if (!bookingId) {
         throw new Error("Không nhận được mã booking từ server");
       }
 
-      const paymentType = values.paymentType || "FULL_PAYMENT";
-      const checkoutRes = await paymentAPI.createVNPayCheckout(Number(bookingId), paymentType);
-      const paymentUrl = checkoutRes?.result?.paymentUrl;
-
-      if (!paymentUrl) {
-        message.success("Đặt sân thành công! Chuyển sang trang checkout...");
-        navigate(`/payment/${bookingId}?paymentType=${paymentType}`);
-        return;
-      }
-
-      message.success("Đặt sân thành công! Đang chuyển tới cổng VNPay...");
-      window.location.href = paymentUrl;
-    } catch (error) {
-      message.error(error?.message || "Đặt sân thất bại!");
-
-      const result = await createBooking(bookingData);
-      const createdBooking = result?.result || result;
-      const bookingId = createdBooking?.id || "N/A";
       const courtName = createdBooking?.courtName || `Sân #${courtId}`;
       const bookingTime = createdBooking?.startTime
         ? dayjs(createdBooking.startTime).format("HH:mm DD/MM/YYYY")
@@ -131,6 +105,18 @@ export default function BookingForm({ courtId }) {
         createdAt: new Date().toISOString(),
       });
 
+      const paymentType = values.paymentType || "FULL_PAYMENT";
+      const checkoutRes = await paymentAPI.createVNPayCheckout(Number(bookingId), paymentType);
+      const paymentUrl = checkoutRes?.result?.paymentUrl;
+
+      if (!paymentUrl) {
+        message.success("Đặt sân thành công! Chuyển sang trang checkout...");
+        navigate(`/payment/${bookingId}?paymentType=${paymentType}&courtId=${courtId}`);
+        return;
+      }
+
+      message.success("Đặt sân thành công! Đang chuyển tới cổng VNPay...");
+      window.location.href = paymentUrl;
       form.resetFields();
     } catch (error) {
       if (error.response) {
@@ -210,10 +196,10 @@ export default function BookingForm({ courtId }) {
             </Form.Item>
 
             {/* Time Slot Selector: table (rows = time slots 6:00-22:00, cols = days of week) */}
-              <div className="form-section">
-               <TimeSlotSelector
-                 courtId={courtId}
-                  onChange={(selection) => {
+            <div className="form-section">
+              <TimeSlotSelector
+                courtId={courtId}
+                onChange={(selection) => {
                   // support multiple selection shapes from TimeSlotSelector:
                   // - { date: dayjs, startHour, endHour }
                   // - { date: dayjs, startTime: dayjs|string, endTime: dayjs|string }
@@ -245,8 +231,8 @@ export default function BookingForm({ courtId }) {
                     endTime: end,
                   });
                 }}
-               />
-             </div>
+              />
+            </div>
             <div className="form-row">
               <Form.Item
                 label="Giờ bắt đầu"
