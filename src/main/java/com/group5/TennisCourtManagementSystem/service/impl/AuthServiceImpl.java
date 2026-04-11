@@ -35,11 +35,10 @@ import java.util.HashSet;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.security.SecureRandom;
-import java.util.Map;
-import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -48,6 +47,7 @@ import java.util.UUID;
 public class AuthServiceImpl implements AuthService {
     private static final SecureRandom OTP_RANDOM = new SecureRandom();
     private static final int OTP_LENGTH = 6;
+    private static final String DEFAULT_USER_ROLE = "USER";
 
     UserRepository userRepository;
     RoleRepository roleRepository;
@@ -132,6 +132,7 @@ public class AuthServiceImpl implements AuthService {
         Optional<Role> roleUser = roleRepository.findById("USER");
         roleUser.ifPresent(roles::add);
         user.setRoles(roles);
+        user.setRole("USER");
 
         try {
             user = userRepository.save(user);
@@ -160,34 +161,65 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
+    @Transactional
     public AuthResponse loginWithGoogle(Map<String, Object> attributes) {
         return loginWithOAuth2("google", attributes);
     }
 
     @Override
+    @Transactional
     public AuthResponse loginWithOAuth2(String provider, Map<String, Object> attributes) {
-        String normalizedProvider = normalizeProvider(provider);
-        String providerId = resolveProviderId(normalizedProvider, attributes);
-        String email = getAttribute(attributes, "email");
-        String givenName = firstNonBlank(getAttribute(attributes, "given_name"), getAttribute(attributes, "first_name"));
-        String familyName = firstNonBlank(getAttribute(attributes, "family_name"), getAttribute(attributes, "last_name"));
+        if (provider == null || provider.isBlank()) {
+            throw new AppException(ErrorCode.INVALID_REQUEST, "Provider OAuth2 không hợp lệ");
+        }
+        if (attributes == null || attributes.isEmpty()) {
+            throw new AppException(ErrorCode.INVALID_REQUEST, "Dữ liệu người dùng OAuth2 trống");
+        }
 
-        // Try to find user by provider + providerId first (for existing users)
+        String normalizedProvider = provider.trim().toLowerCase(Locale.ROOT);
+        String providerId = extractProviderId(normalizedProvider, attributes);
+        String email = normalizeEmail(extractRequiredAttribute(attributes, "email"));
+
         User user = userRepository.findByProviderAndProviderId(normalizedProvider, providerId)
-                .orElseGet(() -> {
-                    // If email is available, try to find by email
-                    if (email != null && !email.isBlank()) {
-                        return userRepository.findByEmail(email)
-                                .map(existingUser -> linkOAuth2Profile(existingUser, normalizedProvider, providerId))
-                                .orElseGet(() -> createOAuthUser(normalizedProvider, email, providerId, givenName, familyName));
-                    } else {
-                        // If no email, create a temporary email from provider + providerId
-                        String tempEmail = normalizedProvider.toLowerCase() + "_" + providerId + "@oauth.local";
-                        return createOAuthUser(normalizedProvider, tempEmail, providerId, givenName, familyName);
-                    }
-                });
+                .orElseGet(() -> userRepository.findByEmail(email).orElse(null));
 
-        log.info("{} login thành công: {}", normalizedProvider, user.getEmail());
+        if (user == null) {
+            user = User.builder()
+                    .username(generateUniqueUsername(email, normalizedProvider))
+                    .password(passwordEncoder.encode(normalizedProvider + ":oauth2:" + providerId))
+                    .firstName(firstNonBlank(extractAttribute(attributes, "given_name"), extractAttribute(attributes, "first_name")))
+                    .lastName(firstNonBlank(extractAttribute(attributes, "family_name"), extractAttribute(attributes, "last_name")))
+                    .email(email)
+                    .provider(normalizedProvider)
+                    .providerId(providerId)
+                    .role(DEFAULT_USER_ROLE)
+                    .build();
+            assignDefaultRole(user);
+            user = userRepository.save(user);
+        } else {
+            user.setProvider(normalizedProvider);
+            user.setProviderId(providerId);
+
+            if (user.getEmail() == null || user.getEmail().isBlank()) {
+                user.setEmail(email);
+            }
+            if (user.getFirstName() == null || user.getFirstName().isBlank()) {
+                user.setFirstName(firstNonBlank(extractAttribute(attributes, "given_name"), extractAttribute(attributes, "first_name")));
+            }
+            if (user.getLastName() == null || user.getLastName().isBlank()) {
+                user.setLastName(firstNonBlank(extractAttribute(attributes, "family_name"), extractAttribute(attributes, "last_name")));
+            }
+            if (user.getRole() == null || user.getRole().isBlank()) {
+                user.setRole(DEFAULT_USER_ROLE);
+            }
+            if (user.getRoles() == null || user.getRoles().isEmpty()) {
+                assignDefaultRole(user);
+            }
+
+            user = userRepository.save(user);
+        }
+
+        log.info("OAuth2 login thành công: provider={}, email={}", normalizedProvider, email);
         return buildAuthResponse(user);
     }
 
@@ -289,114 +321,80 @@ public class AuthServiceImpl implements AuthService {
         return email.trim().toLowerCase(Locale.ROOT);
     }
 
-    private AuthResponse buildAuthResponse(User user) {
-        User tokenUser = user;
-        if (user.getUserID() != null) {
-            tokenUser = userRepository.findByIdWithRolesAndPermissions(user.getUserID())
-                    .orElse(user);
-        }
-
-        return AuthResponse.builder()
-                .accessToken(jwtUtil.generateAccessToken(tokenUser))
-                .accessTokenExp(jwtUtil.getAccessTokenDuration())
-                .refreshToken(jwtUtil.generateRefreshToken(tokenUser))
-                .refreshTokenExp(jwtUtil.getRefreshTokenDuration())
-                .username(tokenUser.getUsername())
-                .email(tokenUser.getEmail())
-                .userId(tokenUser.getUserID())
-                .build();
-    }
-
-    private User createOAuthUser(String provider, String email, String providerId, String givenName, String familyName) {
-        // Email part always as base username
-        String baseUsername = email.contains("@") ? email.substring(0, email.indexOf('@')) : email;
-        String sanitizedUsername = sanitizeUsername(baseUsername);
-        String username = resolveUniqueUsername(sanitizedUsername != null ? sanitizedUsername : email);
-
-        User user = User.builder()
-                .username(username)
-                .password(passwordEncoder.encode(UUID.randomUUID().toString()))
-                .firstName(givenName)
-                .lastName(familyName)
-                .email(email)
-                .provider(provider)
-                .providerId(providerId)
-                .build();
-
-        assignDefaultRole(user);
-        return userRepository.save(user);
-    }
-
-    private User linkOAuth2Profile(User user, String provider, String providerId) {
-        // Chỉ link provider account mà không cập nhật tên (để tránh ghi đè tên cũ của user)
-        boolean updated = false;
-
-        if (user.getProvider() == null || user.getProvider().isBlank()) {
-            user.setProvider(provider);
-            updated = true;
-        }
-
-        if (providerId != null && !providerId.isBlank() && (user.getProviderId() == null || user.getProviderId().isBlank())) {
-            user.setProviderId(providerId);
-            updated = true;
-        }
-
-        if (updated) {
-            user = userRepository.save(user);
-        }
-
-        return user;
-    }
-
     private void assignDefaultRole(User user) {
         Set<Role> roles = new HashSet<>();
-        Optional<Role> roleUser = roleRepository.findById("USER");
-        roleUser.ifPresent(roles::add);
+        roleRepository.findById(DEFAULT_USER_ROLE).ifPresent(roles::add);
         user.setRoles(roles);
     }
 
-    private String resolveUniqueUsername(String baseUsername) {
-        String candidate = baseUsername;
-        int suffix = 1;
-
-        while (userRepository.existsByUsername(candidate)) {
-            candidate = baseUsername + suffix;
-            suffix++;
+    private String extractProviderId(String provider, Map<String, Object> attributes) {
+        String providerId;
+        if ("google".equals(provider)) {
+            providerId = extractAttribute(attributes, "sub");
+        } else {
+            providerId = extractAttribute(attributes, "id");
         }
 
-        return candidate;
+        if (providerId == null || providerId.isBlank()) {
+            providerId = firstNonBlank(extractAttribute(attributes, "id"), extractAttribute(attributes, "sub"));
+        }
+        if (providerId == null || providerId.isBlank()) {
+            throw new AppException(ErrorCode.INVALID_REQUEST, "Thiếu providerId từ OAuth2 provider");
+        }
+        return providerId;
     }
 
-    private String sanitizeUsername(String value) {
+    private String extractRequiredAttribute(Map<String, Object> attributes, String key) {
+        String value = extractAttribute(attributes, key);
+        if (value == null || value.isBlank()) {
+            throw new AppException(ErrorCode.INVALID_REQUEST, "Thiếu thuộc tính bắt buộc: " + key);
+        }
+        return value;
+    }
+
+    private String extractAttribute(Map<String, Object> attributes, String key) {
+        Object value = attributes.get(key);
         if (value == null) {
             return null;
         }
-
-        String sanitized = value.trim().toLowerCase().replaceAll("[^a-z0-9._-]", "_");
-        return sanitized.isBlank() ? null : sanitized;
-    }
-
-    private String getAttribute(Map<String, Object> attributes, String key) {
-        Object value = attributes.get(key);
-        return value != null ? value.toString() : null;
-    }
-
-    private String normalizeProvider(String provider) {
-        return provider == null ? "" : provider.trim().toUpperCase();
-    }
-
-    private String resolveProviderId(String provider, Map<String, Object> attributes) {
-        if ("FACEBOOK".equals(provider)) {
-            return getAttribute(attributes, "id");
-        }
-
-        return getAttribute(attributes, "sub");
+        String text = String.valueOf(value).trim();
+        return text.isEmpty() ? null : text;
     }
 
     private String firstNonBlank(String first, String second) {
         if (first != null && !first.isBlank()) {
             return first;
         }
-        return second;
+        if (second != null && !second.isBlank()) {
+            return second;
+        }
+        return null;
+    }
+
+    private String generateUniqueUsername(String email, String provider) {
+        String emailPrefix = email.split("@", 2)[0]
+                .toLowerCase(Locale.ROOT)
+                .replaceAll("[^a-z0-9._-]", "");
+        String base = emailPrefix.isBlank() ? provider + "_user" : emailPrefix;
+
+        String candidate = base;
+        int suffix = 1;
+        while (userRepository.existsByUsername(candidate)) {
+            candidate = base + suffix;
+            suffix++;
+        }
+        return candidate;
+    }
+
+    private AuthResponse buildAuthResponse(User user) {
+        return AuthResponse.builder()
+                .accessToken(jwtUtil.generateAccessToken(user))
+                .accessTokenExp(jwtUtil.getAccessTokenDuration())
+                .refreshToken(jwtUtil.generateRefreshToken(user))
+                .refreshTokenExp(jwtUtil.getRefreshTokenDuration())
+                .username(user.getUsername())
+                .email(user.getEmail())
+                .userId(user.getUserID())
+                .build();
     }
 }
