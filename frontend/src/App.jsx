@@ -6,6 +6,7 @@ import { LoadingOutlined } from "@ant-design/icons";
 // layout
 import Header from "./components/layout/Header";
 import Footer from "./components/layout/Footer";
+import ChatbotWidget from "./components/chatbot/ChatbotWidget";
 
 // common
 import PrivateRoute from "./components/common/PrivateRoute";
@@ -94,6 +95,7 @@ function App() {
   return (
     <ErrorBoundary>
       <Suspense fallback={<PageLoader />}>
+        <ChatbotWidget />
         <Routes>
           {/* ============ ADMIN ROUTES - Layout riêng (Sidebar) ============ */}
           <Route element={<PrivateRoute allowedRoles={["ADMIN"]} />}>
