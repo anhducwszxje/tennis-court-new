@@ -28,5 +28,5 @@ COPY --from=builder /build/application/ ./
 
 ENV JAVA_OPTS=""
 
-EXPOSE 8000
+EXPOSE 8080
 ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS org.springframework.boot.loader.launch.JarLauncher"]
