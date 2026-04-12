@@ -1,51 +1,54 @@
-import axios from "axios";
+import { get, post, put } from './api';
 
-const BASE_URL = "/api/bookings";
+const BASE_URL = '/bookings';
 
 export const createBooking = async (data) => {
-  const token = localStorage.getItem("token");
-
-  const response = await axios.post(
-    "http://localhost:8080/api/bookings",
-    data,
-    {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    }
-  );
-
-  return response.data;
+  return post(BASE_URL, data);
 };
 
 export const getBookingById = async (id) => {
-  const response = await axios.get(`${BASE_URL}/${id}`);
-  return response.data;
+  return get(`${BASE_URL}/${id}`);
 };
 
 export const getBookingsByUserId = async () => {
-  const response = await axios.get(`${BASE_URL}/user`);
-  return response.data;
+  return get(`${BASE_URL}/user`);
 };
 
 export const cancelBooking = async (id) => {
-  const response = await axios.put(`${BASE_URL}/${id}/cancel`);
-  return response.data;
+  return put(`${BASE_URL}/${id}/cancel`);
 };
 
 export const confirmBooking = async (id) => {
-  const response = await axios.put(`${BASE_URL}/${id}/confirm`);
-  return response.data;
+  return put(`${BASE_URL}/${id}/confirm`);
+};
+
+export const completeBooking = async (id) => {
+  return put(`${BASE_URL}/${id}/complete`);
+};
+
+export const pendingBooking = async (id) => {
+  return put(`${BASE_URL}/${id}/pending`);
 };
 
 export const getBookingsByCourtId = async (courtId) => {
-  const response = await axios.get(`${BASE_URL}/court/${courtId}`);
-  return response.data;
+  return get(`${BASE_URL}/court/${courtId}`);
 };
 
 export const checkAvailable = async (courtId, date, startTime, endTime) => {
-  const response = await axios.get(`${BASE_URL}/available`, {
-    params: { courtId, date, startTime, endTime },
-  });
-  return response.data;
+  return get(`${BASE_URL}/available`, { courtId, date, startTime, endTime });
+};
+
+export const getTopBookings = async () => {
+  const res = await get(`${BASE_URL}/getTopBookings`);
+  return res.result;
+};
+
+export const getAllBookings = async () => {
+  const res = await get(`${BASE_URL}/getAllBookings`);
+  return res.result;
+};
+
+export const getBookingsByStatus = async (status) => {
+  const res = await get(`${BASE_URL}/getBookingByStatus`, { status });
+  return res.result;
 };

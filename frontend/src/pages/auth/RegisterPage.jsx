@@ -1,34 +1,65 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Form, Input, Button, Checkbox, Divider, message } from 'antd';
 import { UserOutlined, LockOutlined, MailOutlined, PhoneOutlined, GoogleOutlined, FacebookOutlined } from '@ant-design/icons';
 import { motion } from 'framer-motion';
-import { ROUTES } from '../../utils/constants';
+import { BACKEND_URL, ROUTES } from '../../utils/constants';
 import api from '../../services/api';
+import { savePendingRegisterPayload } from './registerOtpStorage';
 import './AuthPages.css';
 
-// trang đăng ký
+// trang đăng ký - bước 1: nhập thông tin và yêu cầu OTP
 const RegisterPage = () => {
+  const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    const formData = location.state?.formData;
+    if (!formData) {
+      return;
+    }
+
+    form.setFieldsValue({
+      ...formData,
+      confirmPassword: formData.password,
+      agreement: true,
+    });
+  }, [form, location.state]);
+
+  const normalizeEmail = (email = '') => email.trim().toLowerCase();
+
+  const handleGoogleLogin = () => {
+    sessionStorage.setItem('oauth2_redirect_to', ROUTES.HOME);
+    window.location.href = `${BACKEND_URL}/oauth2/authorization/google`;
+  };
+
+  const handleFacebookLogin = () => {
+    sessionStorage.setItem('oauth2_redirect_to', ROUTES.HOME);
+    window.location.href = `${BACKEND_URL}/oauth2/authorization/facebook`;
+  };
 
   const onFinish = async (values) => {
     try {
       setLoading(true);
 
-      const response = await api.post('/auth/register', {
-        username: values.username,
-        email: values.email,
+      const registerPayload = {
+        username: values.username.trim(),
+        email: normalizeEmail(values.email),
         password: values.password,
-        phoneNumber: values.phone,
-        firstName: values.firstName,
-        lastName: values.lastName,
+        phone: values.phone || undefined,
+        firstName: values.firstName?.trim() || undefined,
+        lastName: values.lastName?.trim() || undefined,
+      };
+
+      await api.post('/auth/register/request-otp', {
+        email: registerPayload.email,
       });
 
-      if (response.code === 0) {
-        message.success('Đăng ký thành công! Vui lòng đăng nhập.');
-        navigate(ROUTES.LOGIN);
-      }
+      savePendingRegisterPayload(registerPayload);
+      message.success('Đã gửi OTP. Vui lòng nhập mã xác minh để hoàn tất đăng ký.');
+      navigate(ROUTES.REGISTER_VERIFY_OTP, { replace: true });
     } catch (error) {
       // Error đã được xử lý trong api.js interceptor
     } finally {
@@ -52,10 +83,11 @@ const RegisterPage = () => {
 
           <div className="auth-header">
             <h1 className="auth-title">Tạo tài khoản</h1>
-            <p className="auth-subtitle">Đăng ký để bắt đầu đặt sân tennis</p>
+            <p className="auth-subtitle">Nhập thông tin đăng ký để nhận mã OTP xác minh email</p>
           </div>
 
           <Form
+            form={form}
             name="register"
             onFinish={onFinish}
             layout="vertical"
@@ -66,7 +98,7 @@ const RegisterPage = () => {
               name="username"
               rules={[
                 { required: true, message: 'Vui lòng nhập tên đăng nhập!' },
-                { min: 3, message: 'Tên đăng nhập phải có ít nhất 3 ký tự!' }
+                { min: 3, message: 'Tên đăng nhập phải có ít nhất 3 ký tự!' },
               ]}
             >
               <Input
@@ -78,10 +110,38 @@ const RegisterPage = () => {
             </Form.Item>
 
             <Form.Item
+              name="firstName"
+              rules={[
+                { max: 50, message: 'Họ không được vượt quá 50 ký tự!' },
+              ]}
+            >
+              <Input
+                prefix={<UserOutlined />}
+                placeholder="Họ (tùy chọn)"
+                size="large"
+                className="auth-input"
+              />
+            </Form.Item>
+
+            <Form.Item
+              name="lastName"
+              rules={[
+                { max: 50, message: 'Tên không được vượt quá 50 ký tự!' },
+              ]}
+            >
+              <Input
+                prefix={<UserOutlined />}
+                placeholder="Tên (tùy chọn)"
+                size="large"
+                className="auth-input"
+              />
+            </Form.Item>
+
+            <Form.Item
               name="email"
               rules={[
                 { required: true, message: 'Vui lòng nhập email!' },
-                { type: 'email', message: 'Email không hợp lệ!' }
+                { type: 'email', message: 'Email không hợp lệ!' },
               ]}
             >
               <Input
@@ -95,7 +155,7 @@ const RegisterPage = () => {
             <Form.Item
               name="phone"
               rules={[
-                { pattern: /^0[0-9]{9,10}$/, message: 'Số điện thoại không hợp lệ!' }
+                { pattern: /^0[0-9]{9,10}$/, message: 'Số điện thoại không hợp lệ!' },
               ]}
             >
               <Input
@@ -110,7 +170,7 @@ const RegisterPage = () => {
               name="password"
               rules={[
                 { required: true, message: 'Vui lòng nhập mật khẩu!' },
-                { min: 6, message: 'Mật khẩu phải có ít nhất 6 ký tự!' }
+                { min: 6, message: 'Mật khẩu phải có ít nhất 6 ký tự!' },
               ]}
             >
               <Input.Password
@@ -155,8 +215,8 @@ const RegisterPage = () => {
               ]}
             >
               <Checkbox className="auth-checkbox">
-                Tôi đồng ý với <Link to="/terms">Điều khoản sử dụng</Link> và{' '}
-                <Link to="/privacy">Chính sách bảo mật</Link>
+                Tôi đồng ý với <Link to={ROUTES.TERMS}>Điều khoản sử dụng</Link> và{' '}
+                <Link to={ROUTES.PRIVACY}>Chính sách bảo mật</Link>
               </Checkbox>
             </Form.Item>
 
@@ -179,10 +239,20 @@ const RegisterPage = () => {
           </Divider>
 
           <div className="social-buttons">
-            <Button icon={<GoogleOutlined />} size="large" className="social-btn">
+            <Button
+              icon={<GoogleOutlined />}
+              size="large"
+              className="social-btn"
+              onClick={handleGoogleLogin}
+            >
               Google
             </Button>
-            <Button icon={<FacebookOutlined />} size="large" className="social-btn">
+            <Button
+              icon={<FacebookOutlined />}
+              size="large"
+              className="social-btn"
+              onClick={handleFacebookLogin}
+            >
               Facebook
             </Button>
           </div>

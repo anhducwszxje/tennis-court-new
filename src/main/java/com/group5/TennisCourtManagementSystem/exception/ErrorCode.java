@@ -35,6 +35,13 @@ public enum ErrorCode {
     PHONE_INVALID(1208, "Số điện thoại không đúng định dạng", HttpStatus.BAD_REQUEST),
     PASSWORD_NOT_MATCH(1209, "Mật khẩu không khớp", HttpStatus.BAD_REQUEST),
     USER_DISABLED(1210, "Tài khoản đã bị vô hiệu hóa", HttpStatus.FORBIDDEN),
+    OTP_REQUIRED(1211, "Vui lòng nhập mã OTP", HttpStatus.BAD_REQUEST),
+    OTP_INVALID(1212, "Mã OTP không hợp lệ", HttpStatus.BAD_REQUEST),
+    OTP_EXPIRED(1213, "Mã OTP đã hết hạn", HttpStatus.BAD_REQUEST),
+    OTP_NOT_REQUESTED(1214, "Vui lòng yêu cầu mã OTP trước khi đăng ký", HttpStatus.BAD_REQUEST),
+    OTP_RESEND_TOO_SOON(1215, "Bạn vừa yêu cầu OTP. Vui lòng thử lại sau", HttpStatus.TOO_MANY_REQUESTS),
+    OTP_ATTEMPTS_EXCEEDED(1216, "Bạn đã nhập sai OTP quá số lần cho phép. Vui lòng yêu cầu OTP mới",
+            HttpStatus.BAD_REQUEST),
 
     // lỗi sân 1300-1399
     COURT_NOT_FOUND(1300, "Sân không tồn tại", HttpStatus.NOT_FOUND),
@@ -54,6 +61,20 @@ public enum ErrorCode {
     BOOKING_CANNOT_CANCEL(1406, "Không thể hủy đơn đặt sân này", HttpStatus.BAD_REQUEST),
     BOOKING_MIN_DURATION(1407, "Thời gian đặt sân tối thiểu là {min} phút", HttpStatus.BAD_REQUEST),
     BOOKING_MAX_DURATION(1408, "Thời gian đặt sân tối đa là {max} giờ", HttpStatus.BAD_REQUEST),
+    BOOKING_CANNOT_CONFIRM(1409, "Không thể xác nhận sân đặt!", HttpStatus.BAD_REQUEST),
+    BOOKING_CANNOT_COMPLETE(1410, "Không thể hoàn thiện đơn đặt sân!", HttpStatus.BAD_REQUEST),
+    BOOKING_INVALID_STATUS_TRANSITION(1411, "Chuyển trạng thái đơn không hợp lệ", HttpStatus.BAD_REQUEST),
+    BOOKING_CANNOT_PENDING(1412, "Không thể chuyển đơn về trạng thái chờ", HttpStatus.BAD_REQUEST),
+    BOOKING_CANNOT_APPROVE(1413, "Không thể duyệt đơn đặt sân", HttpStatus.BAD_REQUEST),
+    BOOKING_CANNOT_REJECT(1414, "Không thể từ chối đơn đặt sân", HttpStatus.BAD_REQUEST),
+    BOOKING_CANNOT_START(1415, "Không thể bắt đầu đơn đặt sân", HttpStatus.BAD_REQUEST),
+    BOOKING_CANNOT_END(1416, "Không thể kết thúc đơn đặt sân", HttpStatus.BAD_REQUEST),
+    BOOKING_ALREADY_CONFIRMED(1417, "Đơn đã được xác nhận trước đó", HttpStatus.BAD_REQUEST),
+    BOOKING_ALREADY_IN_PROGRESS(1418, "Đơn đang được sử dụng", HttpStatus.BAD_REQUEST),
+    BOOKING_NOT_READY_TO_START(1419, "Chưa đến thời gian bắt đầu", HttpStatus.BAD_REQUEST),
+    BOOKING_NOT_IN_PROGRESS(1420, "Đơn chưa ở trạng thái đang sử dụng", HttpStatus.BAD_REQUEST),
+    BOOKING_ALREADY_EXPIRED(1421, "Đơn đã hết hạn", HttpStatus.BAD_REQUEST),
+    BOOKING_CANNOT_REOPEN(1422, "Không thể mở lại đơn đã đóng", HttpStatus.BAD_REQUEST),
 
     // lỗi thanh toán 1500-1599
     PAYMENT_NOT_FOUND(1500, "Giao dịch thanh toán không tồn tại", HttpStatus.NOT_FOUND),
@@ -85,8 +106,14 @@ public enum ErrorCode {
     IMAGE_UPLOAD_FAILED(1904, "Upload ảnh thất bại", HttpStatus.INTERNAL_SERVER_ERROR),
     FILE_TYPE_NOT_SUPPORTED(1902, "Định dạng file không được hỗ trợ", HttpStatus.BAD_REQUEST),
     FILE_SIZE_EXCEEDED(1903, "Kích thước file vượt quá giới hạn cho phép", HttpStatus.BAD_REQUEST),
-    ;
 
+    // lỗi promotion 2000-2099
+    PROMOTION_NOT_FOUND(2000, "Khuyến mãi không tồn tại", HttpStatus.NOT_FOUND),
+    PROMOTION_NOT_ELIGIBLE(2001, "Khuyến mãi không đủ điều kiện", HttpStatus.BAD_REQUEST),
+    PROMOTION_CODE_INVALID(2002, "Mã khuyến mãi không hợp lệ", HttpStatus.BAD_REQUEST),
+    PROMOTION_DISCOUNT_INVALID(2003, "Loại giảm giá không hợp lệ", HttpStatus.BAD_REQUEST);
+
+    // lỗi
     private final int code;
     private final String message;
     private final HttpStatusCode statusCode;

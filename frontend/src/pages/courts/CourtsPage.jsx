@@ -1,5 +1,5 @@
-import React from 'react';
-import { Row, Col, Card, Input, Select, Slider, Button, Tag, Rate, Empty, Spin } from 'antd';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { Row, Col, Card, Input, Select, Slider, Button, Tag, Empty, Spin } from 'antd';
 import { SearchOutlined, EnvironmentOutlined, FilterOutlined, StarFilled } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -11,10 +11,39 @@ import './CourtsPage.css';
  * CourtsPage Component - Danh sách sân tennis.
  */
 const CourtsPage = () => {
-  // Fetch courts from API
-  const { data: courts, loading, error } = useFetch('/courts', {}, true);
+  const [searchText, setSearchText] = useState('');
+  const [surfaceType, setSurfaceType] = useState(null);
+  const [priceRange, setPriceRange] = useState([50, 500]);
+  const debounceTimer = useRef(null);
 
-  // Sample data for demo (khi API chưa có)
+  const { data: courts, loading, error, refetch } = useFetch('/courts', {}, true);
+
+  // Build params and call API
+  const doFilter = useCallback((overrideSearch) => {
+    const params = {};
+    const search = overrideSearch !== undefined ? overrideSearch : searchText;
+    if (search) params.search = search;
+    if (surfaceType) params.surfaceType = surfaceType;
+    params.minPrice = priceRange[0] * 1000;
+    params.maxPrice = priceRange[1] * 1000;
+    refetch(params);
+  }, [searchText, surfaceType, priceRange, refetch]);
+
+  // Auto-search on text input with 400ms debounce
+  useEffect(() => {
+    if (debounceTimer.current) clearTimeout(debounceTimer.current);
+    debounceTimer.current = setTimeout(() => {
+      doFilter(searchText);
+    }, 400);
+    return () => clearTimeout(debounceTimer.current);
+  }, [searchText]);
+
+  // Re-filter when surfaceType changes
+  useEffect(() => {
+    doFilter();
+  }, [surfaceType]);
+
+  // Sample data fallback
   const sampleCourts = [
     {
       id: 1,
@@ -68,6 +97,12 @@ const CourtsPage = () => {
 
   const displayCourts = courts || sampleCourts;
 
+  const getImageUrl = (url) => {
+    if (!url) return null;
+    if (url.startsWith('http')) return url;
+    return url.startsWith('/') ? url : `/${url}`;
+  };
+
   return (
     <div className="courts-page">
       {/* Header */}
@@ -88,32 +123,26 @@ const CourtsPage = () => {
       <section className="courts-filters">
         <div className="container">
           <Row gutter={[16, 16]} align="middle">
-            <Col xs={24} md={8}>
+            <Col xs={24} md={10}>
               <Input
                 placeholder="Tìm kiếm sân..."
                 prefix={<SearchOutlined />}
                 size="large"
                 className="search-input"
-              />
-            </Col>
-            <Col xs={12} md={4}>
-              <Select
-                placeholder="Loại sân"
-                size="large"
-                style={{ width: '100%' }}
+                value={searchText}
+                onChange={(e) => setSearchText(e.target.value)}
                 allowClear
-                options={[
-                  { value: 'INDOOR', label: 'Trong nhà' },
-                  { value: 'OUTDOOR', label: 'Ngoài trời' },
-                ]}
               />
             </Col>
-            <Col xs={12} md={4}>
+            <Col xs={12} md={5}>
               <Select
                 placeholder="Mặt sân"
                 size="large"
                 style={{ width: '100%' }}
                 allowClear
+                value={surfaceType}
+                onChange={(val) => setSurfaceType(val || null)}
+                className="filter-select"
                 options={[
                   { value: 'HARD', label: 'Mặt cứng' },
                   { value: 'CLAY', label: 'Đất sét' },
@@ -121,12 +150,13 @@ const CourtsPage = () => {
                 ]}
               />
             </Col>
-            <Col xs={24} md={6}>
+            <Col xs={12} md={7}>
               <div className="price-filter">
-                <span>Giá: 50k - 300k</span>
+                <span>Giá: {priceRange[0]}k - {priceRange[1]}k</span>
                 <Slider
                   range
-                  defaultValue={[50, 300]}
+                  value={priceRange}
+                  onChange={(val) => setPriceRange(val)}
                   min={50}
                   max={500}
                   step={10}
@@ -134,7 +164,13 @@ const CourtsPage = () => {
               </div>
             </Col>
             <Col xs={24} md={2}>
-              <Button icon={<FilterOutlined />} size="large" block>
+              <Button
+                icon={<FilterOutlined />}
+                size="large"
+                block
+                onClick={() => doFilter()}
+                className="filter-button"
+              >
                 Lọc
               </Button>
             </Col>
@@ -163,9 +199,14 @@ const CourtsPage = () => {
                     <Link to={`/courts/${court.id}`}>
                       <Card className="court-card" hoverable>
                         <div className="court-image">
-                          <img src={court.image || court.imageUrl} alt={court.name} />
+                          <img
+                            src={court.images?.length > 0
+                              ? (getImageUrl(court.images[0].url) || 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=800')
+                              : (court.image || court.imageUrl || 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=800')}
+                            alt={court.name}
+                          />
                           <Tag className="court-type-tag">
-                            {COURT_TYPE_LABELS[court.courtType] || court.courtType}
+                            {SURFACE_TYPE_LABELS[court.surfaceType] || court.surfaceType}
                           </Tag>
                         </div>
                         <div className="court-content">
@@ -200,4 +241,3 @@ const CourtsPage = () => {
 };
 
 export default CourtsPage;
-

@@ -1,8 +1,8 @@
- import React, { useState } from 'react';
-import BookingForm from '../../components/booking/BookingForm';
-import CourtInfoCard from '../../components/court/CourtInfoCard';
-import './BookingPage.css';
-import { useParams } from 'react-router-dom';
+import React, { useState } from "react";
+import BookingForm from "../../components/booking/BookingForm";
+import CourtInfoCard from "../../components/court/CourtInfoCard";
+import "./BookingPage.css";
+import { useParams } from "react-router-dom";
 
 const BookingPage = () => {
   const { courtId } = useParams(); // Get courtId from URL
@@ -14,8 +14,8 @@ const BookingPage = () => {
   const handleBookingSubmit = async (formData) => {
     try {
       // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+
       // In production, replace with actual API call:
       // const response = await fetch('/api/bookings', {
       //   method: 'POST',
@@ -31,10 +31,9 @@ const BookingPage = () => {
       setTimeout(() => {
         setBookingSuccess(false);
       }, 5000);
-
     } catch (error) {
-      console.error('Booking failed:', error);
-      alert('Booking failed. Please try again.');
+      console.error("Booking failed:", error);
+      alert("Booking failed. Please try again.");
     }
   };
 
@@ -49,10 +48,7 @@ const BookingPage = () => {
 
       {/* Booking Form Section */}
       <section className="booking-form-section">
-        <BookingForm
-         courtId = {courtId}
-         onSubmit={handleBookingSubmit} 
-         />
+        <BookingForm courtId={courtId} onSubmit={handleBookingSubmit} />
       </section>
 
       {/*Court Information */}
@@ -68,8 +64,10 @@ const BookingPage = () => {
       {bookingSuccess && (
         <div className="success-modal-overlay" onClick={closeSuccessModal}>
           <div className="success-modal" onClick={(e) => e.stopPropagation()}>
-            <button className="modal-close" onClick={closeSuccessModal}>×</button>
-            
+            <button className="modal-close" onClick={closeSuccessModal}>
+              ×
+            </button>
+
             <div className="success-animation">
               <div className="success-checkmark">
                 <div className="check-icon">
@@ -83,7 +81,7 @@ const BookingPage = () => {
 
             <h2 className="success-title">Booking Confirmed!</h2>
             <p className="success-message">
-              Your court has been reserved successfully. A confirmation email 
+              Your court has been reserved successfully. A confirmation email
               has been sent to <strong>{bookingDetails?.email}</strong>
             </p>
 
@@ -91,7 +89,9 @@ const BookingPage = () => {
               <div className="booking-summary">
                 <div className="summary-item">
                   <span className="summary-label">Court Type:</span>
-                  <span className="summary-value">{bookingDetails.courtType}</span>
+                  <span className="summary-value">
+                    {bookingDetails.courtType}
+                  </span>
                 </div>
                 <div className="summary-item">
                   <span className="summary-label">Date:</span>
@@ -99,11 +99,15 @@ const BookingPage = () => {
                 </div>
                 <div className="summary-item">
                   <span className="summary-label">Time:</span>
-                  <span className="summary-value">{bookingDetails.timeSlot}</span>
+                  <span className="summary-value">
+                    {bookingDetails.timeSlot}
+                  </span>
                 </div>
                 <div className="summary-item">
                   <span className="summary-label">Duration:</span>
-                  <span className="summary-value">{bookingDetails.duration} hours</span>
+                  <span className="summary-value">
+                    {bookingDetails.duration} hours
+                  </span>
                 </div>
               </div>
             )}
@@ -112,7 +116,10 @@ const BookingPage = () => {
               <button className="btn-primary" onClick={closeSuccessModal}>
                 Make Another Booking
               </button>
-              <button className="btn-secondary" onClick={() => window.location.href = '/my-bookings'}>
+              <button
+                className="btn-secondary"
+                onClick={() => (window.location.href = "/my-bookings")}
+              >
                 View My Bookings
               </button>
             </div>

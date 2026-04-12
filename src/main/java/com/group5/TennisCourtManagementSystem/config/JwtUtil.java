@@ -80,6 +80,7 @@ public class JwtUtil {
 
     private String buildScope(User user) {
         StringJoiner stringJoiner = new StringJoiner(" ");
+
         if (user.getRoles() != null && !user.getRoles().isEmpty()) {
             user.getRoles().forEach(role -> {
                 stringJoiner.add("ROLE_" + role.getName());
@@ -87,7 +88,14 @@ public class JwtUtil {
                     role.getPermissions().forEach(permission -> stringJoiner.add(permission.getName()));
                 }
             });
+            return stringJoiner.toString();
         }
+
+        // Backward compatibility for legacy records that have only users.role.
+        if (user.getRole() != null && !user.getRole().isBlank()) {
+            stringJoiner.add("ROLE_" + user.getRole().trim());
+        }
+
         return stringJoiner.toString();
     }
 

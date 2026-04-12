@@ -8,13 +8,20 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 import org.mapstruct.NullValuePropertyMappingStrategy;
+import org.mapstruct.ReportingPolicy;
 
-@Mapper(componentModel = "spring", nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
+@Mapper(
+        componentModel = "spring", 
+        nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE,
+        unmappedTargetPolicy = ReportingPolicy.IGNORE,
+        uses = {RoleMapper.class}
+)
 public interface UserMapper {
     @Mapping(target = "roles", ignore = true)
     @Mapping(target = "userID", ignore = true)
     User toUser(UserCreateRequest userCreateRequest);
 
+    @Mapping(target = "id", source = "userID")
     UserResponse toUserResponse(User user);
 
     @Mapping(target = "roles", ignore = true)

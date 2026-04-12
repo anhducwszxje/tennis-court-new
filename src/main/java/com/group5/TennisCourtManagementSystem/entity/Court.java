@@ -3,6 +3,8 @@ package com.group5.TennisCourtManagementSystem.entity;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
+import java.util.List;
+import org.hibernate.annotations.SQLRestriction;
 
 @Entity
 @Table(name = "courts")
@@ -28,7 +30,16 @@ public class Court {
 
     private String surfaceType;
 
-    private String imageUrl;
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "entity_id")
+    @SQLRestriction("entity_type = 'COURT'")
+    private List<Image> images;
 
-    private Boolean isActive;
+    // true = sân đang hoạt động, false = sân đang bảo trì / tạm đóng
+    @Builder.Default
+    private Boolean isActive = true;
+
+    // true = sân đã bị xóa mềm (admin xóa), false = bình thường
+    @Builder.Default
+    private Boolean isDeleted = false;
 }

@@ -4,58 +4,44 @@
 
 // ==================== API ENDPOINTS ====================
 export const API_ENDPOINTS = {
-  // Auth
   AUTH: {
     LOGIN: '/auth/login',
     REGISTER: '/auth/register',
+    REGISTER_REQUEST_OTP: '/auth/register/request-otp',
     LOGOUT: '/auth/logout',
     REFRESH: '/auth/refresh',
     PROFILE: '/auth/profile',
   },
-
-  // Users
   USERS: {
     BASE: '/users',
     BY_ID: (id) => `/users/${id}`,
   },
-
-  // Courts
   COURTS: {
     BASE: '/courts',
     BY_ID: (courtId) => `/courts/${courtId}`,
     AVAILABLE: '/courts/available',
   },
-
-  // Bookings
   BOOKINGS: {
     BASE: '/bookings',
     BY_ID: (id) => `/bookings/${id}`,
     MY_BOOKINGS: '/bookings/my-bookings',
     CANCEL: (id) => `/bookings/${id}/cancel`,
   },
-
-  // Payments
   PAYMENTS: {
     BASE: '/payments',
     BY_ID: (id) => `/payments/${id}`,
     MOMO: '/payments/momo',
     VNPAY: '/payments/vnpay',
   },
-
-  // Reviews
   REVIEWS: {
     BASE: '/reviews',
     BY_COURT: (courtId) => `/reviews/court/${courtId}`,
   },
-
-  // Notifications
   NOTIFICATIONS: {
     BASE: '/notifications',
     MARK_READ: (id) => `/notifications/${id}/read`,
     MARK_ALL_READ: '/notifications/read-all',
   },
-
-  // Chatbot
   CHATBOT: {
     SEND: '/chatbot/send',
     HISTORY: '/chatbot/history',
@@ -67,7 +53,9 @@ export const ROUTES = {
   HOME: '/',
   LOGIN: '/login',
   REGISTER: '/register',
+  REGISTER_VERIFY_OTP: '/register/verify-otp',
   FORGOT_PASSWORD: '/forgot-password',
+  LOGIN_SUCCESS: '/login-success',
 
   // Courts
   COURTS: '/courts',
@@ -83,8 +71,20 @@ export const ROUTES = {
   PROFILE: '/profile',
   SETTINGS: '/settings',
 
+  // Info pages
+  ABOUT: '/about',
+  CONTACT: '/contact',
+  PRICING: '/pricing',
+  GUIDE: '/guide',
+  FAQ: '/faq',
+  REFUND_POLICY: '/refund-policy',
+  TERMS: '/terms',
+  PRIVACY: '/privacy',
+  COOKIES: '/cookies',
+
   // Payment
   PAYMENT: '/payment/:bookingId',
+  PAYMENT_RESULT: '/payment/result',
   PAYMENT_SUCCESS: '/payment/success',
   PAYMENT_FAILED: '/payment/failed',
 
@@ -93,10 +93,28 @@ export const ROUTES = {
     DASHBOARD: '/admin',
     USERS: '/admin/users',
     COURTS: '/admin/courts',
+    COURT_CREATE: '/admin/courts/create',
+    COURT_DETAIL: '/admin/courts/details/:courtId',
+    COURT_UPDATE: '/admin/courts/update/:courtId',
     BOOKINGS: '/admin/bookings',
     PAYMENTS: '/admin/payments',
     REVIEWS: '/admin/reviews',
+    PROMOTIONS: '/admin/promotions',
     SETTINGS: '/admin/settings',
+  },
+
+  // Staff
+  STAFF: {
+    DASHBOARD: '/staff',
+    USERS: '/staff/users',
+    BOOKINGS: '/staff/bookings',
+    COURTS: '/staff/courts',
+    COURT_CREATE: '/staff/courts/create',
+    COURT_DETAIL: '/staff/courts/details/:courtId',
+    COURT_UPDATE: '/staff/courts/update/:courtId',
+    REVIEWS: '/staff/reviews',
+    PROMOTIONS: '/staff/promotions',
+    SCHEDULE: '/staff/schedule',
   },
 
   // Errors
@@ -105,11 +123,13 @@ export const ROUTES = {
   SERVER_ERROR: '/500',
 };
 
+export const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8080';
+
 // ==================== USER ROLES ====================
 export const ROLES = {
   ADMIN: 'ADMIN',
   STAFF: 'STAFF',
-  CUSTOMER: 'CUSTOMER',
+  USER: 'USER',
 };
 
 // ==================== BOOKING STATUS ====================
@@ -280,4 +300,3 @@ export const APP_INFO = {
     YOUTUBE: 'https://youtube.com/tenniscourt',
   },
 };
-

@@ -104,6 +104,57 @@
   color: var(--text-muted) !important;
 }
 
+.auth-secondary-btn {
+  height: 46px !important;
+  background: transparent !important;
+  border: 1px solid var(--primary-color) !important;
+  color: var(--primary-color) !important;
+  font-weight: 600 !important;
+  border-radius: var(--radius-md) !important;
+}
+
+.auth-secondary-btn:hover,
+.auth-secondary-btn:focus {
+  opacity: 0.9;
+  border-color: var(--primary-color) !important;
+  color: var(--primary-color) !important;
+}
+
+.auth-secondary-btn[disabled] {
+  opacity: 0.6;
+}
+
+.auth-otp-hint {
+  margin-top: -8px;
+  margin-bottom: 16px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.auth-otp-hint-center {
+  text-align: center;
+  margin-top: 0;
+}
+
+.auth-inline-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.auth-inline-actions .auth-secondary-btn {
+  width: 100%;
+}
+
+.auth-text-link-btn {
+  color: var(--text-secondary) !important;
+  font-weight: 500;
+}
+
+.auth-text-link-btn:hover {
+  color: var(--primary-color) !important;
+}
+
 /* Options row */
 .auth-options {
   display: flex;

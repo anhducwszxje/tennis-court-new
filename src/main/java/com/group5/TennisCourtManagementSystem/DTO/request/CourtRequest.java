@@ -25,6 +25,4 @@ public class CourtRequest {
     Double pricePerHour;
     
     String surfaceType;
-    
-    Boolean isActive;
 }

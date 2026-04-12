@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Form, Input, Button, Checkbox, Divider, message } from 'antd';
+import { Form, Input, Button, Checkbox, Divider, Alert } from 'antd';
 import { UserOutlined, LockOutlined, GoogleOutlined, FacebookOutlined } from '@ant-design/icons';
 import { motion } from 'framer-motion';
 import { useApp } from '../../context/AppContext';
-import { ROUTES } from '../../utils/constants';
+import { BACKEND_URL, ROUTES } from '../../utils/constants';
 import api from '../../services/api';
 import './AuthPages.css';
 
@@ -13,12 +13,54 @@ import './AuthPages.css';
  */
 const LoginPage = () => {
   const [loading, setLoading] = useState(false);
-  const { login } = useApp();
+  const { login, isAuthenticated, authInitialized, user } = useApp();
   const navigate = useNavigate();
   const location = useLocation();
+  const oauth2Error = new URLSearchParams(location.search).get('oauth2Error');
+  const oauth2ErrorDescription = new URLSearchParams(location.search).get('oauth2ErrorDescription');
 
-  // Redirect về trang trước đó sau khi login
-  const from = location.state?.from || ROUTES.HOME;
+  useEffect(() => {
+    if (authInitialized && isAuthenticated && user) {
+      // Đã đăng nhập rồi -> redirect theo role
+      const roles = user?.roles || [];
+      if (roles.includes('ADMIN')) {
+        navigate(ROUTES.ADMIN.DASHBOARD, { replace: true });
+      } else if (roles.includes('STAFF')) {
+        navigate(ROUTES.STAFF.DASHBOARD, { replace: true });
+      } else {
+        navigate(ROUTES.HOME, { replace: true });
+      }
+    }
+  }, [authInitialized, isAuthenticated, user, navigate]);
+
+  // Redirect về trang trước đó sau khi login (chỉ áp dụng cho USER thường)
+  const from = location.state?.from || null;
+
+  /**
+   * Xác định trang redirect dựa trên role của user
+   */
+  const getRedirectByRole = (normalizedUser) => {
+    const roles = normalizedUser?.roles || [];
+
+    if (roles.includes('ADMIN')) {
+      return ROUTES.ADMIN.DASHBOARD; // /admin
+    }
+    if (roles.includes('STAFF')) {
+      return ROUTES.STAFF.DASHBOARD; // /staff
+    }
+    // USER thường: chuyển về trang trước đó hoặc trang chủ
+    return from || ROUTES.HOME;
+  };
+
+  const handleGoogleLogin = () => {
+    sessionStorage.setItem('oauth2_redirect_to', from);
+    window.location.href = `${BACKEND_URL}/oauth2/authorization/google`;
+  };
+
+  const handleFacebookLogin = () => {
+    sessionStorage.setItem('oauth2_redirect_to', from);
+    window.location.href = `${BACKEND_URL}/oauth2/authorization/facebook`;
+  };
 
   const onFinish = async (values) => {
     try {
@@ -41,8 +83,11 @@ const LoginPage = () => {
           email,
         };
 
-        login(userData, accessToken);
-        navigate(from, { replace: true });
+        const normalizedUser = login(userData, accessToken);
+
+        // Redirect dựa trên role
+        const redirectPath = getRedirectByRole(normalizedUser);
+        navigate(redirectPath, { replace: true });
       }
     } catch (error) {
       // Error đã được xử lý trong api.js interceptor
@@ -71,6 +116,20 @@ const LoginPage = () => {
             <h1 className="auth-title">Chào mừng trở lại!</h1>
             <p className="auth-subtitle">Đăng nhập để tiếp tục đặt sân tennis</p>
           </div>
+
+          {oauth2Error && (
+            <Alert
+              type="error"
+              showIcon
+              style={{ marginBottom: 16 }}
+              message={
+                oauth2Error === 'access_denied'
+                  ? 'Bạn đã từ chối quyền đăng nhập Facebook.'
+                  : `Đăng nhập mạng xã hội thất bại (${oauth2Error}).`
+              }
+              description={oauth2ErrorDescription || undefined}
+            />
+          )}
 
           {/* Form */}
           <Form
@@ -133,10 +192,20 @@ const LoginPage = () => {
           </Divider>
 
           <div className="social-buttons">
-            <Button icon={<GoogleOutlined />} size="large" className="social-btn">
+            <Button
+              icon={<GoogleOutlined />}
+              size="large"
+              className="social-btn"
+              onClick={handleGoogleLogin}
+            >
               Google
             </Button>
-            <Button icon={<FacebookOutlined />} size="large" className="social-btn">
+            <Button
+              icon={<FacebookOutlined />}
+              size="large"
+              className="social-btn"
+              onClick={handleFacebookLogin}
+            >
               Facebook
             </Button>
           </div>

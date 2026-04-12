@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Biên lai thanh toán</title>
+    <style>
+        body { margin: 0; padding: 0; background-color: #f3f5f7; font-family: Arial, Helvetica, sans-serif; color: #1f2937; }
+        .container { width: 100%; padding: 24px 12px; }
+        .card { width: 100%; max-width: 640px; margin: 0 auto; background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 14px; overflow: hidden; }
+        .header { padding: 22px 28px; background-color: #065f46; color: #ffffff; }
+        .brand { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.6px; text-transform: uppercase; opacity: 0.9; }
+        .title { margin: 0; font-size: 24px; line-height: 1.3; }
+        .content { padding: 24px 28px; font-size: 15px; line-height: 1.65; }
+        .paid-box { margin: 14px 0 18px; padding: 12px 14px; border: 1px solid #a7f3d0; border-radius: 8px; background-color: #ecfdf5; color: #065f46; }
+        .info-box { width: 100%; border-collapse: collapse; margin: 16px 0; background-color: #f8fafc; border: 1px solid #e5e7eb; border-radius: 10px; overflow: hidden; }
+        .info-box th { text-align: left; padding: 12px 14px; background-color: #d1fae5; color: #065f46; font-size: 14px; }
+        .info-box td { padding: 10px 14px; border-top: 1px solid #e5e7eb; font-size: 14px; vertical-align: top; }
+        .label { width: 38%; color: #6b7280; }
+        .value { width: 62%; color: #111827; font-weight: 600; }
+        .footer { padding: 16px 28px; background-color: #f8fafc; border-top: 1px solid #e5e7eb; font-size: 12px; color: #6b7280; }
+        @media (max-width: 640px) {
+            .header, .content, .footer { padding: 18px 16px; }
+            .title { font-size: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <table role="presentation" class="container" cellpadding="0" cellspacing="0">
+        <tr>
+            <td align="center">
+                <table role="presentation" class="card" cellpadding="0" cellspacing="0">
+                    <tr>
+                        <td class="header">
+                            <p class="brand">Tennis Court Management</p>
+                            <h1 class="title">Biên lai thanh toán</h1>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="content">
+                            <p>Xin chào <strong th:text="${fullName}">Khách hàng</strong>,</p>
+                            <p>Thanh toán của bạn đã được ghi nhận thành công. Biên lai chi tiết như sau:</p>
+
+                            <div class="paid-box">
+                                <strong>Trạng thái thanh toán:</strong> Thành công
+                            </div>
+
+                            <table role="presentation" class="info-box" cellpadding="0" cellspacing="0">
+                                <tr>
+                                    <th colspan="2">Chi tiết giao dịch</th>
+                                </tr>
+                                <tr>
+                                    <td class="label">Mã giao dịch</td>
+                                    <td class="value" th:text="${transactionId}">TXN0001</td>
+                                </tr>
+                                <tr>
+                                    <td class="label">Mã booking</td>
+                                    <td class="value" th:text="${bookingId}">0</td>
+                                </tr>
+                                <tr>
+                                    <td class="label">Tên sân</td>
+                                    <td class="value" th:text="${courtName}">Sân A1</td>
+                                </tr>
+                                <tr>
+                                    <td class="label">Địa chỉ sân</td>
+                                    <td class="value" th:text="${address}">Địa chỉ sân</td>
+                                </tr>
+                                <tr>
+                                    <td class="label">Ngày đặt</td>
+                                    <td class="value" th:text="${formattedBookingDate}">01/04/2026</td>
+                                </tr>
+                                <tr>
+                                    <td class="label">Khung giờ</td>
+                                    <td class="value" th:text="${formattedTimeRange}">18:00 - 19:30</td>
+                                </tr>
+                                <tr>
+                                    <td class="label">Tổng tiền</td>
+                                    <td class="value" th:text="${formattedTotalPrice}">150.000 ₫</td>
+                                </tr>
+                            </table>
+
+                            <p>Bạn có thể sử dụng email này làm chứng từ đối chiếu khi cần thiết.</p>
+                            <p>Cảm ơn bạn đã tin tưởng và sử dụng dịch vụ của chúng tôi.</p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="footer">
+                            Email tự động từ Tennis Court Management. Vui lòng không phản hồi trực tiếp email này.<br>
+                            © <span th:text="${year}">2026</span> Tennis Court Management System.
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

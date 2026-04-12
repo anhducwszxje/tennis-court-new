@@ -206,7 +206,19 @@
 .booking-form-section {
   position: relative;
   background: var(--bg-dark);
-  padding: 0;
+  padding: 60px 20px;
+  width: 100%;
+}
+
+/* ===================================
+   Court Info Section
+   =================================== */
+
+.court-info-section {
+  position: relative;
+  background: var(--bg-dark);
+  padding: 60px 20px;
+  width: 100%;
 }
 
 /* ===================================
