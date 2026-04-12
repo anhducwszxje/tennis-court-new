@@ -61,6 +61,20 @@ public enum ErrorCode {
     BOOKING_CANNOT_CANCEL(1406, "Không thể hủy đơn đặt sân này", HttpStatus.BAD_REQUEST),
     BOOKING_MIN_DURATION(1407, "Thời gian đặt sân tối thiểu là {min} phút", HttpStatus.BAD_REQUEST),
     BOOKING_MAX_DURATION(1408, "Thời gian đặt sân tối đa là {max} giờ", HttpStatus.BAD_REQUEST),
+    BOOKING_CANNOT_CONFIRM(1409, "Không thể xác nhận sân đặt!", HttpStatus.BAD_REQUEST),
+    BOOKING_CANNOT_COMPLETE(1410, "Không thể hoàn thiện đơn đặt sân!", HttpStatus.BAD_REQUEST),
+    BOOKING_INVALID_STATUS_TRANSITION(1411, "Chuyển trạng thái đơn không hợp lệ", HttpStatus.BAD_REQUEST),
+    BOOKING_CANNOT_PENDING(1412, "Không thể chuyển đơn về trạng thái chờ", HttpStatus.BAD_REQUEST),
+    BOOKING_CANNOT_APPROVE(1413, "Không thể duyệt đơn đặt sân", HttpStatus.BAD_REQUEST),
+    BOOKING_CANNOT_REJECT(1414, "Không thể từ chối đơn đặt sân", HttpStatus.BAD_REQUEST),
+    BOOKING_CANNOT_START(1415, "Không thể bắt đầu đơn đặt sân", HttpStatus.BAD_REQUEST),
+    BOOKING_CANNOT_END(1416, "Không thể kết thúc đơn đặt sân", HttpStatus.BAD_REQUEST),
+    BOOKING_ALREADY_CONFIRMED(1417, "Đơn đã được xác nhận trước đó", HttpStatus.BAD_REQUEST),
+    BOOKING_ALREADY_IN_PROGRESS(1418, "Đơn đang được sử dụng", HttpStatus.BAD_REQUEST),
+    BOOKING_NOT_READY_TO_START(1419, "Chưa đến thời gian bắt đầu", HttpStatus.BAD_REQUEST),
+    BOOKING_NOT_IN_PROGRESS(1420, "Đơn chưa ở trạng thái đang sử dụng", HttpStatus.BAD_REQUEST),
+    BOOKING_ALREADY_EXPIRED(1421, "Đơn đã hết hạn", HttpStatus.BAD_REQUEST),
+    BOOKING_CANNOT_REOPEN(1422, "Không thể mở lại đơn đã đóng", HttpStatus.BAD_REQUEST),
 
     // lỗi thanh toán 1500-1599
     PAYMENT_NOT_FOUND(1500, "Giao dịch thanh toán không tồn tại", HttpStatus.NOT_FOUND),
@@ -99,6 +113,7 @@ public enum ErrorCode {
     PROMOTION_CODE_INVALID(2002, "Mã khuyến mãi không hợp lệ", HttpStatus.BAD_REQUEST),
     PROMOTION_DISCOUNT_INVALID(2003, "Loại giảm giá không hợp lệ", HttpStatus.BAD_REQUEST);
 
+    // lỗi
     private final int code;
     private final String message;
     private final HttpStatusCode statusCode;
