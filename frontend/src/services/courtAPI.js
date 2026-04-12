@@ -15,6 +15,8 @@ const courtAPI = {
   // Admin: lấy tất cả sân (kể cả đang bảo trì)
   getAllAdmin: () => get(`${COURT_BASE}/admin`),
 
+  getRecommendations: (config = {}) => get(`${COURT_BASE}/recommendations`, {}, config),
+  
   // Admin: tạo sân mới (multipart form)
   create: (formData) => {
     return api.post(COURT_BASE, formData, {
