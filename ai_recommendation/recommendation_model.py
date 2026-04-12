@@ -2,7 +2,7 @@ import os
 import pickle
 import pandas as pd
 
-from db import get_engine
+from config.db import get_engine
 from sar_model import SARRecommender
 
 
@@ -13,24 +13,16 @@ def train_and_save_model():
 
     engine = get_engine()
 
-    # query = """
-    #     SELECT
-    #         b.user_id as userID,
-    #         b.court_id as itemID,
-    #         COALESCE(r.rating, 3) as rating
-    #     FROM bookings b
-    #     LEFT JOIN reviews r
-    #         ON b.user_id = r.user_id AND b.court_id = r.court_id
-    #     WHERE b.status = 'CONFIRMED' OR b.status = 'PENDING'
-    # """
-
     query = """
         SELECT
-            b.user_id as userID,
-            b.court_id as itemID,
-            1 as rating
+            b.user_id AS userID,
+            b.court_id AS itemID,
+            COALESCE(MAX(r.rating), 3) AS rating
         FROM bookings b
+        LEFT JOIN reviews r
+            ON b.user_id = r.user_id AND b.court_id = r.court_id
         WHERE b.status = 'CONFIRMED' OR b.status = 'PENDING'
+        GROUP BY b.user_id, b.court_id
     """
 
     df = pd.read_sql(query, engine)
