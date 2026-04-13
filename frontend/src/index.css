@@ -99,7 +99,7 @@
 .theme-light .admin-sidebar {
   background: #ffffff;
   border-right: 1px solid var(--infra-outline-variant);
-  box-shadow: 4px 0 24px rgba(0,0,0,0.02);
+  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.02);
 }
 
 .theme-light .sidebar-toggle {
@@ -216,7 +216,7 @@
   background: #cbd5e1;
 }
 
-.theme-light .toggle-switch input:checked + .toggle-slider {
+.theme-light .toggle-switch input:checked+.toggle-slider {
   background: var(--infra-primary-dim);
 }
 
@@ -254,7 +254,7 @@
 .theme-light .admin-stat-card {
   background: #ffffff;
   border-color: #e2e5ea;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
 }
 
 .theme-light .admin-stat-card:hover {
@@ -278,7 +278,7 @@
 .theme-light .admin-chart-card {
   background: #ffffff;
   border-color: #e2e5ea;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
 }
 
 .theme-light .chart-card-title .chart-overline {
@@ -311,7 +311,7 @@
 .theme-light .admin-table-card {
   background: #ffffff;
   border-color: #e2e5ea;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
 }
 
 .theme-light .table-card-header {
@@ -408,7 +408,7 @@
 .theme-light .admin-data-card {
   background: #ffffff;
   border-color: #e2e5ea;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
 }
 
 .theme-light .admin-data-table th {
@@ -1240,6 +1240,23 @@ p {
   color: var(--text-primary) !important;
 }
 
+.ant-modal-close {
+  color: var(--text-secondary) !important;
+}
+
+.ant-modal-body {
+  color: var(--text-secondary) !important;
+}
+
+.ant-modal-confirm-title,
+.ant-modal-confirm-body .ant-modal-confirm-title {
+  color: var(--text-primary) !important;
+}
+
+.ant-modal-confirm-content {
+  color: var(--text-secondary) !important;
+}
+
 .ant-table {
   background-color: var(--bg-card) !important;
 }
@@ -1284,6 +1301,14 @@ p {
   border: 1px solid var(--border-color) !important;
 }
 
+.ant-notification-notice-message {
+  color: var(--text-primary) !important;
+}
+
+.ant-notification-notice-description {
+  color: var(--text-secondary) !important;
+}
+
 .ant-message-notice-content {
   background-color: #1f2937 !important;
   border: 1px solid #334155 !important;
@@ -1293,8 +1318,14 @@ p {
 }
 
 .ant-message .ant-message-custom-content,
-.ant-message .ant-message-custom-content > span {
+.ant-message .ant-message-custom-content>span {
   color: #f8fafc !important;
+}
+
+.ant-message .ant-message-custom-content {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 8px;
 }
 
 .ant-message .ant-message-error .anticon {
@@ -1312,4 +1343,58 @@ p {
 .ant-message .ant-message-info .anticon,
 .ant-message .ant-message-loading .anticon {
   color: #60a5fa !important;
+}
+
+/* Light mode popup fix for admin/staff pages */
+.theme-light .ant-modal-content,
+.theme-light .ant-modal-header {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+}
+
+.theme-light .ant-modal-title,
+.theme-light .ant-modal-confirm-title,
+.theme-light .ant-modal-confirm-body .ant-modal-confirm-title {
+  color: #0f172a !important;
+}
+
+.theme-light .ant-modal-body,
+.theme-light .ant-modal-confirm-content {
+  color: #475569 !important;
+}
+
+.theme-light .ant-modal-close {
+  color: #64748b !important;
+}
+
+.theme-light .ant-modal-close:hover {
+  color: #0f172a !important;
+  background: #f1f5f9 !important;
+}
+
+.theme-light .ant-dropdown-menu {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+}
+
+.theme-light .ant-dropdown-menu-item {
+  color: #0f172a !important;
+}
+
+.theme-light .ant-dropdown-menu-item:hover {
+  background-color: #f8fafc !important;
+}
+
+.theme-light .ant-notification-notice {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.1) !important;
+}
+
+.theme-light .ant-notification-notice-message {
+  color: #0f172a !important;
+}
+
+.theme-light .ant-notification-notice-description {
+  color: #475569 !important;
 }

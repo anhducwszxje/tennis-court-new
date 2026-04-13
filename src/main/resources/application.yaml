@@ -86,7 +86,7 @@ app:
     resend-cooldown-seconds: ${REGISTER_OTP_RESEND_COOLDOWN_SECONDS:60}
     max-verify-attempts: ${REGISTER_OTP_MAX_VERIFY_ATTEMPTS:5}
   oauth2:
-    success-redirect-uri: http://localhost:5173/login-success
+    success-redirect-uri: http://localhost:5173/
     failure-redirect-uri: http://localhost:5173/login
 
 jwt:

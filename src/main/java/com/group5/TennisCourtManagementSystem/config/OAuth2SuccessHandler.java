@@ -26,7 +26,7 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
 
     private final AuthService authService;
 
-    @Value("${app.oauth2.success-redirect-uri:http://localhost:5173/login-success}")
+    @Value("${app.oauth2.success-redirect-uri:http://localhost:5173/}")
     private String successRedirectUri;
 
     @Override

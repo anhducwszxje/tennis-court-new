@@ -4,14 +4,16 @@ import { SearchOutlined, EnvironmentOutlined, FilterOutlined, StarFilled } from 
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import useFetch from '../../hooks/useFetch';
+import { useApp } from '../../context/AppContext';
 import courtAPI from '../../services/courtAPI';
-import { SURFACE_TYPE_LABELS } from '../../utils/constants';
+import { ROUTES, SURFACE_TYPE_LABELS } from '../../utils/constants';
 import './CourtsPage.css';
 
 /**
  * CourtsPage Component - Danh sách sân tennis.
  */
 const CourtsPage = () => {
+  const { isAuthenticated } = useApp();
   const [searchText, setSearchText] = useState('');
   const [surfaceType, setSurfaceType] = useState(null);
   const [priceRange, setPriceRange] = useState([50, 500]);
@@ -48,6 +50,12 @@ const CourtsPage = () => {
   }, [surfaceType, doFilter]);
 
   useEffect(() => {
+    if (!isAuthenticated) {
+      setRecommendedCourts([]);
+      setLoadingRecommendations(false);
+      return;
+    }
+
     const fetchRecommendations = async () => {
       setLoadingRecommendations(true);
       try {
@@ -56,10 +64,10 @@ const CourtsPage = () => {
         const recommendationData = Array.isArray(res)
           ? res
           : Array.isArray(res?.result)
-          ? res.result
-          : Array.isArray(res?.data)
-          ? res.data
-          : [];
+            ? res.result
+            : Array.isArray(res?.data)
+              ? res.data
+              : [];
 
         setRecommendedCourts(recommendationData);
       } catch (err) {
@@ -71,7 +79,7 @@ const CourtsPage = () => {
     };
 
     fetchRecommendations();
-  }, []);
+  }, [isAuthenticated]);
 
   const sampleCourts = [
     {
@@ -191,7 +199,7 @@ const CourtsPage = () => {
         </div>
       </section>
 
-      
+
 
       <section className="courts-filters">
         <div className="container">
@@ -281,7 +289,16 @@ const CourtsPage = () => {
             </p>
           </div>
 
-          {loadingRecommendations ? (
+          {!isAuthenticated ? (
+            <Empty
+              description="Vui lòng đăng nhập để xem gợi ý sân cá nhân hóa"
+              image={Empty.PRESENTED_IMAGE_SIMPLE}
+            >
+              <Link to={ROUTES.LOGIN}>
+                <Button type="primary">Đăng nhập</Button>
+              </Link>
+            </Empty>
+          ) : loadingRecommendations ? (
             <div className="loading-container">
               <Spin size="large" />
             </div>
@@ -296,7 +313,7 @@ const CourtsPage = () => {
           )}
         </div>
       </section>
-      
+
     </div>
   );
 };

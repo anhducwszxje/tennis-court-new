@@ -1,0 +1,240 @@
+.static-info-page {
+    background: var(--bg-darker);
+    min-height: 70vh;
+}
+
+.static-info-no-hero {
+    padding-top: 92px;
+}
+
+.static-info-with-hero {
+    padding-top: 0;
+}
+
+.static-hero {
+    position: relative;
+    min-height: 52vh;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+}
+
+.static-hero-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, rgba(5, 5, 5, 0.86) 0%, rgba(10, 10, 10, 0.52) 100%);
+    z-index: 1;
+}
+
+.static-hero-image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.static-hero-content {
+    position: relative;
+    z-index: 2;
+    color: var(--text-primary);
+}
+
+.static-hero-content h1 {
+    margin-bottom: 10px;
+}
+
+.static-hero-content p {
+    max-width: 620px;
+    color: var(--text-secondary);
+    font-size: 16px;
+}
+
+.static-section {
+    padding: 64px 24px 84px;
+}
+
+.static-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.static-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+}
+
+.static-card h3 {
+    margin-bottom: 10px;
+    color: var(--text-primary);
+    font-size: 20px;
+}
+
+.static-card p {
+    margin: 0;
+    color: var(--text-secondary);
+    line-height: 1.75;
+}
+
+.static-about-full {
+    grid-column: 1 / -1;
+}
+
+.static-about-full h3 {
+    margin-bottom: 14px;
+}
+
+.static-about-full p+p {
+    margin-top: 14px;
+}
+
+.static-about-points {
+    margin-top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.static-about-point {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    color: var(--text-primary);
+}
+
+.static-about-point .anticon {
+    color: var(--primary-color);
+    margin-top: 4px;
+}
+
+.static-actions {
+    margin-top: 24px;
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.static-contact-section {
+    padding-top: 28px;
+}
+
+.static-contact-header {
+    text-align: center;
+    margin-bottom: 28px;
+}
+
+.static-contact-header h1 {
+    margin-bottom: 10px;
+    color: var(--text-primary);
+}
+
+.static-contact-header p {
+    margin: 0;
+    color: var(--text-secondary);
+}
+
+.static-contact-card {
+    text-align: left;
+}
+
+.static-contact-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: rgba(201, 243, 29, 0.24);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    margin-bottom: 14px;
+    box-shadow: 0 0 0 1px rgba(201, 243, 29, 0.35), 0 6px 18px rgba(201, 243, 29, 0.18);
+}
+
+.static-contact-icon .anticon {
+    color: #ffffff !important;
+}
+
+.static-contact-value {
+    color: var(--text-primary) !important;
+    font-weight: 600;
+    margin-bottom: 2px !important;
+}
+
+.static-contact-card span {
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+.static-contact-hours {
+    margin-top: 20px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--bg-card);
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text-secondary);
+}
+
+.static-contact-hours .anticon {
+    color: var(--primary-color);
+}
+
+.theme-light .static-info-page {
+    background: #f5f7fa;
+}
+
+.theme-light .static-card,
+.theme-light .static-contact-hours {
+    background: #ffffff;
+    border-color: #e2e8f0;
+}
+
+.theme-light .static-card h3,
+.theme-light .static-contact-header h1 {
+    color: #0f172a;
+}
+
+.theme-light .static-about-point {
+    color: #0f172a;
+}
+
+.theme-light .static-card p,
+.theme-light .static-contact-header p,
+.theme-light .static-contact-hours {
+    color: #475569;
+}
+
+.theme-light .static-contact-value {
+    color: #0f172a !important;
+}
+
+.theme-light .static-contact-card span {
+    color: #64748b;
+}
+
+.theme-light .static-contact-icon {
+    background: rgba(22, 163, 74, 0.18);
+    color: #ffffff;
+    box-shadow: 0 0 0 1px rgba(22, 163, 74, 0.25), 0 6px 16px rgba(22, 163, 74, 0.14);
+}
+
+@media (max-width: 992px) {
+    .static-info-no-hero {
+        padding-top: 84px;
+    }
+
+    .static-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .static-hero {
+        min-height: 42vh;
+    }
+}

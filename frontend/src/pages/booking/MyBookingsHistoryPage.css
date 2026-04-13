@@ -3,7 +3,7 @@
    Theme: Dark + Lime Green (Fuzio Golf inspired)
    ============================================================ */
 
-:root {
+.history-page {
   --primary-color: #c9f31d;
   --primary-hover: #d4f542;
   --primary-dark: #b0d919;
@@ -28,20 +28,33 @@
   --status-cancelled: #ef4444;
   --warning: #f59e0b;
   --transition-normal: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.history-page {
   min-height: 100vh;
   background: var(--bg-dark);
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  padding-top: 84px;
+  font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+body.theme-light .history-page {
+  --bg-dark: #f5f7fb;
+  --bg-card: #ffffff;
+  --bg-elevated: #f7f9fc;
+  --text-primary: #13213f;
+  --text-secondary: #4f5f81;
+  --text-muted: rgba(19, 33, 63, 0.62);
+  --text-dark: #13213f;
+  --border-color: #dbe3f2;
+  --shadow-sm: 0 2px 10px rgba(31, 56, 97, 0.08);
+  --shadow-md: 0 8px 24px rgba(31, 56, 97, 0.1);
+  --shadow-lg: 0 12px 34px rgba(31, 56, 97, 0.12);
+  --shadow-glow: 0 0 0 rgba(0, 0, 0, 0);
 }
 
 /* ===================================
    Loading & Error States
    =================================== */
 
-.loading-container,
-.error-container {
+.history-page .loading-container,
+.history-page .error-container {
   min-height: 80vh;
   display: flex;
   flex-direction: column;
@@ -122,7 +135,7 @@
   flex: 1;
 }
 
-.page-title {
+.history-page .page-title {
   font-size: 48px;
   font-weight: 900;
   color: var(--text-dark);
@@ -130,7 +143,7 @@
   letter-spacing: -1px;
 }
 
-.page-subtitle {
+.history-page .page-subtitle {
   font-size: 18px;
   color: rgba(10, 14, 26, 0.85);
   margin: 0;
@@ -389,7 +402,7 @@
 }
 
 /* Card Header */
-.card-header {
+.history-page .card-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -473,7 +486,7 @@
 }
 
 /* Card Body */
-.card-body {
+.history-page .card-body {
   padding: 24px;
 }
 
@@ -527,7 +540,7 @@
 }
 
 /* Card Footer */
-.card-footer {
+.history-page .card-footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -557,7 +570,7 @@
   text-shadow: 0 0 10px rgba(201, 243, 29, 0.3);
 }
 
-.card-actions {
+.history-page .card-actions {
   display: flex;
   gap: 8px;
 }
@@ -627,7 +640,7 @@
    Cancel Modal
    =================================== */
 
-.modal-overlay {
+.history-page .modal-overlay {
   position: fixed;
   top: 0;
   left: 0;
@@ -643,7 +656,7 @@
   animation: fadeIn 0.3s ease-out;
 }
 
-.modal-content {
+.history-page .modal-content {
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-xl);
@@ -655,44 +668,44 @@
   box-shadow: var(--shadow-lg);
 }
 
-.modal-icon {
+.history-page .modal-icon {
   font-size: 60px;
   margin-bottom: 24px;
   display: block;
 }
 
-.modal-icon.warning {
+.history-page .modal-icon.warning {
   animation: shake 0.5s ease-in-out;
 }
 
-.modal-title {
+.history-page .modal-title {
   font-size: 28px;
   font-weight: 800;
   color: var(--text-primary);
   margin: 0 0 16px;
 }
 
-.modal-description {
+.history-page .modal-description {
   font-size: 16px;
   color: var(--text-secondary);
   line-height: 1.6;
   margin-bottom: 12px;
 }
 
-.modal-warning {
+.history-page .modal-warning {
   font-size: 14px;
   color: var(--warning);
   font-weight: 600;
   margin-bottom: 32px;
 }
 
-.modal-actions {
+.history-page .modal-actions {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.btn-modal {
+.history-page .btn-modal {
   padding: 16px 32px;
   border-radius: var(--radius-full);
   font-size: 15px;
@@ -728,7 +741,7 @@
   background: rgba(201, 243, 29, 0.05);
 }
 
-.booking-detail-modal {
+.history-page .booking-detail-modal {
   max-width: 640px;
   text-align: left;
 }
@@ -876,8 +889,13 @@
    =================================== */
 
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes fadeInUp {
@@ -885,6 +903,7 @@
     opacity: 0;
     transform: translateY(30px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -896,6 +915,7 @@
     opacity: 0;
     transform: translateY(-30px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -907,6 +927,7 @@
     opacity: 0;
     transform: scale(0.8);
   }
+
   to {
     opacity: 1;
     transform: scale(1);
@@ -914,18 +935,37 @@
 }
 
 @keyframes float {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  50% { transform: translateY(-30px) rotate(5deg); }
+
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+
+  50% {
+    transform: translateY(-30px) rotate(5deg);
+  }
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-8px); }
-  75% { transform: translateX(8px); }
+
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  25% {
+    transform: translateX(-8px);
+  }
+
+  75% {
+    transform: translateX(8px);
+  }
 }
 
 /* ===================================
@@ -939,20 +979,20 @@
 }
 
 @media (max-width: 768px) {
-  .header-content {
+  .history-page .header-content {
     flex-direction: column;
     align-items: flex-start;
   }
 
-  .page-title {
+  .history-page .page-title {
     font-size: 36px;
   }
 
-  .btn-new-booking {
+  .history-page .btn-new-booking {
     width: 100%;
   }
 
-  .filters-container {
+  .history-page .filters-container {
     padding: 24px;
     flex-direction: column;
     align-items: stretch;
@@ -962,7 +1002,7 @@
     width: 100%;
   }
 
-  .search-box {
+  .history-page .search-box {
     min-width: 100%;
   }
 
@@ -971,11 +1011,11 @@
     gap: 20px;
   }
 
-  .info-grid {
+  .history-page .info-grid {
     grid-template-columns: 1fr;
   }
 
-  .modal-content {
+  .history-page .modal-content {
     padding: 40px 28px;
   }
 
@@ -986,19 +1026,19 @@
 }
 
 @media (max-width: 480px) {
-  .history-header {
+  .history-page .history-header {
     padding: 40px 16px 60px;
   }
 
-  .page-title {
+  .history-page .page-title {
     font-size: 28px;
   }
 
-  .filters-section {
+  .history-page .filters-section {
     padding: 0 16px;
   }
 
-  .bookings-section {
+  .history-page .bookings-section {
     padding: 32px 16px 60px;
   }
 
@@ -1013,17 +1053,17 @@
     font-size: 36px;
   }
 
-  .court-name {
+  .history-page .court-name {
     font-size: 18px;
   }
 
-  .card-footer {
+  .history-page .card-footer {
     flex-direction: column;
     gap: 16px;
     align-items: flex-start;
   }
 
-  .card-actions {
+  .history-page .card-actions {
     width: 100%;
     justify-content: flex-end;
   }
