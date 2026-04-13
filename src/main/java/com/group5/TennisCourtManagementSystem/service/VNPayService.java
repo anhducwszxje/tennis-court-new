@@ -21,4 +21,7 @@ public interface VNPayService {
 
     // Lấy thông tin thanh toán theo ID
     Payment getPaymentById(Long paymentId);
+
+    // Nhân viên/Admin đánh dấu đã thanh toán đủ 100% tại quầy
+    Payment markBookingAsFullyPaid(Long bookingId);
 }

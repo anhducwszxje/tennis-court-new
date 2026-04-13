@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.util.UriComponentsBuilder;
 
@@ -133,6 +134,21 @@ public class PaymentController {
         return ResponseEntity.ok(ApiResponse.<PaymentResponse>builder()
                 .code(0)
                 .message("Thành công")
+                .result(convertToResponse(payment))
+                .build());
+    }
+
+    /*
+     * STAFF/ADMIN đánh dấu booking đã thanh toán đủ 100%
+     * PUT /api/payment/booking/{bookingId}/mark-full-paid
+     */
+    @PutMapping("/booking/{bookingId}/mark-full-paid")
+    @PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
+    public ResponseEntity<ApiResponse<PaymentResponse>> markBookingAsFullyPaid(@PathVariable Long bookingId) {
+        Payment payment = vnPayService.markBookingAsFullyPaid(bookingId);
+        return ResponseEntity.ok(ApiResponse.<PaymentResponse>builder()
+                .code(0)
+                .message("Cập nhật trạng thái thanh toán 100% thành công")
                 .result(convertToResponse(payment))
                 .build());
     }
