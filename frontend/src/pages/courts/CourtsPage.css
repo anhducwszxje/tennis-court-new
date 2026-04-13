@@ -318,3 +318,28 @@
   font-weight: 400;
   color: rgba(255, 255, 255, 0.4);
 }
+
+/* ============================================================
+   RECOMMENDED
+   ============================================================ */
+.recommended-courts {
+  padding: 40px 0 16px;
+  background: var(--bg-dark);
+}
+
+.recommended-header {
+  margin-bottom: 24px;
+}
+
+.recommended-title {
+  font-size: 28px;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 8px;
+}
+
+.recommended-subtitle {
+  color: var(--text-secondary);
+  font-size: 15px;
+  margin: 0;
+}
