@@ -47,6 +47,41 @@
     margin-top: 0.5rem;
 }
 
+.backoffice-settings-page .ant-card,
+.backoffice-settings-page .ant-card .ant-card-body {
+    background: var(--infra-surface-container, #161f2b) !important;
+    color: var(--infra-on-surface, #f5f7fa) !important;
+}
+
+.backoffice-settings-page .ant-form-item-label>label {
+    color: var(--infra-on-surface, #f5f7fa) !important;
+}
+
+.backoffice-settings-page .ant-input,
+.backoffice-settings-page .ant-input-affix-wrapper,
+.backoffice-settings-page .ant-input-affix-wrapper .ant-input,
+.backoffice-settings-page .ant-input-affix-wrapper input {
+    background: var(--infra-surface-container-high, #201f1f) !important;
+    border-color: var(--infra-outline-variant, #333333) !important;
+    color: var(--infra-on-surface, #f5f7fa) !important;
+}
+
+.backoffice-settings-page .ant-input::placeholder,
+.backoffice-settings-page .ant-input-affix-wrapper input::placeholder {
+    color: var(--infra-on-surface-variant, #9aa4b2) !important;
+}
+
+.backoffice-settings-page .ant-input-affix-wrapper .ant-input-prefix,
+.backoffice-settings-page .ant-input-affix-wrapper .ant-input-suffix {
+    color: var(--infra-on-surface-variant, #9aa4b2) !important;
+}
+
+.backoffice-settings-page .ant-input[disabled],
+.backoffice-settings-page .ant-input-affix-wrapper-disabled {
+    background: var(--infra-surface-container-low, #131313) !important;
+    color: var(--infra-on-surface-variant, #9aa4b2) !important;
+}
+
 .theme-light .backoffice-settings-title {
     color: #0f172a;
 }
@@ -60,10 +95,45 @@
     background: #ffffff;
 }
 
+.theme-light .backoffice-settings-page .ant-card,
+.theme-light .backoffice-settings-page .ant-card .ant-card-body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+}
+
 .theme-light .backoffice-settings-label {
     color: #64748b;
 }
 
 .theme-light .backoffice-settings-value {
     color: #0f172a;
+}
+
+.theme-light .backoffice-settings-page .ant-form-item-label>label {
+    color: #0f172a !important;
+}
+
+.theme-light .backoffice-settings-page .ant-input,
+.theme-light .backoffice-settings-page .ant-input-affix-wrapper,
+.theme-light .backoffice-settings-page .ant-input-affix-wrapper .ant-input,
+.theme-light .backoffice-settings-page .ant-input-affix-wrapper input {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    color: #0f172a !important;
+}
+
+.theme-light .backoffice-settings-page .ant-input::placeholder,
+.theme-light .backoffice-settings-page .ant-input-affix-wrapper input::placeholder {
+    color: #94a3b8 !important;
+}
+
+.theme-light .backoffice-settings-page .ant-input-affix-wrapper .ant-input-prefix,
+.theme-light .backoffice-settings-page .ant-input-affix-wrapper .ant-input-suffix {
+    color: #64748b !important;
+}
+
+.theme-light .backoffice-settings-page .ant-input[disabled],
+.theme-light .backoffice-settings-page .ant-input-affix-wrapper-disabled {
+    background: #f8fafc !important;
+    color: #64748b !important;
 }
