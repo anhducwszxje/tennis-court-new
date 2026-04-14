@@ -1,4 +1,4 @@
-package com.group5.TennisCourtManagementSystem.service.scheduler;
+package com.group5.TennisCourtManagementSystem.scheduler;
 
 import com.group5.TennisCourtManagementSystem.entity.Booking;
 import com.group5.TennisCourtManagementSystem.entity.Payment;
