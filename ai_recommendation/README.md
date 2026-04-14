@@ -1,110 +1,186 @@
 # 🎾 Tennis Court Recommendation System (SAR)
 
-Hệ thống gợi ý sân tennis sử dụng thuật toán **SAR (Simple Association Rules)**, xây dựng bằng **Python + Flask**, hỗ trợ recommend sân dựa trên lịch sử đặt sân của người dùng.
+Hệ thống gợi ý sân tennis được xây dựng bằng **Python + Flask**, áp dụng thuật toán **SAR (Simple Association Rules)** để đề xuất sân phù hợp dựa trên lịch sử đặt sân của người dùng.
 
 ---
 
-## 🚀 Features
+## 🚀 Tính năng
 
-- 🔍 Gợi ý sân tennis dựa trên hành vi người dùng
-- 🧠 Sử dụng thuật toán **Collaborative Filtering (SAR)**
-- ❄️ Xử lý **Cold Start** (user mới → gợi ý sân phổ biến)
-- ⚡ API REST đơn giản, dễ tích hợp với frontend / backend khác
-- 💾 Lưu model bằng `.pkl`
-
----
-
-## 🏗️ Tech Stack
-
-- Python 3.11
-- Flask
-- Pandas / NumPy
-- SQLAlchemy + MySQL
-- Pickle (model persistence)
+- Gợi ý sân tennis dựa trên hành vi đặt sân trước đó của người dùng
+- Ứng dụng mô hình **Collaborative Filtering** với thuật toán **SAR**
+- Hỗ trợ xử lý **Cold Start** cho người dùng mới
+- Cung cấp **REST API** đơn giản, dễ tích hợp với frontend hoặc hệ thống backend khác
+- Hỗ trợ lưu và tải lại model bằng file `.pkl`
 
 ---
 
-## 📂 Project Structure
+## 🏗️ Công nghệ sử dụng
 
+- **Python 3.11**
+- **Flask**
+- **Pandas**, **NumPy**
+- **SQLAlchemy** + **MySQL**
+- **Pickle** để lưu model
 
+---
+
+## 📂 Cấu trúc thư mục
+
+```bash
 ai_recommendation/
 │
-├── app.py # Flask API
-├── recommendation_model.py # Train & save model
-├── sar_model.py # Custom SAR implementation
-├── requirements.txt
+├── app.py                   # Flask API
+├── recommendation_model.py  # Huấn luyện và lưu model
+├── sar_model.py             # Cài đặt thuật toán SAR tùy chỉnh
+├── requirements.txt         # Danh sách thư viện cần cài
 ├── data/
-│ └── sar_model.pkl # Saved model
-
+│   └── sar_model.pkl        # Model đã được huấn luyện
+```
 
 ---
 
-## ⚙️ Installation
+## ⚙️ Cài đặt
 
-### 1. Tạo virtual environment
+### 1. Tạo môi trường ảo
 
 ```bash
 python -m venv venv
+```
+
+### 2. Kích hoạt môi trường ảo
+
+**Windows**
+```bash
 venv\Scripts\activate
 ```
-### 2. Cài dependencies
+
+**macOS / Linux**
+```bash
+source venv/bin/activate
+```
+
+### 3. Cài đặt thư viện
+
+```bash
 python -m pip install --upgrade pip
 pip install -r requirements.txt
-🧠 Train Model
+```
+
+---
+
+## 🧠 Huấn luyện model
+
+Chạy lệnh sau để huấn luyện mô hình:
+
+```bash
 python recommendation_model.py
+```
 
-👉 Sau khi chạy:
+Sau khi hoàn tất, model sẽ được lưu tại:
 
-Model sẽ được lưu tại: data/sar_model.pkl
-▶️ Run API
+```bash
+data/sar_model.pkl
+```
+
+---
+
+## ▶️ Chạy API
+
+Khởi động server bằng lệnh:
+
+```bash
 python app.py
+```
 
-### 3.Server chạy tại:
+Server sẽ chạy tại:
 
+```bash
 http://127.0.0.1:5000
-📡 API Endpoint
-Get Recommendations
+```
+
+---
+
+## 📡 API Endpoint
+
+### Lấy danh sách sân được gợi ý
+
+```http
 GET /api/recommendations/courts?userId=<id>
-Example:
+```
+
+### Ví dụ request
+
+```bash
 curl "http://127.0.0.1:5000/api/recommendations/courts?userId=3"
-Response:
+```
+
+### Ví dụ response
+
+```json
 {
   "userId": 3,
   "recommendedCourtIds": [6, 7, 10, 11, 12],
   "status": "success",
   "algorithm": "Custom SAR"
 }
-❄️ Cold Start Handling
+```
 
-### 4.Nếu user chưa có lịch sử:
+---
 
+## ❄️ Xử lý Cold Start
+
+Trong trường hợp người dùng chưa có lịch sử đặt sân, hệ thống sẽ tự động chuyển sang cơ chế gợi ý dựa trên độ phổ biến của sân.
+
+### Ví dụ response
+
+```json
 {
   "algorithm": "Popularity-based (Cold Start)"
 }
+```
 
-👉 Hệ thống sẽ trả về các sân phổ biến nhất.
+Khi đó, hệ thống sẽ trả về danh sách các sân được đặt nhiều nhất.
 
-## 🗄️ Database Requirements
+---
 
-Bảng bookings cần có:
+## 🗄️ Yêu cầu dữ liệu
 
-Column	Type
-user_id	BIGINT
-court_id	BIGINT
-status	VARCHAR
-## 🧪 Training Data Logic
+Bảng `bookings` cần có các cột sau:
 
-Hiện tại sử dụng:
+| Column   | Type    |
+|----------|---------|
+| user_id  | BIGINT  |
+| court_id | BIGINT  |
+| status   | VARCHAR |
 
-rating = 1 (implicit feedback)
+---
 
-Sau này có thể nâng cấp:
+## 🧪 Logic dữ liệu huấn luyện
 
+Hiện tại hệ thống sử dụng dạng **implicit feedback**:
+
+```python
+rating = 1
+```
+
+Trong tương lai có thể nâng cấp bằng cách sử dụng số lần đặt sân làm trọng số:
+
+```python
 COUNT(*) as rating
-🔥 Future Improvements
-⏱️ Time decay (ưu tiên booking gần đây)
-📍 Location-based recommendation
-🧬 Hybrid model (SAR + Popular + Context)
-🚀 Deploy bằng Docker
-🧑‍💻 Author
-Developed by: Vy Nguyen
+```
+
+---
+
+## 🔥 Hướng phát triển
+
+- Bổ sung **time decay** để ưu tiên các lượt đặt sân gần đây
+- Kết hợp **location-based recommendation**
+- Xây dựng mô hình **hybrid**: SAR + Popularity + Context-based
+- Triển khai hệ thống bằng **Docker**
+
+---
+
+## 👩‍💻 Tác giả
+
+**Developed by:** Nguyen Thi Yen Vy
+
