@@ -1,0 +1,69 @@
+.backoffice-settings-page {
+    padding: 0.5rem 0;
+}
+
+.backoffice-settings-header {
+    margin-bottom: 1rem;
+}
+
+.backoffice-settings-title {
+    margin: 0;
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--infra-on-surface, #f5f7fa);
+}
+
+.backoffice-settings-subtitle {
+    margin: 0.35rem 0 0;
+    color: var(--infra-on-surface-variant, #9aa4b2);
+    font-size: 0.92rem;
+}
+
+.backoffice-settings-card {
+    border-radius: 14px;
+    border: 1px solid var(--infra-outline-variant, #2f3b4a);
+    background: var(--infra-surface-container, #161f2b);
+}
+
+.backoffice-settings-label {
+    margin: 0 0 0.25rem;
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--infra-on-surface-variant, #9aa4b2);
+    font-weight: 600;
+}
+
+.backoffice-settings-value {
+    margin: 0;
+    color: var(--infra-on-surface, #f5f7fa);
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.backoffice-settings-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 0.5rem;
+}
+
+.theme-light .backoffice-settings-title {
+    color: #0f172a;
+}
+
+.theme-light .backoffice-settings-subtitle {
+    color: #64748b;
+}
+
+.theme-light .backoffice-settings-card {
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+}
+
+.theme-light .backoffice-settings-label {
+    color: #64748b;
+}
+
+.theme-light .backoffice-settings-value {
+    color: #0f172a;
+}

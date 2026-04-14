@@ -4,7 +4,6 @@ import { Button, Dropdown, Avatar, Drawer } from 'antd';
 import {
   UserOutlined,
   LogoutOutlined,
-  SettingOutlined,
   MenuOutlined,
   CloseOutlined,
   HomeOutlined,
@@ -78,12 +77,6 @@ const Header = () => {
     }] : []),
     {
       type: 'divider',
-    },
-    {
-      key: 'settings',
-      label: 'Cài đặt',
-      icon: <SettingOutlined />,
-      onClick: () => navigate(ROUTES.SETTINGS),
     },
     {
       key: 'logout',

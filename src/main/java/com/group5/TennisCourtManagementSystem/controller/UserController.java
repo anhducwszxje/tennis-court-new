@@ -75,7 +75,7 @@ public class UserController {
     }
 
     @PutMapping("/{userId}")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('STAFF') or #userId == principal.id")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('STAFF') or #userId == principal.claims['userId']")
     public ApiResponse<UserResponse> updateUser(
             @PathVariable Long userId,
             @RequestBody @Valid UserUpdateRequest request) {

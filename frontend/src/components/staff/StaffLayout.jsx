@@ -8,9 +8,8 @@ import {
   LogoutOutlined,
   BellOutlined,
   SearchOutlined,
-  SettingOutlined,
+  UserOutlined,
   MenuOutlined,
-  HomeOutlined,
   BulbOutlined,
   BulbFilled,
   StarOutlined,
@@ -91,6 +90,9 @@ const StaffLayout = () => {
     if (path === ROUTES.STAFF.PROMOTIONS) {
       return { title: 'Quản lý khuyến mãi', breadcrumb: 'Khuyến mãi' };
     }
+    if (path === ROUTES.STAFF.SETTINGS) {
+      return { title: 'Cài đặt tài khoản', breadcrumb: 'Tài khoản' };
+    }
     return { title: 'Staff', breadcrumb: '' };
   };
 
@@ -150,22 +152,12 @@ const StaffLayout = () => {
           <div className="sidebar-section-title">Khác</div>
           <nav className="sidebar-menu">
             <Link
-              to={ROUTES.HOME}
+              to={ROUTES.STAFF.SETTINGS}
               className="sidebar-menu-item"
               onClick={() => setMobileOpen(false)}
             >
               <span className="sidebar-menu-icon">
-                <HomeOutlined />
-              </span>
-              <span className="sidebar-menu-label">Về trang chủ</span>
-            </Link>
-            <Link
-              to={ROUTES.PROFILE}
-              className="sidebar-menu-item"
-              onClick={() => setMobileOpen(false)}
-            >
-              <span className="sidebar-menu-icon">
-                <SettingOutlined />
+                <UserOutlined />
               </span>
               <span className="sidebar-menu-label">Cài đặt tài khoản</span>
             </Link>
@@ -245,9 +237,6 @@ const StaffLayout = () => {
                 onClick={() => setIsDarkMode(!isDarkMode)}
               >
                 {isDarkMode ? <BulbOutlined /> : <BulbFilled />}
-              </button>
-              <button className="admin-header-btn" title="Cài đặt">
-                <SettingOutlined />
               </button>
             </div>
           </div>

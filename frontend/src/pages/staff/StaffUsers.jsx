@@ -153,9 +153,9 @@ const StaffUsers = () => {
           <p>Tìm kiếm, tạo mới và cập nhật thông tin khách hàng ({filteredUsers.length} khách)</p>
         </div>
         <div className="admin-page-header-right">
-          <Button 
-            type="primary" 
-            icon={<PlusOutlined />} 
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
             onClick={() => setShowCreateModal(true)}
             size="large"
             style={{ borderRadius: 6, backgroundColor: '#00b96b' }}
@@ -304,15 +304,15 @@ const StaffUsers = () => {
             <div className="admin-modal-body">
               <div className="admin-form-group">
                 <label className="admin-form-label">ID</label>
-                <div style={{ color: '#fff', fontSize: 14 }}>#{selectedUser.userId || selectedUser.id}</div>
+                <div className="admin-modal-value">#{selectedUser.userId || selectedUser.id}</div>
               </div>
               <div className="admin-form-group">
                 <label className="admin-form-label">Username</label>
-                <div style={{ color: '#fff', fontSize: 14 }}>@{selectedUser.username}</div>
+                <div className="admin-modal-value">@{selectedUser.username}</div>
               </div>
               <div className="admin-form-group">
                 <label className="admin-form-label">Họ tên</label>
-                <div style={{ color: '#fff', fontSize: 14 }}>
+                <div className="admin-modal-value">
                   {selectedUser.firstName && selectedUser.lastName
                     ? `${selectedUser.firstName} ${selectedUser.lastName}`
                     : '—'}
@@ -320,11 +320,11 @@ const StaffUsers = () => {
               </div>
               <div className="admin-form-group">
                 <label className="admin-form-label">Email</label>
-                <div style={{ color: '#fff', fontSize: 14 }}>{selectedUser.email || '—'}</div>
+                <div className="admin-modal-value">{selectedUser.email || '—'}</div>
               </div>
               <div className="admin-form-group">
                 <label className="admin-form-label">Số điện thoại</label>
-                <div style={{ color: '#fff', fontSize: 14 }}>{selectedUser.phoneNumber || selectedUser.phone || '—'}</div>
+                <div className="admin-modal-value">{selectedUser.phoneNumber || selectedUser.phone || '—'}</div>
               </div>
               <div className="admin-form-group">
                 <label className="admin-form-label">Role</label>

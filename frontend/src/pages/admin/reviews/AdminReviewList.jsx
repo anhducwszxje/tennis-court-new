@@ -5,7 +5,6 @@ import {
   DeleteOutlined,
   EditOutlined,
   EyeOutlined,
-  HomeOutlined,
 } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
 import reviewAPI from '../../../services/reviewAPI';
@@ -90,9 +89,6 @@ const AdminReviewList = () => {
             Xem, chỉnh sửa và quản lý tất cả đánh giá từ khách hàng.
           </p>
         </div>
-        <Link to="/" className="infra-btn-outline">
-          <HomeOutlined /> Về trang chủ
-        </Link>
       </div>
 
       {/* Stats */}

@@ -55,6 +55,9 @@ const AdminReviewList = lazy(
 const AdminPromotionList = lazy(
   () => import("./pages/admin/promotions/AdminPromotionList"),
 );
+const BackofficeAccountSettings = lazy(
+  () => import("./pages/backoffice/BackofficeAccountSettings"),
+);
 
 // staff
 const StaffLayout = lazy(() => import("./components/staff/StaffLayout"));
@@ -140,12 +143,29 @@ const OAuthCallbackHandler = () => {
 
 // App chính
 function App() {
+  const location = useLocation();
+  const { user } = useApp();
+
+  const rawRoles = Array.isArray(user?.roles)
+    ? user.roles
+    : user?.role
+      ? [user.role]
+      : [];
+
+  const normalizedRoles = rawRoles
+    .map((role) => (typeof role === 'string' ? role : role?.name))
+    .filter(Boolean);
+
+  const isBackofficeRole = normalizedRoles.includes('ADMIN') || normalizedRoles.includes('STAFF');
+  const isBackofficeRoute = location.pathname.startsWith('/admin') || location.pathname.startsWith('/staff');
+  const showChatbotWidget = !isBackofficeRole && !isBackofficeRoute;
+
   return (
     <ErrorBoundary>
       <Suspense fallback={<PageLoader />}>
         <ScrollToTop />
         <OAuthCallbackHandler />
-        <ChatbotWidget />
+        {showChatbotWidget && <ChatbotWidget />}
         <Routes>
           {/* ============ ADMIN ROUTES - Layout riêng (Sidebar) ============ */}
           <Route element={<PrivateRoute allowedRoles={["ADMIN"]} />}>
@@ -171,6 +191,7 @@ function App() {
               <Route path={ROUTES.ADMIN.BOOKINGS} element={<AdminBookings />} />
               <Route path={ROUTES.ADMIN.REVIEWS} element={<AdminReviewList />} />
               <Route path={ROUTES.ADMIN.PROMOTIONS} element={<AdminPromotionList />} />
+              <Route path={ROUTES.ADMIN.SETTINGS} element={<BackofficeAccountSettings />} />
             </Route>
           </Route>
 
@@ -198,6 +219,7 @@ function App() {
               />
               <Route path={ROUTES.STAFF.REVIEWS} element={<StaffReviewList />} />
               <Route path={ROUTES.STAFF.PROMOTIONS} element={<StaffPromotionList />} />
+              <Route path={ROUTES.STAFF.SETTINGS} element={<BackofficeAccountSettings />} />
             </Route>
           </Route>
 
@@ -260,7 +282,7 @@ function App() {
                         />
                         <Route
                           path={ROUTES.SETTINGS}
-                          element={<StaticInfoPage />}
+                          element={<ProfilePage />}
                         />
                       </Route>
 

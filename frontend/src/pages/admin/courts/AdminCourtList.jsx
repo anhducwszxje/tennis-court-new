@@ -6,7 +6,6 @@ import {
   EditOutlined,
   DeleteOutlined,
   PlusOutlined,
-  HomeOutlined,
 } from '@ant-design/icons';
 import courtAPI from '../../../services/courtAPI';
 import DeleteCourtModal from './DeleteCourtModal';
@@ -78,15 +77,12 @@ const AdminCourtList = () => {
       {/* Header */}
       <div className="infra-header">
         <div className="infra-header-info">
-          <h1 className="infra-title">Quản lý <span>sân</span></h1>
+          <h1 className="infra-title">Quản lý sân</h1>
           <p className="infra-subtitle">
             Quản lý toàn bộ sân tennis, theo dõi trạng thái và bảo trì hệ thống.
           </p>
         </div>
         <div style={{ display: 'flex', gap: '0.75rem' }}>
-          <Link to="/" className="infra-btn-outline">
-            <HomeOutlined /> Về trang chủ
-          </Link>
           <Link to="/admin/courts/create" className="infra-btn-primary">
             <PlusOutlined /> Thêm sân mới
           </Link>
@@ -169,7 +165,7 @@ const AdminCourtList = () => {
                       <label className="toggle-switch">
                         <input
                           type="checkbox"
-                          checked={court.isActive}
+                          checked={!court.isActive}
                           onChange={() => handleToggle(court.id)}
                         />
                         <span className="toggle-slider" />
