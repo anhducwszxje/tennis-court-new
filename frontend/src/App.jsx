@@ -1,15 +1,17 @@
-import React, { Suspense, lazy } from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import React, { Suspense, lazy, useEffect, useRef } from "react";
+import { Routes, Route, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Spin } from "antd";
 import { LoadingOutlined } from "@ant-design/icons";
 
 // layout
 import Header from "./components/layout/Header";
 import Footer from "./components/layout/Footer";
+import ChatbotWidget from "./components/chatbot/ChatbotWidget";
 
 // common
 import PrivateRoute from "./components/common/PrivateRoute";
 import ErrorBoundary from "./components/common/ErrorBoundary";
+import { useApp } from "./context/AppContext";
 
 // pages - lazy load
 const HomePage = lazy(() => import("./pages/HomePage"));
@@ -89,11 +91,61 @@ const PageLoader = () => (
   </div>
 );
 
+const ScrollToTop = () => {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+
+  return null;
+};
+
+const OAuthCallbackHandler = () => {
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const { login } = useApp();
+  const handledRef = useRef(false);
+
+  useEffect(() => {
+    if (handledRef.current) return;
+
+    const accessToken = searchParams.get('accessToken');
+    const refreshToken = searchParams.get('refreshToken');
+    const username = searchParams.get('username');
+    const email = searchParams.get('email');
+    const userId = searchParams.get('userId');
+
+    if (!accessToken || !username || !email || !userId) {
+      return;
+    }
+
+    handledRef.current = true;
+
+    login(
+      {
+        userId: Number(userId),
+        username,
+        email,
+      },
+      accessToken,
+      refreshToken || null,
+    );
+
+    navigate('/', { replace: true });
+  }, [login, navigate, searchParams]);
+
+  return null;
+};
+
 // App chính
 function App() {
   return (
     <ErrorBoundary>
       <Suspense fallback={<PageLoader />}>
+        <ScrollToTop />
+        <OAuthCallbackHandler />
+        <ChatbotWidget />
         <Routes>
           {/* ============ ADMIN ROUTES - Layout riêng (Sidebar) ============ */}
           <Route element={<PrivateRoute allowedRoles={["ADMIN"]} />}>
@@ -161,7 +213,7 @@ function App() {
                       {/* public routes */}
                       <Route path={ROUTES.HOME} element={<HomePage />} />
                       <Route path={ROUTES.LOGIN} element={<LoginPage />} />
-                      <Route path={ROUTES.LOGIN_SUCCESS} element={<LoginSuccessPage />} />
+                      <Route path={`${ROUTES.LOGIN_SUCCESS}/:suffix?`} element={<LoginSuccessPage />} />
                       <Route
                         path={ROUTES.REGISTER}
                         element={<RegisterPage />}
@@ -175,7 +227,6 @@ function App() {
                         path={ROUTES.COURT_DETAIL}
                         element={<CourtDetailPage />}
                       />
-                      <Route path={ROUTES.BOOKING} element={<BookingPage />} />
                       <Route path={ROUTES.ABOUT} element={<StaticInfoPage />} />
                       <Route path={ROUTES.CONTACT} element={<StaticInfoPage />} />
                       <Route path={ROUTES.PRICING} element={<StaticInfoPage />} />
@@ -198,6 +249,7 @@ function App() {
                           path={ROUTES.MY_BOOKINGS}
                           element={<MyBookingsHistoryPage />}
                         />
+                        <Route path={ROUTES.BOOKING} element={<BookingPage />} />
                         <Route
                           path={ROUTES.PAYMENT}
                           element={<PaymentCheckoutPage />}

@@ -612,6 +612,11 @@
   font-family: inherit;
 }
 
+.admin-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
 .admin-btn-primary {
   background: var(--infra-primary-dim);
   color: #000;

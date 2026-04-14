@@ -11,6 +11,7 @@ import {
 import { message, Modal } from 'antd';
 import { motion } from 'framer-motion';
 import api from '../../services/api';
+import paymentAPI from '../../services/paymentAPI';
 import './StaffPages.css'; // Đã đổi import sang file CSS của Staff
 
 /**
@@ -32,6 +33,24 @@ const STATUS_CLASS = {
   CANCELLED: 'cancelled',
 };
 
+const PAYMENT_STATUS_LABELS = {
+  PENDING: 'Chưa thanh toán',
+  DEPOSITED: 'Đã đặt cọc',
+  PAID: 'Đã thanh toán đủ',
+  FAILED: 'Thanh toán thất bại',
+  REFUNDED: 'Đã hoàn tiền',
+};
+
+const PAYMENT_STATUS_CLASS = {
+  PENDING: 'pending',
+  DEPOSITED: 'deposited',
+  PAID: 'paid',
+  FAILED: 'failed',
+  REFUNDED: 'refunded',
+};
+
+const normalizePaymentStatus = (paymentStatus) => paymentStatus || 'PENDING';
+
 const StaffBookings = () => {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -41,7 +60,9 @@ const StaffBookings = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
+  const [markPaidLoadingId, setMarkPaidLoadingId] = useState(null);
   const pageSize = 10;
+  const selectedPaymentStatusKey = normalizePaymentStatus(selectedBooking?.paymentStatus);
 
   // ==================== FETCH DATA ====================
   useEffect(() => {
@@ -129,6 +150,39 @@ const StaffBookings = () => {
           fetchAllBookings();
         } catch (error) {
           console.error('Error cancelling booking:', error);
+        }
+      },
+    });
+  };
+
+  const handleMarkFullPaid = (bookingId) => {
+    Modal.confirm({
+      title: 'Xác nhận thanh toán đủ',
+      content: `Đánh dấu booking #${bookingId} đã thanh toán 100%?`,
+      okText: 'Xác nhận',
+      cancelText: 'Hủy',
+      onOk: async () => {
+        try {
+          setMarkPaidLoadingId(bookingId);
+          await paymentAPI.markBookingFullPaid(bookingId);
+          message.success(`Đã cập nhật booking #${bookingId} thành thanh toán đủ`);
+
+          await fetchAllBookings();
+          setSelectedBooking((prev) => {
+            if (!prev || prev.id !== bookingId) {
+              return prev;
+            }
+            return {
+              ...prev,
+              paymentStatus: 'PAID',
+              displayStatus: 'PAID',
+            };
+          });
+        } catch (error) {
+          console.error('Error marking booking as fully paid:', error);
+          message.error('Cập nhật thanh toán thất bại');
+        } finally {
+          setMarkPaidLoadingId(null);
         }
       },
     });
@@ -412,6 +466,14 @@ const StaffBookings = () => {
                   </div>
                 </div>
               </div>
+              <div className="staff-form-group">
+                <label className="staff-form-label">Trạng thái thanh toán</label>
+                <div>
+                  <span className={`payment-status-tag ${PAYMENT_STATUS_CLASS[selectedPaymentStatusKey] || 'pending'}`}>
+                    {PAYMENT_STATUS_LABELS[selectedPaymentStatusKey] || selectedPaymentStatusKey}
+                  </span>
+                </div>
+              </div>
               {selectedBooking.note && (
                 <div className="staff-form-group">
                   <label className="staff-form-label">Ghi chú</label>
@@ -420,6 +482,19 @@ const StaffBookings = () => {
               )}
             </div>
             <div className="staff-modal-footer">
+              {selectedPaymentStatusKey === 'DEPOSITED'
+                && selectedBooking.status !== 'CANCELLED'
+                && selectedBooking.status !== 'COMPLETED' && (
+                <button
+                  className="staff-btn staff-btn-primary"
+                  disabled={markPaidLoadingId === selectedBooking.id}
+                  onClick={() => handleMarkFullPaid(selectedBooking.id)}
+                >
+                  <CheckOutlined /> {markPaidLoadingId === selectedBooking.id
+                    ? 'Đang cập nhật...'
+                    : 'Đánh dấu đã thanh toán đủ'}
+                </button>
+              )}
               {selectedBooking.status === 'PENDING' && (
                 <>
                   <button

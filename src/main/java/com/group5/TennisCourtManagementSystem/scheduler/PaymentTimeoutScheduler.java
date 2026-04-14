@@ -55,6 +55,11 @@ public class PaymentTimeoutScheduler {
                 continue;
             }
 
+            // Only auto-cancel bookings that are still waiting for payment confirmation.
+            if (booking.getStatus() != BookingStatus.PENDING) {
+                continue;
+            }
+
             List<Payment> bookingPayments = paymentRepository.findByBookingId(booking.getId());
             boolean hasSuccessPayment = bookingPayments.stream()
                     .anyMatch(p -> p.getStatus() == PaymentStatus.DEPOSITED || p.getStatus() == PaymentStatus.PAID);

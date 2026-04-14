@@ -95,7 +95,6 @@ export const AppProvider = ({ children }) => {
         const normalizedUser = normalizeUserWithToken(parsedUser, savedToken);
 
         setUser(normalizedUser);
-        setUser(normalizeUserWithToken(parsedUser, savedToken));
         setToken(savedToken);
         setRefreshToken(savedRefreshToken);
         setIsAuthenticated(true);

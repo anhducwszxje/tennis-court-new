@@ -118,6 +118,7 @@ public class BookingController {
     @GetMapping("/getTopBookings")
     public ApiResponse<List<BookingResponse>> findTop5NearestBookings() {
         List<BookingResponse> responses = bookingService.findNearestBookings();
+        enrichBookingResponsesWithPaymentInfo(responses);
         return ApiResponse.<List<BookingResponse>>builder()
                 .result(responses)
                 .build();
@@ -126,6 +127,7 @@ public class BookingController {
     @GetMapping("/getAllBookings")
     public ApiResponse<List<BookingResponse>> findAllBookings() {
         List<BookingResponse> responses = bookingService.findAllBookings();
+        enrichBookingResponsesWithPaymentInfo(responses);
         return ApiResponse.<List<BookingResponse>>builder()
                 .result(responses)
                 .build();
@@ -134,6 +136,7 @@ public class BookingController {
     @GetMapping("/getBookingByStatus")
     public ApiResponse<List<BookingResponse>> findBookingsByStatus(@RequestParam BookingStatus status) {
         List<BookingResponse> responses = bookingService.findBookingByStatus(status);
+        enrichBookingResponsesWithPaymentInfo(responses);
         return ApiResponse.<List<BookingResponse>>builder()
                 .result(responses)
                 .build();
@@ -189,6 +192,29 @@ public class BookingController {
                     .build());
         }
         return bookingResponses;
+    }
+
+    private void enrichBookingResponsesWithPaymentInfo(List<BookingResponse> responses) {
+        if (responses == null || responses.isEmpty()) {
+            return;
+        }
+
+        for (BookingResponse response : responses) {
+            if (response == null || response.getId() == null) {
+                continue;
+            }
+
+            PaymentStatus paymentStatus = paymentRepository.findTopByBookingIdOrderByCreatedAtDesc(response.getId())
+                    .map(Payment::getStatus)
+                    .orElse(null);
+
+            String displayStatus = toDisplayStatus(response.getStatus(), paymentStatus);
+            boolean allowPayment = isAllowPayment(displayStatus, response.getStartTime());
+
+            response.setPaymentStatus(paymentStatus);
+            response.setDisplayStatus(displayStatus);
+            response.setAllowPayment(allowPayment);
+        }
     }
 
     private String toDisplayStatus(BookingStatus bookingStatus, PaymentStatus paymentStatus) {

@@ -21,9 +21,7 @@ const reviewAPI = {
         formData.append('images', file);
       });
     }
-    return api.post(REVIEW_BASE, formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    });
+    return api.post(REVIEW_BASE, formData);
   },
 
   // Admin/Staff: cập nhật review

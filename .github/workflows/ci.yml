@@ -1,0 +1,167 @@
+# =============================================================================
+# CI Pipeline — Tennis Court Management System
+# =============================================================================
+# This workflow performs Continuous Integration:
+#   1. Checkout code
+#   2. Set up JDK 21
+#   3. Cache Maven dependencies
+#   4. Run unit tests (fail-fast)
+#   5. Build the JAR artifact (skip tests, already ran)
+#   6. Build & tag the Docker image
+#   7. Push the image to GitHub Container Registry (ghcr.io)
+# =============================================================================
+
+name: CI — Build, Test & Dockerize
+
+# ---------- Trigger Rules ----------
+on:
+  # Run on every pull request targeting the main branch
+  pull_request:
+    branches:
+      - main
+
+  # Run on every push (merge) to the main branch
+  push:
+    branches:
+      - main
+
+# ---------- Environment-wide defaults ----------
+env:
+  # Lowercase owner/repo image name for GHCR (must be lowercase)
+  IMAGE_NAME: ghcr.io/${{ github.repository }}
+  JAVA_VERSION: "21"
+
+# ---------- Permissions ----------
+# Principle of least privilege: only request what we need.
+permissions:
+  contents: read          # Checkout code
+  packages: write         # Push images to GHCR
+
+# ---------- CI Job ----------
+jobs:
+  build-test-dockerize:
+    name: Build, Test & Dockerize
+    runs-on: ubuntu-latest   # Use the latest Ubuntu runner
+
+    steps:
+      # ---------------------------------------------------------------
+      # 1. CHECKOUT — Clone the repository source code
+      # ---------------------------------------------------------------
+      - name: 📥 Checkout source code
+        uses: actions/checkout@v4   # Pinned to major version for stability
+
+      # ---------------------------------------------------------------
+      # 2. SET UP JDK — Install Eclipse Temurin JDK 21 (matches Dockerfile)
+      # ---------------------------------------------------------------
+      - name: ☕ Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin      # Eclipse Temurin — same distro as our Dockerfile
+          java-version: ${{ env.JAVA_VERSION }}
+
+      # ---------------------------------------------------------------
+      # 3. CACHE MAVEN — Cache the local Maven repository (~/.m2/repository)
+      #    to avoid re-downloading all dependencies on every run.
+      #    The cache key is based on the OS + hash of pom.xml.
+      #    If pom.xml hasn't changed, we get an exact cache hit.
+      # ---------------------------------------------------------------
+      - name: 📦 Cache Maven dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-
+
+      # ---------------------------------------------------------------
+      # 4. RUN UNIT TESTS — Execute `mvn test`.
+      #    If any test fails, the entire pipeline stops immediately
+      #    (default GitHub Actions behaviour on non-zero exit code).
+      #    We use the Maven Wrapper (mvnw) that ships with the project
+      #    to guarantee version consistency.
+      # ---------------------------------------------------------------
+      - name: 🧪 Run unit tests
+        run: chmod +x mvnw && ./mvnw --batch-mode --fail-at-end test
+
+      # ---------------------------------------------------------------
+      # 5. BUILD JAR — Package the application, skipping tests since
+      #    they already passed in the previous step.
+      #    --batch-mode suppresses interactive download progress for
+      #    cleaner CI logs.
+      # ---------------------------------------------------------------
+      - name: 🏗️ Build application artifact (JAR)
+        run: ./mvnw --batch-mode -DskipTests package
+
+      # ---------------------------------------------------------------
+      # 6. DOCKER METADATA — Generate dynamic tags and OCI labels.
+      #    Tags produced:
+      #      • On push to main:  `latest` + the short commit SHA
+      #      • On PR:            `pr-<number>`
+      # ---------------------------------------------------------------
+      - name: 🏷️ Generate Docker metadata (tags & labels)
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE_NAME }}
+          tags: |
+            # Tag with the short Git SHA on every event
+            type=sha,prefix=,format=short
+            # Tag as "latest" only on pushes to main
+            type=raw,value=latest,enable=${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+            # Tag with the PR number on pull requests
+            type=ref,event=pr
+
+      # ---------------------------------------------------------------
+      # 7. SET UP DOCKER BUILDX — Required for advanced build features
+      #    like layer caching.
+      # ---------------------------------------------------------------
+      - name: 🐳 Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # ---------------------------------------------------------------
+      # 8. LOG IN TO GHCR — Authenticate with GitHub Container Registry
+      #    using the built-in GITHUB_TOKEN (no extra secrets needed).
+      #    We only push on "push" events, but we still log in on PRs
+      #    to validate credentials.
+      # ---------------------------------------------------------------
+      - name: 🔑 Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}   # Automatically provided by GitHub Actions
+
+      # ---------------------------------------------------------------
+      # 9. BUILD & PUSH DOCKER IMAGE
+      #    - Uses the Dockerfile at the repo root.
+      #    - Tags come from the metadata step above.
+      #    - Only pushes on `push` events (not on PRs) to avoid
+      #      publishing unmerged code.
+      #    - Inline cache is enabled to speed up subsequent builds.
+      # ---------------------------------------------------------------
+      - name: 🚀 Build and push Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          # Push only when code is merged into main, NOT on PRs
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          # Enable BuildKit inline cache for faster rebuilds
+          cache-from: type=registry,ref=${{ env.IMAGE_NAME }}:buildcache
+          cache-to: type=registry,ref=${{ env.IMAGE_NAME }}:buildcache,mode=max,image-manifest=true
+
+      # ---------------------------------------------------------------
+      # 10. SUMMARY — Print useful info in the GitHub Actions summary
+      # ---------------------------------------------------------------
+      - name: 📋 Print image digest
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          echo "### 🐳 Docker Image Published" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Image:** \`${{ env.IMAGE_NAME }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "**Tags:**" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          echo "${{ steps.meta.outputs.tags }}" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY

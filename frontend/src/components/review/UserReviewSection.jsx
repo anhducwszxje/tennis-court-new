@@ -39,9 +39,8 @@ const UserReviewSection = ({ bookingId, courtId, courtName, onReviewSubmit }) =>
     setSubmitting(true);
     try {
       const reviewData = {
-        bookingId,
-        courtId,
-        rating,
+        bookingId: Number(bookingId),
+        rating: Number(rating),
         comment: comment.trim(),
       };
       await reviewAPI.create(reviewData, images);

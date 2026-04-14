@@ -8,6 +8,7 @@ import com.group5.TennisCourtManagementSystem.entity.User;
 import com.group5.TennisCourtManagementSystem.enums.BookingStatus;
 import com.group5.TennisCourtManagementSystem.enums.NotificationType;
 import com.group5.TennisCourtManagementSystem.exception.AppException;
+import com.group5.TennisCourtManagementSystem.exception.ErrorCode;
 import com.group5.TennisCourtManagementSystem.repository.BookingRepository;
 import com.group5.TennisCourtManagementSystem.repository.CourtRepository;
 import com.group5.TennisCourtManagementSystem.repository.UserRepository;
@@ -165,13 +166,17 @@ public class BookingServiceImpl implements BookingService {
     @Transactional
     public Booking cancelBooking(Long bookingId) {
         Booking booking = bookingRepository.findById(bookingId)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn đặt sân"));
+                .orElseThrow(() -> new AppException(ErrorCode.BOOKING_NOT_FOUND));
 
         if (LocalDateTime.now().plusHours(24).isAfter(booking.getStartTime())) {
-            throw new RuntimeException("Chỉ có thể hủy sân trước 24 giờ so với giờ bắt đầu");
+            throw new AppException(ErrorCode.BOOKING_CANNOT_CANCEL);
         }
 
+        if(booking.getStatus() == BookingStatus.COMPLETED){
+            throw new AppException(ErrorCode.BOOKING_CANNOT_CANCEL);
+        }
         BookingStatus previousStatus = booking.getStatus();
+
         booking.setStatus(BookingStatus.CANCELLED);
         Booking saved = bookingRepository.save(booking);
         notifyStatusChange(saved, previousStatus, BookingStatus.CANCELLED);
@@ -182,10 +187,10 @@ public class BookingServiceImpl implements BookingService {
     @Transactional
     public Booking confirmBooking(Long bookingId) {
         Booking booking = bookingRepository.findById(bookingId)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn đặt sân"));
+                .orElseThrow(() -> new AppException(ErrorCode.BOOKING_NOT_FOUND));
 
         if (booking.getStatus() != BookingStatus.PENDING) {
-            throw new RuntimeException("Chỉ có thể xác nhận đơn đang chờ xử lý");
+            throw new AppException(ErrorCode.BOOKING_CANNOT_CONFIRM);
         }
 
         BookingStatus previousStatus = booking.getStatus();
@@ -199,14 +204,18 @@ public class BookingServiceImpl implements BookingService {
     @Transactional
     public Booking bookingCompleted(Long bookingId) {
         Booking booking = bookingRepository.findById(bookingId)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn đặt sân"));
+                .orElseThrow(() -> new AppException(ErrorCode.BOOKING_NOT_FOUND));
 
         if (booking.getStatus() != BookingStatus.CONFIRMED) {
-            throw new RuntimeException("Chỉ có thể xác nhận đơn đang chờ xử lý");
+            throw new AppException(ErrorCode.BOOKING_CANNOT_COMPLETE);
         }
 
+        BookingStatus previousStatus = booking.getStatus();
+
         booking.setStatus(BookingStatus.COMPLETED);
-        return bookingRepository.save(booking);
+        Booking saved = bookingRepository.save(booking);
+        notifyStatusChange(saved, previousStatus, BookingStatus.COMPLETED);
+        return saved;
     }
 
     @Override
@@ -215,8 +224,8 @@ public class BookingServiceImpl implements BookingService {
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn đặt sân"));
 
-        if (booking.getStatus() != BookingStatus.CONFIRMED) {
-            throw new RuntimeException("Chỉ có thể xác nhận đơn đang chờ xử lý");
+        if (booking.getStatus() == BookingStatus.COMPLETED) {
+            throw new AppException(ErrorCode.BOOKING_CANNOT_PENDING);
         }
 
         booking.setStatus(BookingStatus.PENDING);

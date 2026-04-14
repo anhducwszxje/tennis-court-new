@@ -290,9 +290,9 @@ export const APP_INFO = {
   VERSION: '1.0.0',
   DESCRIPTION: 'Hệ thống đặt sân tennis online',
   CONTACT: {
-    EMAIL: 'contact@tenniscourt.vn',
-    PHONE: '1900 1234',
-    ADDRESS: 'Hà Nội, Việt Nam',
+    EMAIL: 'ltwsantennis@gmail.com',
+    PHONE: '1900 8989',
+    ADDRESS: 'Hà Đông, Hà Nội',
   },
   SOCIAL: {
     FACEBOOK: 'https://facebook.com/tenniscourt',

@@ -287,6 +287,63 @@ public class VNPayServiceImpl implements VNPayService {
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy giao dịch thanh toán với ID: " + paymentId));
     }
 
+    @Override
+    @Transactional
+    public Payment markBookingAsFullyPaid(Long bookingId) {
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn đặt sân với ID: " + bookingId));
+
+        if (booking.getStatus() == BookingStatus.CANCELLED) {
+            throw new RuntimeException("Đơn đặt sân đã bị hủy, không thể cập nhật thanh toán");
+        }
+        if (booking.getStatus() == BookingStatus.COMPLETED) {
+            throw new RuntimeException("Đơn đặt sân đã hoàn thành");
+        }
+
+        List<Payment> bookingPayments = paymentRepository.findByBookingId(bookingId);
+
+        Optional<Payment> latestPaidPayment = bookingPayments.stream()
+                .filter(p -> p.getStatus() == PaymentStatus.PAID)
+                .max(Comparator.comparing(Payment::getCreatedAt, Comparator.nullsLast(LocalDateTime::compareTo)));
+
+        if (latestPaidPayment.isPresent()) {
+            if (booking.getStatus() == BookingStatus.PENDING) {
+                booking.setStatus(BookingStatus.CONFIRMED);
+                bookingRepository.save(booking);
+            }
+            return latestPaidPayment.get();
+        }
+
+        double totalPrice = booking.getTotalPrice() == null ? 0D : booking.getTotalPrice();
+        double paidAmount = bookingPayments.stream()
+                .filter(p -> p.getStatus() == PaymentStatus.DEPOSITED || p.getStatus() == PaymentStatus.PAID)
+                .mapToDouble(p -> p.getAmount() == null ? 0D : p.getAmount())
+                .sum();
+
+        double remainingAmount = Math.max(totalPrice - paidAmount, 0D);
+        double amountToRecord = paidAmount > 0D ? remainingAmount : totalPrice;
+
+        Payment offlinePayment = Payment.builder()
+                .booking(booking)
+                .amount(amountToRecord)
+                .transactionId("OFFLINE-" + bookingId + "-" + System.currentTimeMillis())
+                .status(PaymentStatus.PAID)
+                .paymentType(PaymentType.FULL_PAYMENT)
+                .method("OFFLINE")
+                .paidAt(LocalDateTime.now())
+                .build();
+
+        Payment savedPayment = paymentRepository.save(offlinePayment);
+
+        if (booking.getStatus() == BookingStatus.PENDING) {
+            booking.setStatus(BookingStatus.CONFIRMED);
+            bookingRepository.save(booking);
+        }
+
+        log.info("Booking #{} marked as fully paid by staff/admin", bookingId);
+        return savedPayment;
+    }
+
     // =================== HELPER METHODS ===================
 
     /**

@@ -8,7 +8,10 @@ import {
   SafetyCertificateOutlined,
   ThunderboltOutlined,
   StarFilled,
-  EnvironmentOutlined
+  EnvironmentOutlined,
+  MailOutlined,
+  PhoneOutlined,
+  MessageOutlined
 } from '@ant-design/icons';
 import { motion } from 'framer-motion';
 import { ROUTES } from '../utils/constants';
@@ -92,7 +95,7 @@ const HomePage = () => {
   };
 
   const getImageUrl = (image) => {
-    if (!image) return 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=800'; 
+    if (!image) return 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=800';
     const url = typeof image === 'string' ? image : image.url;
     if (!url) return 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=800';
     if (url.startsWith('http')) return url;
@@ -105,6 +108,33 @@ const HomePage = () => {
     { number: '02', title: 'Chọn thời gian', description: 'Chọn ngày và khung giờ bạn muốn đặt' },
     { number: '03', title: 'Thanh toán', description: 'Thanh toán online an toàn và nhanh chóng' },
     { number: '04', title: 'Chơi tennis', description: 'Đến sân và tận hưởng trận đấu của bạn' }
+  ];
+
+  const aboutHighlights = [
+    'Vận hành chuyên nghiệp với quy trình đặt sân và xác nhận rõ ràng',
+    'Hệ thống được thiết kế theo hướng mở rộng, ổn định và dễ bảo trì',
+    'Sản phẩm được xây dựng theo định hướng học thuật gắn liền thực tiễn'
+  ];
+
+  const contactMethods = [
+    {
+      icon: <PhoneOutlined />,
+      title: 'Hotline hỗ trợ',
+      value: '1900 8989',
+      note: 'Hỗ trợ nhanh trong giờ hành chính'
+    },
+    {
+      icon: <MailOutlined />,
+      title: 'Email chăm sóc khách hàng',
+      value: 'ltwsantennis@gmail.com',
+      note: 'Phản hồi trong vòng 30 phút'
+    },
+    {
+      icon: <MessageOutlined />,
+      title: 'Địa chỉ hỗ trợ',
+      value: 'Hà Đông, Hà Nội',
+      note: 'Nhóm phát triển và vận hành tại khu vực Hà Đông'
+    }
   ];
 
 
@@ -244,34 +274,34 @@ const HomePage = () => {
                   viewport={{ once: true }}
                   transition={{ duration: 0.5, delay: index * 0.1 }}
                 >
-                    <Link to={`/courts/${court.id}`}>
-                      <Card className="court-card" hoverable>
-                        <div className="court-image">
-                          <img src={getImageUrl(court.images && court.images[0])} alt={court.name} />
-                          {court.surfaceType && <Tag className="court-type-tag">{court.surfaceType}</Tag>}
+                  <Link to={`/courts/${court.id}`}>
+                    <Card className="court-card" hoverable>
+                      <div className="court-image">
+                        <img src={getImageUrl(court.images && court.images[0])} alt={court.name} />
+                        {court.surfaceType && <Tag className="court-type-tag">{court.surfaceType}</Tag>}
+                      </div>
+                      <div className="court-content">
+                        <div className="court-rating">
+                          <StarFilled className="star-icon" />
+                          <span className="rating-value">{court.rating || '4.8'}</span>
+                          <span className="rating-count">({court.reviews || Math.floor(Math.random() * 100) + 50} đánh giá)</span>
                         </div>
-                        <div className="court-content">
-                          <div className="court-rating">
-                            <StarFilled className="star-icon" />
-                            <span className="rating-value">{court.rating || '4.8'}</span>
-                            <span className="rating-count">({court.reviews || Math.floor(Math.random() * 100) + 50} đánh giá)</span>
+                        <h3 className="court-name">{court.name}</h3>
+                        <p className="court-location">
+                          <EnvironmentOutlined /> {court.address}
+                        </p>
+                        <div className="court-footer">
+                          <div className="court-price">
+                            {court.pricePerHour ? court.pricePerHour.toLocaleString() : 0}đ
+                            <span>/giờ</span>
                           </div>
-                          <h3 className="court-name">{court.name}</h3>
-                          <p className="court-location">
-                            <EnvironmentOutlined /> {court.address}
-                          </p>
-                          <div className="court-footer">
-                            <div className="court-price">
-                              {court.pricePerHour ? court.pricePerHour.toLocaleString() : 0}đ
-                              <span>/giờ</span>
-                            </div>
-                            <Button type="primary" size="small">
-                              Đặt ngay
-                            </Button>
-                          </div>
+                          <Button type="primary" size="small">
+                            Đặt ngay
+                          </Button>
                         </div>
-                      </Card>
-                    </Link>
+                      </div>
+                    </Card>
+                  </Link>
                 </motion.div>
               </Col>
             ))}
@@ -365,6 +395,121 @@ const HomePage = () => {
               <Col span={24} style={{ textAlign: 'center', color: '#888', padding: 40 }}>Chưa có đánh giá nào</Col>
             )}
           </Row>
+        </div>
+      </section>
+
+      {/* ==================== ABOUT SECTION ==================== */}
+      <section className="about-section section">
+        <div className="container">
+          <Row gutter={[32, 32]} align="middle">
+            <Col xs={24} lg={12}>
+              <motion.div
+                initial={{ opacity: 0, x: -40 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.6 }}
+                className="about-content"
+              >
+                <span className="section-subtitle">Giới thiệu</span>
+                <h2 className="about-title">
+                  Nền tảng đặt sân <span className="text-primary">chuyên nghiệp</span>
+                </h2>
+                <p className="about-description">
+                  TennisCourt là hệ thống đặt sân trực tuyến được phát triển theo định hướng chuyên nghiệp,
+                  tập trung vào trải nghiệm người dùng, tính minh bạch dữ liệu và khả năng vận hành ổn định.
+                  Nền tảng cho phép người chơi dễ dàng tra cứu sân, chọn khung giờ phù hợp, theo dõi lịch sử
+                  đặt sân và nhận thông báo tức thời trong suốt quá trình sử dụng.
+                </p>
+                <p className="about-description">
+                  Đồng thời, đây cũng là bài tập lớn môn Lập trình Web của Nhóm 5. Toàn bộ giao diện,
+                  luồng nghiệp vụ và cấu trúc hệ thống được nhóm đầu tư nghiêm túc với tinh thần học thuật
+                  và tính ứng dụng thực tế cao, nhằm tạo ra một sản phẩm chỉn chu, rõ ràng và sẵn sàng mở rộng.
+                </p>
+
+                <div className="about-highlights">
+                  {aboutHighlights.map((item) => (
+                    <div key={item} className="about-highlight-item">
+                      <CheckCircleOutlined />
+                      <span>{item}</span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="about-actions">
+                  <Link to={ROUTES.ABOUT}>
+                    <Button type="primary" size="large" className="btn-about-primary">
+                      Xem thêm về chúng tôi
+                      <ArrowRightOutlined />
+                    </Button>
+                  </Link>
+                </div>
+              </motion.div>
+            </Col>
+
+            <Col xs={24} lg={12}>
+              <motion.div
+                initial={{ opacity: 0, x: 40 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.6 }}
+                className="about-media-grid"
+              >
+                <img
+                  src="https://images.unsplash.com/photo-1542144582-1ba00456b5e3?auto=format&fit=crop&w=1000&q=80"
+                  alt="Sân tennis chuyên nghiệp"
+                  className="about-image-large"
+                  onError={(event) => {
+                    event.currentTarget.src = 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=1200&q=80';
+                  }}
+                />
+              </motion.div>
+            </Col>
+          </Row>
+        </div>
+      </section>
+
+      {/* ==================== CONTACT SECTION ==================== */}
+      <section className="contact-section section">
+        <div className="container">
+          <motion.div
+            className="section-title"
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.5 }}
+          >
+            <span className="section-subtitle">Liên hệ</span>
+            <h2>Cần hỗ trợ? <span className="text-primary">Liên hệ ngay</span></h2>
+            <p>Đội ngũ TennisCourt luôn sẵn sàng hỗ trợ bạn trong quá trình đặt sân và thanh toán</p>
+          </motion.div>
+
+          <Row gutter={[24, 24]}>
+            {contactMethods.map((method, index) => (
+              <Col xs={24} md={8} key={method.title}>
+                <motion.div
+                  className="contact-card"
+                  initial={{ opacity: 0, y: 24 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.45, delay: index * 0.1 }}
+                >
+                  <div className="contact-card-icon">{method.icon}</div>
+                  <h3>{method.title}</h3>
+                  <p className="contact-card-value">{method.value}</p>
+                  <span className="contact-card-note">{method.note}</span>
+                </motion.div>
+              </Col>
+            ))}
+          </Row>
+
+          <div className="contact-actions">
+            <Link to={ROUTES.CONTACT}>
+              <Button size="large" className="btn-contact-outline">
+                Trang liên hệ chi tiết
+                <ArrowRightOutlined />
+              </Button>
+            </Link>
+          </div>
         </div>
       </section>
 
