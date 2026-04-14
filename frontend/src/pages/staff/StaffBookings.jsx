@@ -99,9 +99,9 @@ const StaffBookings = () => {
           } else if (newStatus === 'CANCELLED') {
             await api.put(`/bookings/${booking.id}/cancel`);
           } else if (newStatus === 'COMPLETED') {
-            await api.put(`/bookings/${booking.id}/cancel`); // *Lưu ý: Chỗ này có thể bạn cần sửa thành API /complete
+            await api.put(`/bookings/${booking.id}/complete`); 
           } else if (newStatus === 'PENDING') {
-            await api.put(`/bookings/${booking.id}/cancel`); // *Lưu ý: Chỗ này có thể bạn cần sửa thành API /pending
+            await api.put(`/bookings/${booking.id}/pending`); 
           } else {
             // Fallback nếu backend có API cập nhật trạng thái chung
             await api.put(`/bookings/${booking.id}/status`, { status: newStatus });
