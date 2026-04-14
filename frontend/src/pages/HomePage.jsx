@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Row, Col, Button, Card, Rate, Tag } from 'antd';
+import { Row, Col, Button, Card, Rate, Tag, Carousel } from 'antd';
 import {
   ArrowRightOutlined,
   CheckCircleOutlined,
@@ -73,10 +73,27 @@ const HomePage = () => {
   const fetchCourts = async () => {
     try {
       const response = await courtAPI.getAll({}, { meta: { suppressGlobalError: true } });
-      // API returns { code, result: [...] } — result is a flat array
       const list = response?.result || response || [];
       const arr = Array.isArray(list) ? list : (list.content || []);
-      setCourts(arr.slice(0, 4));
+      const sliced = arr.slice(0, 4);
+
+      // Fetch rating cho từng sân
+      const courtsWithRatings = await Promise.all(sliced.map(async (court) => {
+        try {
+          const [resAvg, resCount] = await Promise.all([
+            reviewAPI.getAverageRatingByCourtId(court.id),
+            reviewAPI.countReviewsByCourtId(court.id)
+          ]);
+          return {
+            ...court,
+            rating: resAvg?.result > 0 ? Number(resAvg.result).toFixed(1) : 0,
+            reviewCount: resCount?.result || 0
+          };
+        } catch (err) {
+          return { ...court, rating: 0, reviewCount: 0 };
+        }
+      }));
+      setCourts(courtsWithRatings);
     } catch (error) {
       console.error('Failed to fetch courts: ', error);
     }
@@ -86,9 +103,9 @@ const HomePage = () => {
     try {
       const response = await reviewAPI.getAll({ meta: { suppressGlobalError: true } });
       const list = response?.result || [];
-      // Lấy tối đa 3 review có rating >= 4 làm testimonial
-      const good = list.filter(r => r.rating >= 4).slice(0, 3);
-      setTestimonials(good.length > 0 ? good : list.slice(0, 3));
+      // Lấy tối đa 10 review có rating >= 4 làm testimonial
+      const good = list.filter(r => r.rating >= 4).slice(0, 10);
+      setTestimonials(good.length > 0 ? good : list.slice(0, 10));
     } catch (error) {
       console.error('Failed to fetch reviews: ', error);
     }
@@ -267,14 +284,15 @@ const HomePage = () => {
 
           <Row gutter={[32, 32]}>
             {courts.map((court, index) => (
-              <Col xs={24} sm={12} lg={8} key={court.id}>
+              <Col xs={24} sm={12} lg={6} key={court.id}>
                 <motion.div
                   initial={{ opacity: 0, y: 30 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ duration: 0.5, delay: index * 0.1 }}
+                  style={{ height: '100%' }}
                 >
-                  <Link to={`/courts/${court.id}`}>
+                  <Link to={`/courts/${court.id}`} style={{ display: 'block', height: '100%' }}>
                     <Card className="court-card" hoverable>
                       <div className="court-image">
                         <img src={getImageUrl(court.images && court.images[0])} alt={court.name} />
@@ -283,8 +301,8 @@ const HomePage = () => {
                       <div className="court-content">
                         <div className="court-rating">
                           <StarFilled className="star-icon" />
-                          <span className="rating-value">{court.rating || '4.8'}</span>
-                          <span className="rating-count">({court.reviews || Math.floor(Math.random() * 100) + 50} đánh giá)</span>
+                          <span className="rating-value">{court.rating || 0}</span>
+                          <span className="rating-count">({court.reviewCount || 0} đánh giá)</span>
                         </div>
                         <h3 className="court-name">{court.name}</h3>
                         <p className="court-location">
@@ -368,33 +386,42 @@ const HomePage = () => {
             <p>Hàng nghìn khách hàng đã tin tưởng và sử dụng dịch vụ của chúng tôi</p>
           </motion.div>
 
-          <Row gutter={[32, 32]}>
-            {testimonials.length > 0 ? testimonials.map((review, index) => (
-              <Col xs={24} md={8} key={review.id || index}>
-                <motion.div
-                  className="testimonial-card"
-                  initial={{ opacity: 0, y: 30 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.5, delay: index * 0.1 }}
-                >
-                  <div className="testimonial-content">
-                    <Rate disabled defaultValue={review.rating} className="testimonial-rating" />
-                    <p className="testimonial-text">"{review.comment}"</p>
-                  </div>
-                  <div className="testimonial-author">
-                    <img src={review.avatarUrl || `https://randomuser.me/api/portraits/men/${(review.id || index) % 10 + 1}.jpg`} alt={review.userName} className="author-avatar" />
-                    <div className="author-info">
-                      <h4 className="author-name">{review.userName || 'Khách hàng'}</h4>
-                      <span className="author-role">{review.courtName || 'Tennis Player'}</span>
-                    </div>
-                  </div>
-                </motion.div>
-              </Col>
-            )) : (
-              <Col span={24} style={{ textAlign: 'center', color: '#888', padding: 40 }}>Chưa có đánh giá nào</Col>
-            )}
-          </Row>
+          {testimonials.length > 0 ? (
+            <Carousel autoplay infinite slidesToShow={3} dots={true} arrows={true} draggable={true} responsive={[
+              { breakpoint: 1024, settings: { slidesToShow: 3 } },
+              { breakpoint: 768, settings: { slidesToShow: 2 } },
+              { breakpoint: 576, settings: { slidesToShow: 1 } },
+            ]}>
+              {testimonials.map((review, index) => (
+                <div key={review.id || index} style={{ padding: '0 16px', height: '100%' }}>
+                  <Link to={ROUTES.COURTS + '/' + review.courtId} draggable="false" style={{ display: 'block', height: '100%' }}>
+                    <motion.div
+                      className="testimonial-card"
+                      style={{ margin: '16px 0' }}
+                      initial={{ opacity: 0, y: 30 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true }}
+                      transition={{ duration: 0.5, delay: index * 0.1 }}
+                    >
+                      <div className="testimonial-content">
+                        <Rate disabled allowHalf defaultValue={review.rating} className="testimonial-rating" />
+                        <p className="testimonial-text">"{review.comment}"</p>
+                      </div>
+                      <div className="testimonial-author">
+                        <img src={review.avatarUrl || `https://randomuser.me/api/portraits/men/${(review.id || index) % 10 + 1}.jpg`} alt={review.username || review.userName} className="author-avatar" draggable="false" />
+                        <div className="author-info">
+                          <h4 className="author-name">{review.username || review.userName || 'Khách hàng'}</h4>
+                          <span className="author-role">{review.courtName || 'Tennis Player'}</span>
+                        </div>
+                      </div>
+                    </motion.div>
+                  </Link>
+                </div>
+              ))}
+            </Carousel>
+          ) : (
+            <div style={{ textAlign: 'center', color: '#888', padding: 40 }}>Chưa có đánh giá nào</div>
+          )}
         </div>
       </section>
 

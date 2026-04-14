@@ -204,6 +204,9 @@
   border-radius: 16px !important;
   overflow: hidden;
   transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  height: 100%;
+  display: flex !important;
+  flex-direction: column;
 }
 
 .courts-page .court-card:hover {
@@ -250,6 +253,9 @@
 
 .courts-page .court-content {
   padding: 16px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
 }
 
 .courts-page .court-rating {
@@ -305,6 +311,7 @@
   justify-content: space-between;
   padding-top: 12px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
+  margin-top: auto;
 }
 
 .courts-page .court-price {

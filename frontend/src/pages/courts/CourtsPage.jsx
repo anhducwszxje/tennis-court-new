@@ -6,6 +6,7 @@ import { motion } from 'framer-motion';
 import useFetch from '../../hooks/useFetch';
 import { useApp } from '../../context/AppContext';
 import courtAPI from '../../services/courtAPI';
+import reviewAPI from '../../services/reviewAPI';
 import { ROUTES, SURFACE_TYPE_LABELS } from '../../utils/constants';
 import './CourtsPage.css';
 
@@ -132,7 +133,35 @@ const CourtsPage = () => {
     },
   ];
 
-  const displayCourts = courts || sampleCourts;
+  const [displayCourts, setDisplayCourts] = useState([]);
+
+  useEffect(() => {
+    const list = courts || sampleCourts;
+    if (!list || list.length === 0) {
+      setDisplayCourts([]);
+      return;
+    }
+    const fetchRatings = async () => {
+      const updated = await Promise.all(list.map(async (court) => {
+        if (!court.id) return court;
+        try {
+          const [resAvg, resCount] = await Promise.all([
+            reviewAPI.getAverageRatingByCourtId(court.id),
+            reviewAPI.countReviewsByCourtId(court.id)
+          ]);
+          return {
+            ...court,
+            rating: resAvg?.result > 0 ? Number(resAvg.result).toFixed(1) : 0,
+            reviewCount: resCount?.result || 0
+          };
+        } catch {
+          return { ...court, rating: 0, reviewCount: 0 };
+        }
+      }));
+      setDisplayCourts(updated);
+    };
+    fetchRatings();
+  }, [courts]);
 
   const getImageUrl = (url) => {
     if (!url) return null;
@@ -163,8 +192,8 @@ const CourtsPage = () => {
             <div className="court-content">
               <div className="court-rating">
                 <StarFilled className="star-icon" />
-                <span className="rating-value">{court.rating || 4.5}</span>
-                <span className="rating-count">({court.reviewCount || 0})</span>
+                <span className="rating-value">{court.rating || 0}</span>
+                <span className="rating-count">({court.reviewCount || 0} đánh giá)</span>
               </div>
               <h3 className="court-name">{court.name}</h3>
               <p className="court-location">

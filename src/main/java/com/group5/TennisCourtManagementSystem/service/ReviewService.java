@@ -19,4 +19,8 @@ public interface ReviewService {
     void deleteReview(Long id);
 
     List<ReviewResponse> getReviewsByCourtId(Long courtId);
+    
+    Double getAverageRatingByCourtId(Long courtId);
+
+    Long countReviewsByCourtId(Long courtId);
 }

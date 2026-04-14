@@ -299,6 +299,9 @@
   border-radius: var(--radius-lg) !important;
   overflow: hidden;
   transition: all 0.3s ease;
+  height: 100%;
+  display: flex !important;
+  flex-direction: column;
 }
 
 .court-card:hover {
@@ -342,6 +345,9 @@
 
 .court-content {
   padding: 20px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
 }
 
 .court-rating {
@@ -390,6 +396,7 @@
   justify-content: space-between;
   padding-top: 16px;
   border-top: 1px solid var(--border-color);
+  margin-top: auto;
 }
 
 .court-price {
@@ -504,6 +511,20 @@
   display: flex;
   flex-direction: column;
   transition: all 0.3s ease;
+  user-select: none;
+}
+
+/* Fix Carousel Slides Equal Height */
+.ant-carousel .slick-track {
+  display: flex !important;
+}
+.ant-carousel .slick-slide {
+  height: auto !important;
+}
+.ant-carousel .slick-slide > div {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
 }
 
 .testimonial-card:hover {

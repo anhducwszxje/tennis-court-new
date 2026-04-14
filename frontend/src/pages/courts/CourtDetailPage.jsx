@@ -67,24 +67,30 @@ const CourtDetailPage = () => {
     };
 
   const [reviews, setReviews] = useState([]);
+  const [avgRating, setAvgRating] = useState(0);
+  const [reviewCount, setReviewCount] = useState(0);
   const [loadingReviews, setLoadingReviews] = useState(false);
 
   useEffect(() => {
     if (courtId) {
-      const fetchReviews = async () => {
+      const fetchReviewData = async () => {
         setLoadingReviews(true);
         try {
-          const res = await reviewAPI.getByCourtId(courtId);
-          if (res?.result) {
-            setReviews(res.result);
-          }
+          const [resReviews, resAvg, resCount] = await Promise.all([
+            reviewAPI.getByCourtId(courtId),
+            reviewAPI.getAverageRatingByCourtId(courtId),
+            reviewAPI.countReviewsByCourtId(courtId)
+          ]);
+          if (resReviews?.result) setReviews(resReviews.result);
+          if (resAvg?.result !== undefined && resAvg?.result !== null) setAvgRating(Number(resAvg.result).toFixed(1));
+          if (resCount?.result !== undefined && resCount?.result !== null) setReviewCount(resCount.result);
         } catch (err) {
-          console.error("Failed to fetch reviews", err);
+          console.error("Failed to fetch review data", err);
         } finally {
           setLoadingReviews(false);
         }
       };
-      fetchReviews();
+      fetchReviewData();
     }
   }, [courtId]);
 
@@ -185,8 +191,8 @@ const CourtDetailPage = () => {
                   <h1 className="court-title">{displayCourt.name}</h1>
                   <div className="court-rating-section">
                     <StarFilled className="star-icon" />
-                    <span className="rating-value">{displayCourt.rating || 4.5}</span>
-                    <span className="rating-count">({displayCourt.reviewCount || 0} đánh giá)</span>
+                    <span className="rating-value">{avgRating > 0 ? avgRating : 0}</span>
+                    <span className="rating-count">({reviewCount} đánh giá)</span>
                   </div>
                 </div>
 
@@ -296,10 +302,10 @@ const CourtDetailPage = () => {
                 <div className="tab-content">
                   <div className="reviews-header">
                     <div className="overall-rating">
-                      <div className="rating-number">{displayCourt.rating || 4.5}</div>
-                      <Rate disabled defaultValue={displayCourt.rating || 4.5} />
+                      <div className="rating-number">{avgRating > 0 ? avgRating : 0}</div>
+                      <Rate disabled allowHalf value={Number(avgRating) || 0} />
                       <div className="rating-text">
-                        Dựa trên {reviews.length} đánh giá
+                        Dựa trên {reviewCount} đánh giá
                       </div>
                     </div>
                   </div>
@@ -315,7 +321,7 @@ const CourtDetailPage = () => {
                           <div className="review-header">
                             <Avatar icon={<UserOutlined />} src={review.avatarUrl} />
                             <div className="review-user-info">
-                              <span className="user-name">{review.userName || 'Người dùng'}</span>
+                              <span className="user-name">{review.username || 'Người dùng'}</span>
                               <Rate disabled defaultValue={review.rating} />
                             </div>
                             <span className="review-date">{review.createdAt ? new Date(review.createdAt).toLocaleDateString('vi-VN') : 'Gần đây'}</span>
