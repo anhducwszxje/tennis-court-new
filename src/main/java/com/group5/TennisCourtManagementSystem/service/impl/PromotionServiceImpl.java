@@ -129,8 +129,9 @@ public class PromotionServiceImpl implements PromotionService {
         if (promotionCode != null && !promotionCode.isBlank()) {
             promotion = promotionRepository.findByPromotionCode(promotionCode)
                     .orElseThrow(() -> new AppException(ErrorCode.PROMOTION_CODE_INVALID));
-            if (!isEligible(promotion, booking)) {
-                throw new AppException(ErrorCode.PROMOTION_NOT_ELIGIBLE);
+            String reason = getIneligibleReason(promotion, booking);
+            if (reason != null) {
+                throw new IllegalArgumentException(reason);
             }
         } else {
             PromotionResponse best = getBestPromotion(bookingId);
@@ -178,12 +179,26 @@ public class PromotionServiceImpl implements PromotionService {
             return false;
         }
 
-        if (promotion.getTimeStart() != null
-                && booking.getStartTime().toLocalTime().isBefore(promotion.getTimeStart())) {
-            return false;
-        }
-        if (promotion.getTimeEnd() != null && booking.getEndTime().toLocalTime().isAfter(promotion.getTimeEnd())) {
-            return false;
+        if (promotion.getTimeStart() != null || promotion.getTimeEnd() != null) {
+            java.time.LocalTime bookingStart = booking.getStartTime().toLocalTime();
+            java.time.LocalTime bookingEnd = booking.getEndTime().toLocalTime();
+            java.time.LocalTime promoStart = promotion.getTimeStart();
+            java.time.LocalTime promoEnd = promotion.getTimeEnd();
+
+            if (promoStart != null && promoEnd != null) {
+                boolean isOvernightRange = promoEnd.isBefore(promoStart) || promoEnd.equals(java.time.LocalTime.MIDNIGHT);
+
+                if (isOvernightRange) {
+                    boolean startOk = !bookingStart.isBefore(promoStart) || bookingStart.isBefore(promoEnd);
+                    if (!startOk) return false;
+                } else {
+                    if (bookingStart.isBefore(promoStart)) return false;
+                    if (bookingEnd.isAfter(promoEnd)) return false;
+                }
+            } else {
+                if (promoStart != null && bookingStart.isBefore(promoStart)) return false;
+                if (promoEnd != null && !promoEnd.equals(java.time.LocalTime.MIDNIGHT) && bookingEnd.isAfter(promoEnd)) return false;
+            }
         }
 
         // Ngày tạo booking
@@ -197,17 +212,28 @@ public class PromotionServiceImpl implements PromotionService {
             if (createdDate.isBefore(promotion.getStartDate()) || createdDate.isAfter(promotion.getEndDate()))
                 return false;
 
+            // Check tổng số lần sử dụng toàn hệ thống
             if (promotion.getUsageLimitTotal() != null) {
                 long used = promotionUsageRepository.countByPromotionId(promotion.getId());
                 if (used >= promotion.getUsageLimitTotal())
                     return false;
             }
 
-            // theo đợt: 1 user chỉ dùng đc 1 mã 1 đợt
-            boolean usedByUser = promotionUsageRepository.existsByPromotionIdAndUserUserID(
-                    promotion.getId(), booking.getUser().getUserID());
-            if (usedByUser)
-                return false;
+            // Check giới hạn mỗi user (tổng cộng cho cả đợt)
+            if (promotion.getUsageLimitPerUserTotal() != null) {
+                long usedByThisUser = promotionUsageRepository.countByPromotionIdAndUserUserID(
+                        promotion.getId(), booking.getUser().getUserID());
+                if (usedByThisUser >= promotion.getUsageLimitPerUserTotal())
+                    return false;
+            }
+
+            // Mặc định: 1 user chỉ dùng 1 mã FREE trong đợt LIMITED (nếu ko set limit)
+            if (promotion.getUsageLimitPerUserTotal() == null) {
+                boolean usedByUser = promotionUsageRepository.existsByPromotionIdAndUserUserID(
+                        promotion.getId(), booking.getUser().getUserID());
+                if (usedByUser)
+                    return false;
+            }
         }
 
         if (promotion.getPromotionType() == PromotionType.UNLIMITED) {
@@ -216,13 +242,128 @@ public class PromotionServiceImpl implements PromotionService {
             if (promotion.getEndDate() != null && createdDate.isAfter(promotion.getEndDate()))
                 return false;
 
-            // vô thời hạn: 1 user giới hạn 1 lần / ngày (reset ngày mới)
-            boolean usedToday = promotionUsageRepository.existsByPromotionIdAndUserUserIDAndUsedDate(
-                    promotion.getId(), booking.getUser().getUserID(), createdDate);
-            if (usedToday)
-                return false;
+            // Check giới hạn mỗi user TỪNG ngày
+            if (promotion.getUsageLimitPerUserPerDay() != null) {
+                long usedToday = promotionUsageRepository.countByPromotionIdAndUserUserIDAndUsedDate(
+                        promotion.getId(), booking.getUser().getUserID(), createdDate);
+                if (usedToday >= promotion.getUsageLimitPerUserPerDay())
+                    return false;
+            } else {
+                // Mặc định: 1 user giới hạn 1 lần / ngày
+                boolean usedToday = promotionUsageRepository.existsByPromotionIdAndUserUserIDAndUsedDate(
+                        promotion.getId(), booking.getUser().getUserID(), createdDate);
+                if (usedToday)
+                    return false;
+            }
+
+            // Check giới hạn mỗi user tổng cộng (nếu có)
+            if (promotion.getUsageLimitPerUserTotal() != null) {
+                long totalUsedByUser = promotionUsageRepository.countByPromotionIdAndUserUserID(
+                        promotion.getId(), booking.getUser().getUserID());
+                if (totalUsedByUser >= promotion.getUsageLimitPerUserTotal())
+                    return false;
+            }
         }
 
         return true;
+    }
+
+    /**
+     * Trả về lý do không hợp lệ (tiếng Việt) hoặc null nếu hợp lệ.
+     * Dùng khi user chọn mã rõ ràng → cần báo lỗi cụ thể.
+     */
+    private String getIneligibleReason(Promotion promotion, Booking booking) {
+        if (promotion.getStatus() != PromotionStatus.ACTIVE)
+            return "Mã khuyến mãi đã ngừng hoạt động.";
+        if (promotion.getPromotionType() == null)
+            return "Mã khuyến mãi không hợp lệ.";
+
+        if (promotion.getMinBookingValue() != null && booking.getTotalPrice() < promotion.getMinBookingValue()) {
+            return String.format("Đơn tối thiểu %,.0fđ mới áp dụng được mã này (đơn hiện tại: %,.0fđ).",
+                    promotion.getMinBookingValue(), booking.getTotalPrice());
+        }
+
+        // Check khung giờ
+        if (promotion.getTimeStart() != null || promotion.getTimeEnd() != null) {
+            java.time.LocalTime bookingStart = booking.getStartTime().toLocalTime();
+            java.time.LocalTime promoStart = promotion.getTimeStart();
+            java.time.LocalTime promoEnd = promotion.getTimeEnd();
+
+            if (promoStart != null && promoEnd != null) {
+                boolean isOvernightRange = promoEnd.isBefore(promoStart) || promoEnd.equals(java.time.LocalTime.MIDNIGHT);
+                if (isOvernightRange) {
+                    boolean startOk = !bookingStart.isBefore(promoStart) || bookingStart.isBefore(promoEnd);
+                    if (!startOk)
+                        return String.format("Mã này chỉ áp dụng trong khung giờ %s - %s. Giờ đặt sân của bạn (%s) nằm ngoài khung giờ.",
+                                promoStart, promoEnd, bookingStart);
+                } else {
+                    java.time.LocalTime bookingEnd = booking.getEndTime().toLocalTime();
+                    if (bookingStart.isBefore(promoStart) || bookingEnd.isAfter(promoEnd))
+                        return String.format("Mã này chỉ áp dụng trong khung giờ %s - %s. Giờ đặt sân của bạn (%s-%s) nằm ngoài khung giờ.",
+                                promoStart, promoEnd, bookingStart, bookingEnd);
+                }
+            } else {
+                if (promoStart != null && bookingStart.isBefore(promoStart))
+                    return String.format("Mã này chỉ áp dụng từ %s trở đi.", promoStart);
+            }
+        }
+
+        LocalDate createdDate = booking.getCreatedAt() != null
+                ? booking.getCreatedAt().toLocalDate()
+                : LocalDate.now();
+
+        if (promotion.getPromotionType() == PromotionType.LIMITED) {
+            if (promotion.getStartDate() == null || promotion.getEndDate() == null)
+                return "Mã khuyến mãi chưa được cấu hình ngày áp dụng.";
+            if (createdDate.isBefore(promotion.getStartDate()))
+                return String.format("Mã khuyến mãi chưa bắt đầu (có hiệu lực từ %s).", promotion.getStartDate());
+            if (createdDate.isAfter(promotion.getEndDate()))
+                return String.format("Mã khuyến mãi đã hết hạn (hết hạn ngày %s).", promotion.getEndDate());
+
+            if (promotion.getUsageLimitTotal() != null) {
+                long used = promotionUsageRepository.countByPromotionId(promotion.getId());
+                if (used >= promotion.getUsageLimitTotal())
+                    return "Mã khuyến mãi đã hết lượt sử dụng trên toàn hệ thống.";
+            }
+            if (promotion.getUsageLimitPerUserTotal() != null) {
+                long usedByThisUser = promotionUsageRepository.countByPromotionIdAndUserUserID(
+                        promotion.getId(), booking.getUser().getUserID());
+                if (usedByThisUser >= promotion.getUsageLimitPerUserTotal())
+                    return String.format("Bạn đã dùng mã này %d/%d lần cho phép.", usedByThisUser, promotion.getUsageLimitPerUserTotal());
+            }
+            if (promotion.getUsageLimitPerUserTotal() == null) {
+                boolean usedByUser = promotionUsageRepository.existsByPromotionIdAndUserUserID(
+                        promotion.getId(), booking.getUser().getUserID());
+                if (usedByUser)
+                    return "Bạn đã sử dụng mã khuyến mãi này rồi (mỗi người chỉ dùng 1 lần).";
+            }
+        }
+
+        if (promotion.getPromotionType() == PromotionType.UNLIMITED) {
+            if (promotion.getStartDate() != null && createdDate.isBefore(promotion.getStartDate()))
+                return String.format("Mã khuyến mãi chưa bắt đầu (có hiệu lực từ %s).", promotion.getStartDate());
+            if (promotion.getEndDate() != null && createdDate.isAfter(promotion.getEndDate()))
+                return String.format("Mã khuyến mãi đã hết hạn (hết hạn ngày %s).", promotion.getEndDate());
+
+            if (promotion.getUsageLimitPerUserPerDay() != null) {
+                long usedToday = promotionUsageRepository.countByPromotionIdAndUserUserIDAndUsedDate(
+                        promotion.getId(), booking.getUser().getUserID(), createdDate);
+                if (usedToday >= promotion.getUsageLimitPerUserPerDay())
+                    return String.format("Bạn đã dùng mã này %d/%d lần trong hôm nay.", usedToday, promotion.getUsageLimitPerUserPerDay());
+            } else {
+                boolean usedToday = promotionUsageRepository.existsByPromotionIdAndUserUserIDAndUsedDate(
+                        promotion.getId(), booking.getUser().getUserID(), createdDate);
+                if (usedToday)
+                    return "Bạn đã sử dụng mã này hôm nay rồi (mỗi ngày chỉ dùng 1 lần).";
+            }
+            if (promotion.getUsageLimitPerUserTotal() != null) {
+                long totalUsedByUser = promotionUsageRepository.countByPromotionIdAndUserUserID(
+                        promotion.getId(), booking.getUser().getUserID());
+                if (totalUsedByUser >= promotion.getUsageLimitPerUserTotal())
+                    return String.format("Bạn đã hết lượt sử dụng mã này (%d/%d lần).", totalUsedByUser, promotion.getUsageLimitPerUserTotal());
+            }
+        }
+
+        return null; // Hợp lệ
     }
 }

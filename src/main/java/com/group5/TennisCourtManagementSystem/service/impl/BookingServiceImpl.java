@@ -65,11 +65,19 @@ public class BookingServiceImpl implements BookingService {
 
         booking = bookingRepository.save(booking);
 
-        try {
+        // Nếu user chọn mã promotion rõ ràng → phải apply thành công, không nuốt lỗi
+        if (promotionCode != null && !promotionCode.isBlank()) {
+            // Throws AppException nếu mã không hợp lệ → booking sẽ rollback do @Transactional
             promotionService.applyPromotionToBooking(booking.getId(), promotionCode);
             booking = bookingRepository.findById(booking.getId()).orElse(booking);
-        } catch (AppException e) {
-            log.warn("Apply promotion skipped for bookingId={}: {}", booking.getId(), e.getMessage());
+        } else {
+            // Auto-apply: tìm mã tốt nhất, nếu không có thì bỏ qua
+            try {
+                promotionService.applyPromotionToBooking(booking.getId(), null);
+                booking = bookingRepository.findById(booking.getId()).orElse(booking);
+            } catch (AppException e) {
+                log.warn("Auto-apply promotion skipped for bookingId={}: {}", booking.getId(), e.getMessage());
+            }
         }
 
         safeSendNotification(

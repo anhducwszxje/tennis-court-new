@@ -124,6 +124,13 @@
   color: var(--infra-on-surface-variant, #666);
 }
 
+.voucher-card-saving {
+  font-size: 11px;
+  font-weight: 700;
+  color: #52c41a;
+  margin-bottom: 2px;
+}
+
 .voucher-card-expiry {
   font-size: 10px;
   color: var(--infra-on-surface-variant, #666);
@@ -210,6 +217,40 @@
 
 .voucher-remove:hover {
   opacity: 0.8;
+}
+
+/* ==================== DISABLED VOUCHER CARDS ==================== */
+.voucher-card.disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  border-color: var(--infra-outline-variant, #2a2a2a);
+  background: var(--infra-surface-container-high, #1a1a1a);
+  filter: grayscale(40%);
+}
+
+.voucher-card.disabled:hover {
+  border-color: var(--infra-outline-variant, #2a2a2a);
+  background: var(--infra-surface-container-high, #1a1a1a);
+  transform: none;
+}
+
+.voucher-card-badge.badge-disabled {
+  background: rgba(100, 100, 100, 0.15);
+  color: #666;
+}
+
+.voucher-card-ineligible {
+  font-size: 11px;
+  font-weight: 700;
+  color: #ff4d4f;
+  margin-top: 2px;
+  display: flex;
+  align-items: center;
+}
+
+.voucher-check-disabled {
+  font-size: 20px;
+  color: #555;
 }
 
 /* Theme-light overrides */
