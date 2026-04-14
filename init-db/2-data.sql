@@ -25,6 +25,17 @@ VALUES
 (9, 'Bảo trì hệ thống (Tạm khóa)', 'FREESLOT', 'PERCENTAGE', 100.0, 0, 'UNLIMITED', '2024-01-01', NULL, 1, 'INACTIVE'),
 (10, 'Khai trương cơ sở mới', 'GRANDOPEN', 'PERCENTAGE', 50.0, 0, 'LIMITED', '2024-04-01', '2024-04-30', 1, 'ACTIVE');
 
+-- 2. Insert 6 Users (Required for Bookings & Reviews)
+INSERT INTO users (user_id, username, email, password, first_name, last_name, phone_number, role) 
+VALUES 
+(1, 'admin', 'admin@tennis.com', '$2a$10$Xk.v/P/U6P.vUoGvGvGvGvGvGvGvGvGvGvGvGvGvGvGvGvGvGvGvG', 'Admin', 'User', '0123456789', 'ADMIN'),
+(2, 'user1', 'user1@gmail.com', '$2a$10$Xk.v/P/U6P.vUoGvGvGvGvGvGvGvGvGvGvGvGvGvGvGvGvGvGvGvG', 'Nguyen', 'An', '0987654321', 'USER'),
+(3, 'user2', 'user2@gmail.com', '$2a$10$Xk.v/P/U6P.vUoGvGvGvGvGvGvGvGvGvGvGvGvGvGvGvGvGvGvGvG', 'Tran', 'Binh', '0987654322', 'USER'),
+(4, 'user3', 'user3@gmail.com', '$2a$10$Xk.v/P/U6P.vUoGvGvGvGvGvGvGvGvGvGvGvGvGvGvGvGvGvGvGvG', 'Le', 'Chi', '0987654323', 'USER'),
+(5, 'user4', 'user5@gmail.com', '$2a$10$Xk.v/P/U6P.vUoGvGvGvGvGvGvGvGvGvGvGvGvGvGvGvGvGvGvGvG', 'Pham', 'Dung', '0987654324', 'USER'),
+(6, 'user5', 'user6@gmail.com', '$2a$10$Xk.v/P/U6P.vUoGvGvGvGvGvGvGvGvGvGvGvGvGvGvGvGvGvGvGvG', 'Hoang', 'Em', '0987654325', 'USER');
+
+
 -- 4. Insert 12 Bookings
 INSERT INTO bookings (id, user_id, court_id, start_time, end_time, total_price, status, note) 
 VALUES 

@@ -18,11 +18,7 @@ services:
       - mysql_data:/var/lib/mysql
       - ./init-db:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "mysqladmin ping -h 127.0.0.1 -uroot -p$${MYSQL_ROOT_PASSWORD} --silent",
-        ]
+      test: ["CMD", "mysqladmin", "ping", "-p$${MYSQL_ROOT_PASSWORD}"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -54,7 +50,7 @@ services:
       TZ: Asia/Ho_Chi_Minh
       JAVA_OPTS: -Xms256m -Xmx512m
     ports:
-      - "8000:8000"
+      - "8080:8080"
 
   frontend:
     build:
