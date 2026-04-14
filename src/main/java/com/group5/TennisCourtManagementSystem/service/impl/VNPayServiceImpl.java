@@ -1,13 +1,16 @@
 package com.group5.TennisCourtManagementSystem.service.impl;
 
 import com.group5.TennisCourtManagementSystem.config.VNPayConfig;
+import com.group5.TennisCourtManagementSystem.DTO.request.NotificationRequest;
 import com.group5.TennisCourtManagementSystem.entity.Booking;
 import com.group5.TennisCourtManagementSystem.entity.Payment;
 import com.group5.TennisCourtManagementSystem.enums.BookingStatus;
+import com.group5.TennisCourtManagementSystem.enums.NotificationType;
 import com.group5.TennisCourtManagementSystem.enums.PaymentStatus;
 import com.group5.TennisCourtManagementSystem.enums.PaymentType;
 import com.group5.TennisCourtManagementSystem.repository.BookingRepository;
 import com.group5.TennisCourtManagementSystem.repository.PaymentRepository;
+import com.group5.TennisCourtManagementSystem.service.NotificationService;
 import com.group5.TennisCourtManagementSystem.service.VNPayService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -37,6 +40,7 @@ public class VNPayServiceImpl implements VNPayService {
     VNPayConfig vnPayConfig;
     PaymentRepository paymentRepository;
     BookingRepository bookingRepository;
+    NotificationService notificationService;
 
     /**
      * Tạo URL thanh toán VNPay
@@ -173,6 +177,7 @@ public class VNPayServiceImpl implements VNPayService {
             return payment;
         }
 
+        boolean paymentSucceeded = false;
         if ("00".equals(responseCode) && "00".equals(transactionStatus)) {
             // Thanh toán thành công
             if (payment.getPaymentType() == PaymentType.DEPOSIT) {
@@ -187,13 +192,19 @@ public class VNPayServiceImpl implements VNPayService {
             // Cập nhật booking
             bookingRepository.save(payment.getBooking());
             log.info("Payment SUCCESS - TxnRef: {}, Type: {}", txnRef, payment.getPaymentType());
+            paymentSucceeded = true;
         } else {
             // Thanh toán thất bại
             payment.setStatus(PaymentStatus.FAILED);
             log.warn("Payment FAILED - TxnRef: {}, ResponseCode: {}", txnRef, responseCode);
         }
 
-        return paymentRepository.save(payment);
+        Payment savedPayment = paymentRepository.save(payment);
+        if (paymentSucceeded) {
+            sendPaymentSuccessNotification(savedPayment, txnRef);
+        }
+
+        return savedPayment;
     }
 
     /**
@@ -248,6 +259,7 @@ public class VNPayServiceImpl implements VNPayService {
                 return result;
             }
 
+            boolean paymentSucceeded = false;
             if ("00".equals(responseCode) && "00".equals(transactionStatus)) {
                 if (payment.getPaymentType() == PaymentType.DEPOSIT) {
                     payment.setStatus(PaymentStatus.DEPOSITED);
@@ -258,11 +270,15 @@ public class VNPayServiceImpl implements VNPayService {
                 }
                 payment.setPaidAt(LocalDateTime.now());
                 bookingRepository.save(payment.getBooking());
+                paymentSucceeded = true;
             } else {
                 payment.setStatus(PaymentStatus.FAILED);
             }
 
-            paymentRepository.save(payment);
+            Payment savedPayment = paymentRepository.save(payment);
+            if (paymentSucceeded) {
+                sendPaymentSuccessNotification(savedPayment, txnRef);
+            }
 
             result.put("RspCode", "00");
             result.put("Message", "Confirm Success");
@@ -340,8 +356,29 @@ public class VNPayServiceImpl implements VNPayService {
             bookingRepository.save(booking);
         }
 
+        sendPaymentSuccessNotification(savedPayment, savedPayment.getTransactionId());
         log.info("Booking #{} marked as fully paid by staff/admin", bookingId);
         return savedPayment;
+    }
+
+    private void sendPaymentSuccessNotification(Payment payment, String transactionId) {
+        try {
+            Booking booking = payment.getBooking();
+            NotificationRequest request = NotificationRequest.builder()
+                    .userId(booking.getUser().getUserID())
+                    .type(NotificationType.PAYMENT_SUCCESS)
+                    .title("Thanh toán thành công")
+                    .content("Thanh toán cho đơn đặt sân #" + booking.getId() + " đã thành công. Mã giao dịch: "
+                            + safeTrim(transactionId))
+                    .relatedBookingId(booking.getId())
+                    .build();
+            notificationService.sendNotification(request);
+        } catch (Exception ex) {
+            log.error("Failed to send payment success notification. paymentId={}, bookingId={}",
+                    payment.getId(),
+                    payment.getBooking() != null ? payment.getBooking().getId() : null,
+                    ex);
+        }
     }
 
     // =================== HELPER METHODS ===================
