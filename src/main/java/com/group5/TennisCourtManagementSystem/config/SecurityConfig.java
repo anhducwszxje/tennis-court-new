@@ -35,8 +35,7 @@ public class SecurityConfig {
             "/api/auth/introspect",
             "/api/payment/vnpay/return",
             "/api/payment/vnpay/ipn",
-            "/api/chatbot/chat",
-            "/api/dev/test/**"
+            "/api/chatbot/chat"
     };
 
     private final String[] PUBLIC_GET_ENDPOINTS = {
@@ -48,8 +47,7 @@ public class SecurityConfig {
             "/api/payment/vnpay/return",
             "/api/payment/vnpay/ipn",
             "/oauth2/**",
-            "/login/oauth2/**",
-            "/api/dev/test/**"
+            "/login/oauth2/**"
     };
 
     private final OAuth2SuccessHandler oAuth2SuccessHandler;

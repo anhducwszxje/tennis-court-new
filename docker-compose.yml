@@ -24,6 +24,24 @@ services:
       retries: 10
       start_period: 40s
 
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: tennis-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-guest}
+      TZ: Asia/Ho_Chi_Minh
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
   backend:
     build:
       context: .
@@ -33,10 +51,16 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
     environment:
       DB_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-tennis_court}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&useUnicode=true&characterEncoding=UTF-8
       DB_USERNAME: ${MYSQL_USER:-tennis_user}
       DB_PASSWORD: ${MYSQL_PASSWORD:-tennis_password}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USERNAME: ${RABBITMQ_DEFAULT_USER:-guest}
+      RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASS:-guest}
       JWT_SIGNKEY: ${JWT_SIGNKEY:-mykey}
       VNPAY_TMN_CODE: ${VNPAY_TMN_CODE:-VNPAY_PARTNER}
       VNPAY_HASH_SECRET: ${VNPAY_HASH_SECRET:-your-secret-key}

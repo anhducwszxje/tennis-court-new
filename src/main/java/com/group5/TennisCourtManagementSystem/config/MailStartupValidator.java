@@ -31,11 +31,30 @@ public class MailStartupValidator implements ApplicationRunner {
     @Value("${mail.from.email:}")
     private String fromEmail;
 
+    @Value("${spring.rabbitmq.host:}")
+    private String rabbitHost;
+
+    @Value("${spring.rabbitmq.port:5672}")
+    private int rabbitPort;
+
+    @Value("${spring.rabbitmq.username:}")
+    private String rabbitUsername;
+
     @Override
     public void run(ApplicationArguments args) {
         if (!mailEnabled) {
             log.warn("Mail sending is disabled (mail.enabled=false).");
             return;
+        }
+
+        if (rabbitHost == null || rabbitHost.isBlank()) {
+            log.warn("RabbitMQ host is empty. Set RABBITMQ_HOST or spring.rabbitmq.host.");
+        } else {
+            log.info("RabbitMQ host is configured: {}:{}", rabbitHost, rabbitPort);
+        }
+
+        if (rabbitUsername == null || rabbitUsername.isBlank()) {
+            log.warn("RabbitMQ username is empty. Set RABBITMQ_USERNAME or spring.rabbitmq.username.");
         }
 
         if (mailHost == null || mailHost.isBlank()) {

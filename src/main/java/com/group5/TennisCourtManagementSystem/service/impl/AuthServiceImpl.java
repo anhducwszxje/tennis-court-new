@@ -2,6 +2,7 @@ package com.group5.TennisCourtManagementSystem.service.impl;
 
 import com.group5.TennisCourtManagementSystem.DTO.request.IntrospectRequest;
 import com.group5.TennisCourtManagementSystem.DTO.request.LoginRequest;
+import com.group5.TennisCourtManagementSystem.DTO.request.EmailMessageDTO;
 import com.group5.TennisCourtManagementSystem.DTO.request.RegisterRequest;
 import com.group5.TennisCourtManagementSystem.DTO.request.RegisterOtpRequest;
 import com.group5.TennisCourtManagementSystem.DTO.response.AuthResponse;
@@ -16,6 +17,7 @@ import com.group5.TennisCourtManagementSystem.repository.RoleRepository;
 import com.group5.TennisCourtManagementSystem.repository.RegisterOtpVerificationRepository;
 import com.group5.TennisCourtManagementSystem.repository.UserRepository;
 import com.group5.TennisCourtManagementSystem.service.AuthService;
+import com.group5.TennisCourtManagementSystem.service.EmailProducer;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -24,10 +26,6 @@ import lombok.experimental.NonFinal;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.mail.MailAuthenticationException;
-import org.springframework.mail.MailException;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
 import org.springframework.transaction.annotation.Transactional;
@@ -54,7 +52,7 @@ public class AuthServiceImpl implements AuthService {
     RegisterOtpVerificationRepository registerOtpVerificationRepository;
     PasswordEncoder passwordEncoder;
     JwtUtil jwtUtil;
-    JavaMailSender mailSender;
+    EmailProducer emailProducer;
 
     @Value("${app.register-otp.expiration-minutes:10}")
     @NonFinal
@@ -280,20 +278,16 @@ public class AuthServiceImpl implements AuthService {
     }
 
     private void sendOtpEmail(String email, String otpCode) {
-        SimpleMailMessage mailMessage = new SimpleMailMessage();
-        mailMessage.setTo(email);
-        mailMessage.setSubject("Mã OTP xác minh đăng ký tài khoản Tennis Court");
-        mailMessage.setText(buildOtpEmailContent(otpCode));
+        EmailMessageDTO emailMessage = EmailMessageDTO.builder()
+                .to(email)
+                .subject("Mã OTP xác minh đăng ký tài khoản Tennis Court")
+                .body(buildOtpEmailContent(otpCode))
+                .build();
 
         try {
-            mailSender.send(mailMessage);
-        } catch (MailAuthenticationException exception) {
-            log.error("Xác thực SMTP thất bại khi gửi OTP đến email {}", email, exception);
-            throw new AppException(
-                    ErrorCode.NOTIFICATION_SEND_FAILED,
-                    "Xác thực email thất bại");
-        } catch (MailException exception) {
-            log.error("Gửi email OTP thất bại đến email {}", email, exception);
+            emailProducer.publish(emailMessage);
+        } catch (RuntimeException exception) {
+            log.error("Không thể đưa email OTP vào hàng đợi cho {}", email, exception);
             throw new AppException(
                     ErrorCode.NOTIFICATION_SEND_FAILED,
                     "Không thể gửi email OTP. Vui lòng thử lại sau ít phút");

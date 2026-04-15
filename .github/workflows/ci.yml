@@ -1,166 +1,346 @@
-# =============================================================================
 # CI Pipeline — Tennis Court Management System
-# =============================================================================
-# This workflow performs Continuous Integration:
-#   1. Checkout code
-#   2. Set up JDK 21
-#   3. Cache Maven dependencies
-#   4. Run unit tests (fail-fast)
-#   5. Build the JAR artifact (skip tests, already ran)
-#   6. Build & tag the Docker image
-#   7. Push the image to GitHub Container Registry (ghcr.io)
-# =============================================================================
+# Workflow này dùng để chạy quy trình CI cho project.
+# Các việc chính mà workflow thực hiện:
+#   1. Lấy source code từ repository
+#   2. Cài JDK 21 để build đúng version Java của project
+#   3. Cache Maven dependencies để tăng tốc các lần chạy sau
+#   4. Khởi động MySQL và RabbitMQ phục vụ việc boot Spring context khi test
+#   5. Chạy test bằng Maven Wrapper
+#   6. Build file JAR sau khi test pass
+#   7. Sinh metadata Docker image
+#   8. Build Docker image
+#   9. Push image lên GHCR khi code đã vào nhánh main
 
 name: CI — Build, Test & Dockerize
 
-# ---------- Trigger Rules ----------
+# ---------- Điều kiện kích hoạt workflow ----------
 on:
-  # Run on every pull request targeting the main branch
+  # Chạy workflow mỗi khi có pull request nhắm vào nhánh main
   pull_request:
     branches:
       - main
 
-  # Run on every push (merge) to the main branch
+  # Chạy workflow mỗi khi có push trực tiếp hoặc merge vào main
   push:
     branches:
       - main
 
-# ---------- Environment-wide defaults ----------
+# ---------- Biến môi trường dùng chung ----------
 env:
-  # Lowercase owner/repo image name for GHCR (must be lowercase)
+  # Tên image trên GitHub Container Registry.
+  # github.repository thường có dạng owner/repo.
   IMAGE_NAME: ghcr.io/${{ github.repository }}
+
+  # Version Java dùng trong toàn bộ workflow.
+  # Giá trị này nên đồng bộ với pom.xml và Dockerfile.
   JAVA_VERSION: "21"
 
-# ---------- Permissions ----------
-# Principle of least privilege: only request what we need.
+# ---------- Quyền của GITHUB_TOKEN ----------
+# Chỉ cấp đúng quyền cần dùng:
+# - đọc source code
+# - push package/image lên GHCR
 permissions:
-  contents: read          # Checkout code
-  packages: write         # Push images to GHCR
+  contents: read
+  packages: write
 
-# ---------- CI Job ----------
+# ---------- Định nghĩa jobs ----------
 jobs:
   build-test-dockerize:
+    # Tên hiển thị trên giao diện GitHub Actions
     name: Build, Test & Dockerize
-    runs-on: ubuntu-latest   # Use the latest Ubuntu runner
+
+    # Runner dùng Ubuntu mới nhất do GitHub cung cấp
+    runs-on: ubuntu-latest
+
+    # Các service phụ trợ chạy kèm job.
+    # Spring Boot test hiện tại không phải unit test thuần,
+    # mà là @SpringBootTest nên cần hạ tầng thật để boot app context.
+    services:
+      mysql:
+        # Dùng MySQL 8.4 cho thống nhất với project
+        image: mysql:8.4
+        env:
+          # Mật khẩu root của MySQL trong môi trường CI
+          MYSQL_ROOT_PASSWORD: rootpassword
+
+          # Tạo sẵn database để ứng dụng kết nối
+          MYSQL_DATABASE: tennis_court
+
+          # Tạo user riêng cho ứng dụng
+          MYSQL_USER: tennis_user
+
+          # Mật khẩu cho user ứng dụng
+          MYSQL_PASSWORD: tennis_password
+        ports:
+          # Map cổng 3306 của service ra runner
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -prootpassword"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+      rabbitmq:
+        # Dùng RabbitMQ bản có management UI để dễ debug nếu cần
+        image: rabbitmq:3-management
+        env:
+          # Username mặc định của RabbitMQ trong CI
+          RABBITMQ_DEFAULT_USER: guest
+
+          # Password mặc định của RabbitMQ trong CI
+          RABBITMQ_DEFAULT_PASS: guest
+        ports:
+          # Cổng AMQP để app giao tiếp với broker
+          - 5672:5672
+
+          # Cổng management UI, hữu ích khi cần debug
+          - 15672:15672
+        options: >-
+          --health-cmd="rabbitmq-diagnostics ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
 
     steps:
       # ---------------------------------------------------------------
-      # 1. CHECKOUT — Clone the repository source code
+      # 1. Checkout source code
       # ---------------------------------------------------------------
       - name: 📥 Checkout source code
-        uses: actions/checkout@v4   # Pinned to major version for stability
+        # Action chính thức của GitHub để checkout source
+        uses: actions/checkout@v4
 
       # ---------------------------------------------------------------
-      # 2. SET UP JDK — Install Eclipse Temurin JDK 21 (matches Dockerfile)
+      # 2. Cài JDK
       # ---------------------------------------------------------------
       - name: ☕ Set up JDK ${{ env.JAVA_VERSION }}
         uses: actions/setup-java@v4
         with:
-          distribution: temurin      # Eclipse Temurin — same distro as our Dockerfile
+          # Chọn distribution Temurin vì phổ biến và ổn định
+          distribution: temurin
+
+          # Lấy version Java từ biến env ở trên
           java-version: ${{ env.JAVA_VERSION }}
 
       # ---------------------------------------------------------------
-      # 3. CACHE MAVEN — Cache the local Maven repository (~/.m2/repository)
-      #    to avoid re-downloading all dependencies on every run.
-      #    The cache key is based on the OS + hash of pom.xml.
-      #    If pom.xml hasn't changed, we get an exact cache hit.
+      # 3. Cache Maven dependencies
       # ---------------------------------------------------------------
       - name: 📦 Cache Maven dependencies
         uses: actions/cache@v4
         with:
+          # Thư mục local repository của Maven trên runner Linux
           path: ~/.m2/repository
+
+          # Key cache chính xác theo OS + nội dung pom.xml
           key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+
+          # Nếu key chính xác không có thì thử fallback theo prefix
           restore-keys: |
             ${{ runner.os }}-maven-
 
       # ---------------------------------------------------------------
-      # 4. RUN UNIT TESTS — Execute `mvn test`.
-      #    If any test fails, the entire pipeline stops immediately
-      #    (default GitHub Actions behaviour on non-zero exit code).
-      #    We use the Maven Wrapper (mvnw) that ships with the project
-      #    to guarantee version consistency.
+      # 4. Chờ MySQL và RabbitMQ sẵn sàng
+      # ---------------------------------------------------------------
+      - name: ⏳ Wait for infrastructure services
+        run: |
+          # Dùng Python để thử mở kết nối TCP tới các cổng cần thiết.
+          # Mục tiêu là đảm bảo service thực sự mở cổng trước khi Maven test chạy.
+          python - <<'PY'
+          import socket
+          import time
+
+          def wait_for_port(host, port, timeout=120):
+              # Xác định thời điểm timeout tối đa
+              deadline = time.time() + timeout
+
+              # Lặp cho đến khi kết nối được hoặc hết thời gian chờ
+              while time.time() < deadline:
+                  try:
+                      # Nếu tạo được TCP connection thì coi như service đã sẵn sàng
+                      with socket.create_connection((host, port), timeout=2):
+                          return
+                  except OSError:
+                      # Nếu chưa kết nối được thì chờ 2 giây rồi thử lại
+                      time.sleep(2)
+
+              # Nếu quá timeout mà service vẫn chưa lên thì fail workflow
+              raise SystemExit(f"Timed out waiting for {host}:{port}")
+
+          # Chờ MySQL mở cổng 3306
+          wait_for_port("127.0.0.1", 3306)
+
+          # Chờ RabbitMQ mở cổng 5672
+          wait_for_port("127.0.0.1", 5672)
+          PY
+
+      # ---------------------------------------------------------------
+      # 5. Chạy test
       # ---------------------------------------------------------------
       - name: 🧪 Run unit tests
+        env:
+          # URL JDBC trỏ vào MySQL service của CI
+          DB_URL: jdbc:mysql://127.0.0.1:3306/tennis_court?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=utf8
+
+          # Username kết nối DB
+          DB_USERNAME: tennis_user
+
+          # Password kết nối DB
+          DB_PASSWORD: tennis_password
+
+          # Host RabbitMQ
+          RABBITMQ_HOST: 127.0.0.1
+
+          # Cổng RabbitMQ
+          RABBITMQ_PORT: 5672
+
+          # Username RabbitMQ
+          RABBITMQ_USERNAME: guest
+
+          # Password RabbitMQ
+          RABBITMQ_PASSWORD: guest
+
+          # Tắt gửi mail thật trong CI
+          MAIL_ENABLED: false
+
+          # Các biến mail giả để tránh lỗi thiếu placeholder khi boot app
+          MAIL_HOST: smtp.gmail.com
+          MAIL_PORT: 587
+          MAIL_USERNAME: ci@example.com
+          MAIL_PASSWORD: ci-password
+          MAIL_FROM_EMAIL: ci@example.com
+
+          # Placeholder cho cấu hình OAuth Google
+          GOOGLE_CLIENT_ID: ci-google-client-id
+          GOOGLE_CLIENT_SECRET: ci-google-client-secret
+
+          # Placeholder cho cấu hình OAuth Facebook
+          FACEBOOK_CLIENT_ID: ci-facebook-client-id
+          FACEBOOK_CLIENT_SECRET: ci-facebook-client-secret
+
+          # JWT key giả cho môi trường CI
+          JWT_SIGNKEY: ci-jwt-signkey-ci-jwt-signkey-ci-jwt-signkey
+
+        # Dùng Maven Wrapper để đảm bảo version Maven thống nhất với repo
         run: chmod +x mvnw && ./mvnw --batch-mode --fail-at-end test
 
       # ---------------------------------------------------------------
-      # 5. BUILD JAR — Package the application, skipping tests since
-      #    they already passed in the previous step.
-      #    --batch-mode suppresses interactive download progress for
-      #    cleaner CI logs.
+      # 6. Build JAR
       # ---------------------------------------------------------------
       - name: 🏗️ Build application artifact (JAR)
+        env:
+          # Giữ nguyên DB config như step test
+          DB_URL: jdbc:mysql://127.0.0.1:3306/tennis_court?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=utf8
+          DB_USERNAME: tennis_user
+          DB_PASSWORD: tennis_password
+
+          # Giữ nguyên RabbitMQ config như step test
+          RABBITMQ_HOST: 127.0.0.1
+          RABBITMQ_PORT: 5672
+          RABBITMQ_USERNAME: guest
+          RABBITMQ_PASSWORD: guest
+
+          # Tắt gửi mail thật trong lúc build
+          MAIL_ENABLED: false
+          MAIL_HOST: smtp.gmail.com
+          MAIL_PORT: 587
+          MAIL_USERNAME: ci@example.com
+          MAIL_PASSWORD: ci-password
+          MAIL_FROM_EMAIL: ci@example.com
+
+          # Placeholder cho OAuth
+          GOOGLE_CLIENT_ID: ci-google-client-id
+          GOOGLE_CLIENT_SECRET: ci-google-client-secret
+          FACEBOOK_CLIENT_ID: ci-facebook-client-id
+          FACEBOOK_CLIENT_SECRET: ci-facebook-client-secret
+
+          # Placeholder cho JWT
+          JWT_SIGNKEY: ci-jwt-signkey-ci-jwt-signkey-ci-jwt-signkey
+
+        # Skip test vì step trước đã chạy test rồi
         run: ./mvnw --batch-mode -DskipTests package
 
       # ---------------------------------------------------------------
-      # 6. DOCKER METADATA — Generate dynamic tags and OCI labels.
-      #    Tags produced:
-      #      • On push to main:  `latest` + the short commit SHA
-      #      • On PR:            `pr-<number>`
+      # 7. Sinh Docker metadata
       # ---------------------------------------------------------------
       - name: 🏷️ Generate Docker metadata (tags & labels)
         id: meta
         uses: docker/metadata-action@v5
         with:
+          # Tên image trên registry
           images: ${{ env.IMAGE_NAME }}
           tags: |
-            # Tag with the short Git SHA on every event
+            # Luôn gắn tag theo short SHA của commit
             type=sha,prefix=,format=short
-            # Tag as "latest" only on pushes to main
+
+            # Chỉ gắn latest khi event là push vào main
             type=raw,value=latest,enable=${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-            # Tag with the PR number on pull requests
+
+            # Nếu là pull request thì gắn tag theo số PR
             type=ref,event=pr
 
       # ---------------------------------------------------------------
-      # 7. SET UP DOCKER BUILDX — Required for advanced build features
-      #    like layer caching.
+      # 8. Cấu hình Docker Buildx
       # ---------------------------------------------------------------
       - name: 🐳 Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
       # ---------------------------------------------------------------
-      # 8. LOG IN TO GHCR — Authenticate with GitHub Container Registry
-      #    using the built-in GITHUB_TOKEN (no extra secrets needed).
-      #    We only push on "push" events, but we still log in on PRs
-      #    to validate credentials.
+      # 9. Login vào GHCR
       # ---------------------------------------------------------------
       - name: 🔑 Log in to GitHub Container Registry
         uses: docker/login-action@v3
         with:
+          # Registry cần login
           registry: ghcr.io
+
+          # Username là actor đang chạy workflow
           username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}   # Automatically provided by GitHub Actions
+
+          # Token do GitHub tự cấp cho workflow
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       # ---------------------------------------------------------------
-      # 9. BUILD & PUSH DOCKER IMAGE
-      #    - Uses the Dockerfile at the repo root.
-      #    - Tags come from the metadata step above.
-      #    - Only pushes on `push` events (not on PRs) to avoid
-      #      publishing unmerged code.
-      #    - Inline cache is enabled to speed up subsequent builds.
+      # 10. Build và push Docker image
       # ---------------------------------------------------------------
       - name: 🚀 Build and push Docker image
         uses: docker/build-push-action@v6
         with:
+          # Build context là toàn bộ thư mục repo
           context: .
+
+          # File Dockerfile nằm ở root project
           file: ./Dockerfile
-          # Push only when code is merged into main, NOT on PRs
+
+          # Chỉ push image khi event là push vào main.
+          # Ở pull request vẫn build nhưng không publish image.
           push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+
+          # Tags sinh từ metadata-action
           tags: ${{ steps.meta.outputs.tags }}
+
+          # Labels sinh từ metadata-action
           labels: ${{ steps.meta.outputs.labels }}
-          # Enable BuildKit inline cache for faster rebuilds
+
+          # Dùng cache cũ từ registry để tăng tốc build
           cache-from: type=registry,ref=${{ env.IMAGE_NAME }}:buildcache
+
+          # Ghi cache mới trở lại registry sau khi build xong
           cache-to: type=registry,ref=${{ env.IMAGE_NAME }}:buildcache,mode=max,image-manifest=true
 
       # ---------------------------------------------------------------
-      # 10. SUMMARY — Print useful info in the GitHub Actions summary
+      # 11. Ghi summary sau khi publish image
       # ---------------------------------------------------------------
       - name: 📋 Print image digest
+        # Chỉ in summary khi code đã được push vào main
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
+          # Ghi tiêu đề
           echo "### 🐳 Docker Image Published" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
+
+          # Ghi tên image
           echo "**Image:** \`${{ env.IMAGE_NAME }}\`" >> $GITHUB_STEP_SUMMARY
+
+          # Ghi danh sách tag
           echo "**Tags:**" >> $GITHUB_STEP_SUMMARY
           echo '```' >> $GITHUB_STEP_SUMMARY
           echo "${{ steps.meta.outputs.tags }}" >> $GITHUB_STEP_SUMMARY

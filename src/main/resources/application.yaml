@@ -31,6 +31,14 @@ spring:
     init:
       mode: never
       platform: mysql
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    listener:
+      simple:
+        default-requeue-rejected: false
 
   mail:
     host: ${MAIL_HOST:${SMTP_HOST:${mail.smtp.host:smtp.gmail.com}}}
@@ -120,14 +128,6 @@ mail:
   enabled: ${MAIL_ENABLED:true}
   from:
     email: ${MAIL_FROM_EMAIL:${MAIL_USERNAME:${SMTP_USERNAME:no-reply@yourdomain.com}}}
-  retry:
-    max-attempts: ${MAIL_RETRY_MAX_ATTEMPTS:3}
-    backoff-ms: ${MAIL_RETRY_BACKOFF_MS:1200}
-  queue:
-    max-size: ${MAIL_QUEUE_MAX_SIZE:200}
-    max-attempts: ${MAIL_QUEUE_MAX_ATTEMPTS:8}
-    batch-size: ${MAIL_QUEUE_BATCH_SIZE:10}
-    process-interval-ms: ${MAIL_QUEUE_PROCESS_INTERVAL_MS:30000}
 
 file:
   upload-dir: frontend/public/images/
@@ -148,9 +148,3 @@ logging:
     org.springframework.security.oauth2.core: DEBUG
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
-
-dev:
-  test-endpoints:
-    enabled: ${DEV_TEST_ENDPOINTS_ENABLED:true}
-  test-user-id: ${DEV_TEST_USER_ID:1}
-  test-email: ${DEV_TEST_EMAIL:toanminh0404@gmail.com}
