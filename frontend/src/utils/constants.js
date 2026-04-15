@@ -114,6 +114,7 @@ export const ROUTES = {
     COURT_UPDATE: '/staff/courts/update/:courtId',
     REVIEWS: '/staff/reviews',
     PROMOTIONS: '/staff/promotions',
+    SETTINGS: '/staff/settings',
     SCHEDULE: '/staff/schedule',
   },
 

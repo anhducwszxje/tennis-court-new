@@ -180,9 +180,6 @@ public class BookingServiceImpl implements BookingService {
             throw new AppException(ErrorCode.BOOKING_CANNOT_CANCEL);
         }
 
-        if(booking.getStatus() == BookingStatus.COMPLETED){
-            throw new AppException(ErrorCode.BOOKING_CANNOT_CANCEL);
-        }
         BookingStatus previousStatus = booking.getStatus();
 
         booking.setStatus(BookingStatus.CANCELLED);
@@ -197,10 +194,6 @@ public class BookingServiceImpl implements BookingService {
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new AppException(ErrorCode.BOOKING_NOT_FOUND));
 
-        if (booking.getStatus() != BookingStatus.PENDING) {
-            throw new AppException(ErrorCode.BOOKING_CANNOT_CONFIRM);
-        }
-
         BookingStatus previousStatus = booking.getStatus();
         booking.setStatus(BookingStatus.CONFIRMED);
         Booking saved = bookingRepository.save(booking);
@@ -213,10 +206,6 @@ public class BookingServiceImpl implements BookingService {
     public Booking bookingCompleted(Long bookingId) {
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new AppException(ErrorCode.BOOKING_NOT_FOUND));
-
-        if (booking.getStatus() != BookingStatus.CONFIRMED) {
-            throw new AppException(ErrorCode.BOOKING_CANNOT_COMPLETE);
-        }
 
         BookingStatus previousStatus = booking.getStatus();
 
@@ -232,9 +221,6 @@ public class BookingServiceImpl implements BookingService {
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn đặt sân"));
 
-        if (booking.getStatus() == BookingStatus.COMPLETED) {
-            throw new AppException(ErrorCode.BOOKING_CANNOT_PENDING);
-        }
 
         booking.setStatus(BookingStatus.PENDING);
         return bookingRepository.save(booking);

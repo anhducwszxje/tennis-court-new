@@ -1257,6 +1257,35 @@ p {
   color: var(--text-secondary) !important;
 }
 
+.ant-modal .ant-form-item-label>label,
+.ant-modal .ant-form-item-explain,
+.ant-modal .ant-form-item-extra,
+.ant-modal .ant-select-selection-item,
+.ant-modal .ant-select-selection-placeholder {
+  color: var(--text-primary) !important;
+}
+
+.ant-modal .ant-input,
+.ant-modal .ant-input-affix-wrapper,
+.ant-modal .ant-input-affix-wrapper input,
+.ant-modal .ant-input-affix-wrapper .ant-input,
+.ant-modal .ant-select-selector,
+.ant-modal .ant-select-selection-search-input {
+  color: var(--text-primary) !important;
+}
+
+.ant-modal .ant-input::placeholder,
+.ant-modal .ant-input-affix-wrapper input::placeholder,
+.ant-modal .ant-select-selection-placeholder {
+  color: var(--text-secondary) !important;
+}
+
+.ant-modal .ant-input-affix-wrapper .ant-input-prefix,
+.ant-modal .ant-input-affix-wrapper .ant-input-suffix,
+.ant-modal .ant-select-arrow {
+  color: var(--text-secondary) !important;
+}
+
 .ant-table {
   background-color: var(--bg-card) !important;
 }
@@ -1363,6 +1392,35 @@ p {
   color: #475569 !important;
 }
 
+.theme-light .ant-modal .ant-form-item-label>label,
+.theme-light .ant-modal .ant-form-item-explain,
+.theme-light .ant-modal .ant-form-item-extra,
+.theme-light .ant-modal .ant-select-selection-item,
+.theme-light .ant-modal .ant-select-selection-placeholder {
+  color: #0f172a !important;
+}
+
+.theme-light .ant-modal .ant-input,
+.theme-light .ant-modal .ant-input-affix-wrapper,
+.theme-light .ant-modal .ant-input-affix-wrapper input,
+.theme-light .ant-modal .ant-input-affix-wrapper .ant-input,
+.theme-light .ant-modal .ant-select-selector,
+.theme-light .ant-modal .ant-select-selection-search-input {
+  color: #0f172a !important;
+}
+
+.theme-light .ant-modal .ant-input::placeholder,
+.theme-light .ant-modal .ant-input-affix-wrapper input::placeholder,
+.theme-light .ant-modal .ant-select-selection-placeholder {
+  color: #94a3b8 !important;
+}
+
+.theme-light .ant-modal .ant-input-affix-wrapper .ant-input-prefix,
+.theme-light .ant-modal .ant-input-affix-wrapper .ant-input-suffix,
+.theme-light .ant-modal .ant-select-arrow {
+  color: #64748b !important;
+}
+
 .theme-light .ant-modal-close {
   color: #64748b !important;
 }
@@ -1397,4 +1455,73 @@ p {
 
 .theme-light .ant-notification-notice-description {
   color: #475569 !important;
+}
+
+.theme-light .ant-input,
+.theme-light .ant-input-affix-wrapper,
+.theme-light .ant-input-number,
+.theme-light .ant-select-selector,
+.theme-light .ant-picker {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+.theme-light .ant-input::placeholder,
+.theme-light .ant-input-affix-wrapper input::placeholder,
+.theme-light .ant-select-selection-placeholder,
+.theme-light .ant-picker-input>input::placeholder {
+  color: #94a3b8 !important;
+}
+
+.theme-light .ant-input-affix-wrapper .ant-input-prefix,
+.theme-light .ant-input-affix-wrapper .ant-input-suffix,
+.theme-light .ant-select-arrow,
+.theme-light .ant-picker-suffix,
+.theme-light .ant-picker-clear {
+  color: #64748b !important;
+}
+
+.theme-light .ant-select-dropdown,
+.theme-light .ant-picker-dropdown .ant-picker-panel-container,
+.theme-light .ant-popover .ant-popover-inner,
+.theme-light .ant-tooltip .ant-tooltip-inner {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #0f172a !important;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.1) !important;
+}
+
+.theme-light .ant-select-item,
+.theme-light .ant-picker-content th,
+.theme-light .ant-picker-cell,
+.theme-light .ant-popover-inner-content,
+.theme-light .ant-popover-title {
+  color: #334155 !important;
+}
+
+.theme-light .ant-select-item-option-active {
+  background: #f8fafc !important;
+}
+
+.theme-light .ant-select-item-option-selected {
+  background: #ecfdf3 !important;
+  color: #166534 !important;
+}
+
+.theme-light .ant-picker-header,
+.theme-light .ant-picker-footer {
+  border-color: #e2e8f0 !important;
+}
+
+.theme-light .ant-message-notice-content {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #0f172a !important;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.1) !important;
+}
+
+.theme-light .ant-message .ant-message-custom-content,
+.theme-light .ant-message .ant-message-custom-content>span {
+  color: #0f172a !important;
 }

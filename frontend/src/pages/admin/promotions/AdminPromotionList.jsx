@@ -6,7 +6,6 @@ import {
   EditOutlined,
   EyeOutlined,
   PlusOutlined,
-  HomeOutlined,
   TagOutlined,
 } from '@ant-design/icons';
 import promotionAPI from '../../../services/promotionAPI';
@@ -153,7 +152,6 @@ const AdminPromotionList = () => {
           <p className="infra-subtitle">Tạo, chỉnh sửa và quản lý mã khuyến mãi cho hệ thống đặt sân.</p>
         </div>
         <div style={{ display: 'flex', gap: '0.75rem' }}>
-          <Link to="/" className="infra-btn-outline"><HomeOutlined /> Về trang chủ</Link>
           <button onClick={openCreate} className="infra-btn-primary"><PlusOutlined /> Tạo khuyến mãi</button>
         </div>
       </div>

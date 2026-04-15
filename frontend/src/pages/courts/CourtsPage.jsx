@@ -10,6 +10,8 @@ import reviewAPI from '../../services/reviewAPI';
 import { ROUTES, SURFACE_TYPE_LABELS } from '../../utils/constants';
 import './CourtsPage.css';
 
+const DEFAULT_PRICE_RANGE = [50, 500];
+
 /**
  * CourtsPage Component - Danh sách sân tennis.
  */
@@ -17,7 +19,7 @@ const CourtsPage = () => {
   const { isAuthenticated } = useApp();
   const [searchText, setSearchText] = useState('');
   const [surfaceType, setSurfaceType] = useState(null);
-  const [priceRange, setPriceRange] = useState([50, 500]);
+  const [priceRange, setPriceRange] = useState(DEFAULT_PRICE_RANGE);
   const [recommendedCourts, setRecommendedCourts] = useState([]);
   const [loadingRecommendations, setLoadingRecommendations] = useState(false);
   const debounceTimer = useRef(null);
@@ -27,12 +29,18 @@ const CourtsPage = () => {
   const doFilter = useCallback((overrideSearch) => {
     const params = {};
     const search = overrideSearch !== undefined ? overrideSearch : searchText;
+    const isDefaultPriceRange =
+      priceRange[0] === DEFAULT_PRICE_RANGE[0] &&
+      priceRange[1] === DEFAULT_PRICE_RANGE[1];
 
     if (search) params.search = search;
     if (surfaceType) params.surfaceType = surfaceType;
 
-    params.minPrice = priceRange[0] * 1000;
-    params.maxPrice = priceRange[1] * 1000;
+    // Do not apply price filter until user changes the default range.
+    if (!isDefaultPriceRange) {
+      params.minPrice = priceRange[0] * 1000;
+      params.maxPrice = priceRange[1] * 1000;
+    }
 
     refetch(params);
   }, [searchText, surfaceType, priceRange, refetch]);

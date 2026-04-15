@@ -64,7 +64,7 @@ public enum ErrorCode {
     BOOKING_CANNOT_CONFIRM(1409, "Không thể xác nhận sân đặt!", HttpStatus.BAD_REQUEST),
     BOOKING_CANNOT_COMPLETE(1410, "Không thể hoàn thiện đơn đặt sân!", HttpStatus.BAD_REQUEST),
     BOOKING_INVALID_STATUS_TRANSITION(1411, "Chuyển trạng thái đơn không hợp lệ", HttpStatus.BAD_REQUEST),
-    BOOKING_CANNOT_PENDING(1412, "Không thể chuyển đơn về trạng thái chờ", HttpStatus.BAD_REQUEST),
+    BOOKING_CANNOT_PENDING(1412, " Không thể chuyển đổi trạng thái khi đã \"Đã hoàn tất\"", HttpStatus.BAD_REQUEST),
     BOOKING_CANNOT_APPROVE(1413, "Không thể duyệt đơn đặt sân", HttpStatus.BAD_REQUEST),
     BOOKING_CANNOT_REJECT(1414, "Không thể từ chối đơn đặt sân", HttpStatus.BAD_REQUEST),
     BOOKING_CANNOT_START(1415, "Không thể bắt đầu đơn đặt sân", HttpStatus.BAD_REQUEST),

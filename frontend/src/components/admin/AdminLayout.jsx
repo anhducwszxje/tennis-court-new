@@ -10,9 +10,8 @@ import {
   LogoutOutlined,
   BellOutlined,
   SearchOutlined,
-  SettingOutlined,
+  UserOutlined,
   MenuOutlined,
-  HomeOutlined,
   BulbOutlined,
   BulbFilled,
   StarOutlined,
@@ -94,6 +93,7 @@ const AdminLayout = () => {
     if (path === ROUTES.ADMIN.BOOKINGS) return { title: 'Quản lý đặt sân', breadcrumb: 'Đặt sân' };
     if (path === ROUTES.ADMIN.REVIEWS) return { title: 'Quản lý đánh giá', breadcrumb: 'Đánh giá' };
     if (path === ROUTES.ADMIN.PROMOTIONS) return { title: 'Quản lý khuyến mãi', breadcrumb: 'Khuyến mãi' };
+    if (path === ROUTES.ADMIN.SETTINGS) return { title: 'Cài đặt tài khoản', breadcrumb: 'Tài khoản' };
     return { title: 'Admin', breadcrumb: '' };
   };
 
@@ -160,19 +160,11 @@ const AdminLayout = () => {
           <div className="sidebar-section-title">Khác</div>
           <nav className="sidebar-menu">
             <Link
-              to={ROUTES.HOME}
+              to={ROUTES.ADMIN.SETTINGS}
               className="sidebar-menu-item"
               onClick={() => setMobileOpen(false)}
             >
-              <span className="sidebar-menu-icon"><HomeOutlined /></span>
-              <span className="sidebar-menu-label">Về trang chủ</span>
-            </Link>
-            <Link
-              to={ROUTES.PROFILE}
-              className="sidebar-menu-item"
-              onClick={() => setMobileOpen(false)}
-            >
-              <span className="sidebar-menu-icon"><SettingOutlined /></span>
+              <span className="sidebar-menu-icon"><UserOutlined /></span>
               <span className="sidebar-menu-label">Cài đặt tài khoản</span>
             </Link>
             {/* Theme Toggle */}
@@ -254,9 +246,6 @@ const AdminLayout = () => {
                 onClick={() => setIsDarkMode(!isDarkMode)}
               >
                 {isDarkMode ? <BulbOutlined /> : <BulbFilled />}
-              </button>
-              <button className="admin-header-btn" title="Cài đặt">
-                <SettingOutlined />
               </button>
             </div>
           </div>

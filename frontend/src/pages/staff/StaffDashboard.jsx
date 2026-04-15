@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Row, Col, Card, Button, Tag } from 'antd';
+import { Row, Col, Card, Tag } from 'antd';
 import {
   ArrowRightOutlined,
   CalendarOutlined,
@@ -11,7 +10,6 @@ import {
   UserAddOutlined,
 } from '@ant-design/icons';
 import { motion } from 'framer-motion';
-import { ROUTES } from '../../utils/constants';
 import CreateUserModal from '../../components/common/CreateUserModal';
 import './StaffDashboard.css';
 
@@ -104,11 +102,6 @@ const StaffDashboard = () => {
               Quản lý đặt sân, theo dõi trạng thái sân và xử lý các yêu cầu
               booking trong ngày.
             </p>
-            <div className="staff-hero-actions">
-              <Link to={ROUTES.HOME}>
-                <Button className="btn-home" size="large">Về trang chủ</Button>
-              </Link>
-            </div>
           </motion.div>
         </div>
       </section>
@@ -143,8 +136,8 @@ const StaffDashboard = () => {
             <Card className="staff-block" title="Tác vụ nhanh">
               <div className="staff-actions">
                 {quickActions.map((action) => (
-                  <div 
-                    className="staff-action-item" 
+                  <div
+                    className="staff-action-item"
                     key={action.title}
                     style={{ cursor: action.active ? 'pointer' : 'default' }}
                     onClick={action.onClick ? action.onClick : undefined}
@@ -184,7 +177,7 @@ const StaffDashboard = () => {
       <CreateUserModal
         visible={showCreateUser}
         onClose={() => setShowCreateUser(false)}
-        onSuccess={() => {}}
+        onSuccess={() => { }}
         currentRole="STAFF"
       />
     </div>

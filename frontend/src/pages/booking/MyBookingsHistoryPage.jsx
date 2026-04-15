@@ -4,6 +4,7 @@ import { Button, Spin, Empty, message } from 'antd';
 import useFetch from '../../hooks/useFetch';
 import UserReviewSection from '../../components/review/UserReviewSection';
 import paymentAPI from '../../services/paymentAPI';
+import { cancelBooking as cancelBookingApi } from '../../services/bookingAPI';
 import './MyBookingsHistoryPage.css';
 
 const MyHistoryBookingPage = () => {
@@ -21,6 +22,7 @@ const MyHistoryBookingPage = () => {
   const [reviewBooking, setReviewBooking] = useState(null);
   const [reviewedIds, setReviewedIds] = useState(new Set());
   const [paymentLoadingType, setPaymentLoadingType] = useState(null);
+  const [cancelLoading, setCancelLoading] = useState(false);
   const [paymentMetaByBookingId, setPaymentMetaByBookingId] = useState({});
 
   useEffect(() => {
@@ -70,8 +72,8 @@ const MyHistoryBookingPage = () => {
 
       const paidAmount = Array.isArray(payments)
         ? payments
-            .filter(p => p?.status === 'DEPOSITED' || p?.status === 'PAID')
-            .reduce((sum, p) => sum + Number(p?.amount || 0), 0)
+          .filter(p => p?.status === 'DEPOSITED' || p?.status === 'PAID')
+          .reduce((sum, p) => sum + Number(p?.amount || 0), 0)
         : 0;
 
       const remainingAmount = Math.max(Number(totalPrice || 0) - paidAmount, 0);
@@ -116,15 +118,31 @@ const MyHistoryBookingPage = () => {
   };
 
   const confirmCancelBooking = async () => {
+    if (!selectedBooking?.id) return;
+
     try {
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      setBookings(prev => prev.map(b =>
-        b.id === selectedBooking.id ? { ...b, status: 'CANCELLED' } : b
-      ));
+      setCancelLoading(true);
+      const updatedBooking = await cancelBookingApi(selectedBooking.id);
+
+      setBookings(prev => prev.map(b => {
+        if (b.id !== selectedBooking.id) return b;
+        return {
+          ...b,
+          ...updatedBooking,
+          status: updatedBooking?.status || 'CANCELLED',
+          displayStatus: updatedBooking?.displayStatus || 'CANCELLED',
+          allowPayment: false,
+        };
+      }));
+
+      message.success(`Đã hủy đơn đặt sân #${selectedBooking.id}`);
       setShowCancelModal(false);
       setSelectedBooking(null);
     } catch (err) {
       console.error('Error cancelling booking:', err);
+      message.error(err?.message || 'Không thể hủy đơn đặt sân này');
+    } finally {
+      setCancelLoading(false);
     }
   };
 
@@ -221,8 +239,8 @@ const MyHistoryBookingPage = () => {
 
           <div className="search-box">
             <svg className="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-              <circle cx="11" cy="11" r="8" strokeWidth="2"/>
-              <path d="m21 21-4.35-4.35" strokeWidth="2" strokeLinecap="round"/>
+              <circle cx="11" cy="11" r="8" strokeWidth="2" />
+              <path d="m21 21-4.35-4.35" strokeWidth="2" strokeLinecap="round" />
             </svg>
             <input
               type="text"
@@ -257,6 +275,7 @@ const MyHistoryBookingPage = () => {
                 const isUpcoming =
                   new Date(booking.startTime) > new Date() &&
                   getDisplayStatus(booking) !== 'CANCELLED';
+                const canCancelByTime = new Date(booking.startTime) > new Date(Date.now() + 24 * 60 * 60 * 1000);
                 const isExpanded = expandedBookingId === booking.id;
                 const displayStatus = getDisplayStatus(booking);
                 const canPay = !!booking.allowPayment;
@@ -324,14 +343,14 @@ const MyHistoryBookingPage = () => {
                         <span className="price-value">{formatCurrency(booking.totalPrice)}</span>
                       </div>
                       <div className="card-actions">
-                        {isUpcoming && (
+                        {isUpcoming && canCancelByTime && (
                           <button
                             className="btn-action btn-cancel"
                             title="Hủy đặt sân"
                             onClick={() => handleCancelBooking(booking)}
                           >
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                              <path d="M18 6 6 18M6 6l12 12" strokeWidth="2" strokeLinecap="round"/>
+                              <path d="M18 6 6 18M6 6l12 12" strokeWidth="2" strokeLinecap="round" />
                             </svg>
                           </button>
                         )}
@@ -350,8 +369,8 @@ const MyHistoryBookingPage = () => {
                           onClick={() => handleViewBookingDetail(booking)}
                         >
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" strokeWidth="2"/>
-                            <circle cx="12" cy="12" r="3" strokeWidth="2"/>
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" strokeWidth="2" />
+                            <circle cx="12" cy="12" r="3" strokeWidth="2" />
                           </svg>
                         </button>
                       </div>
@@ -435,10 +454,10 @@ const MyHistoryBookingPage = () => {
             </p>
             <p className="modal-warning">Hành động này không thể hoàn tác.</p>
             <div className="modal-actions">
-              <button className="btn-modal btn-cancel-confirm" onClick={confirmCancelBooking}>
-                Xác nhận hủy
+              <button className="btn-modal btn-cancel-confirm" onClick={confirmCancelBooking} disabled={cancelLoading}>
+                {cancelLoading ? 'Đang hủy...' : 'Xác nhận hủy'}
               </button>
-              <button className="btn-modal btn-keep" onClick={() => setShowCancelModal(false)}>
+              <button className="btn-modal btn-keep" onClick={() => setShowCancelModal(false)} disabled={cancelLoading}>
                 Giữ lại
               </button>
             </div>
