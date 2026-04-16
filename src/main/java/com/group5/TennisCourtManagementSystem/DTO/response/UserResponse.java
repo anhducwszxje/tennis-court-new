@@ -30,4 +30,6 @@ public class UserResponse {
 
     private Set<RoleResponse> roles;
 
+    private String provider;
+
 }

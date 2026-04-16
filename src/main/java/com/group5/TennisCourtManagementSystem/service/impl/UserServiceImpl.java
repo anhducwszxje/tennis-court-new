@@ -107,6 +107,26 @@ public class UserServiceImpl implements UserService {
             }
         }
 
+        // Kiểm tra nếu user đăng nhập bằng OAuth (Google, Facebook, etc.)
+        if (user.getProvider() != null && !user.getProvider().isEmpty()) {
+            // Không cho phép đổi mật khẩu cho tài khoản OAuth
+            if (request.getPassword() != null && !request.getPassword().isEmpty()) {
+                throw new AppException(ErrorCode.INVALID_REQUEST, "Tài khoản đăng nhập bằng " + user.getProvider() + " không thể đổi mật khẩu");
+            }
+        } else {
+            // Kiểm tra mật khẩu hiện tại khi đổi mật khẩu
+            if (request.getPassword() != null && !request.getPassword().isEmpty()) {
+                if (request.getCurrentPassword() == null || request.getCurrentPassword().isEmpty()) {
+                    throw new AppException(ErrorCode.INVALID_REQUEST, "Vui lòng nhập mật khẩu hiện tại");
+                }
+                
+                // Xác thực mật khẩu hiện tại
+                if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
+                    throw new AppException(ErrorCode.INVALID_REQUEST, "Mật khẩu hiện tại không chính xác");
+                }
+            }
+        }
+
         userMapper.updateUser(user, request);
 
         // Chỉ ADMIN mới cho phép thay đổi quyền hạn được chỉ định, các cấp độ khác

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Card, Form, Input, Button, Row, Col, Tag, Space, message, Skeleton } from 'antd';
-import { UserOutlined, MailOutlined, PhoneOutlined, LockOutlined, SaveOutlined } from '@ant-design/icons';
+import { Card, Form, Input, Button, Row, Col, Tag, Space, message, Skeleton, Alert } from 'antd';
+import { UserOutlined, MailOutlined, PhoneOutlined, LockOutlined, SaveOutlined, WarningOutlined } from '@ant-design/icons';
 import { get, put } from '../../services/api';
 import { API_ENDPOINTS } from '../../utils/constants';
 import { useApp } from '../../context/AppContext';
@@ -36,6 +36,7 @@ const ProfilePage = () => {
         firstName: user.firstName || '',
         lastName: user.lastName || '',
         phoneNumber: user.phoneNumber || '',
+        currentPassword: '',
         password: '',
         confirmPassword: '',
       });
@@ -62,6 +63,7 @@ const ProfilePage = () => {
       firstName: values.firstName?.trim() || null,
       lastName: values.lastName?.trim() || null,
       phoneNumber: values.phoneNumber?.trim() || null,
+      currentPassword: values.currentPassword?.trim() || null,
       password: values.password?.trim() || null,
     };
 
@@ -76,9 +78,11 @@ const ProfilePage = () => {
         phoneNumber: updated?.phoneNumber || '',
       });
       message.success('Cập nhật tài khoản thành công');
-      form.setFieldsValue({ password: '', confirmPassword: '' });
+      form.setFieldsValue({ password: '', confirmPassword: '', currentPassword: '' });
     } catch (error) {
-      message.error(error?.message || 'Cập nhật tài khoản thất bại');
+      message.destroy();
+      const errorMsg = error?.response?.data?.message || error?.message || 'Cập nhật tài khoản thất bại';
+      message.error(errorMsg);
     } finally {
       setSaving(false);
     }
@@ -119,6 +123,16 @@ const ProfilePage = () => {
 
             <Col xs={24} lg={16}>
               <Card className="profile-card" bordered={false}>
+                {profile?.provider && (
+                  <Alert
+                    type="info"
+                    icon={<WarningOutlined style={{ color: '#ffc107', fontSize: '20px' }} />}
+                    message={`Tài khoản đăng nhập bằng ${profile.provider.charAt(0).toUpperCase() + profile.provider.slice(1)}`}
+                    description="Tài khoản đăng nhập bằng Google hoặc Facebook không thể đổi mật khẩu. Vui lòng sử dụng dịch vụ của nhà cung cấp để quản lý mật khẩu."
+                    showIcon
+                    style={{ marginBottom: '20px', backgroundColor: '#003d82', borderColor: '#001a4d', color: 'white' }}
+                  />
+                )}
                 <Form
                   form={form}
                   layout="vertical"
@@ -169,40 +183,54 @@ const ProfilePage = () => {
                     <Input prefix={<PhoneOutlined />} placeholder="VD: 0912345678" />
                   </Form.Item>
 
-                  <Row gutter={12}>
-                    <Col xs={24} md={12}>
+                  {!profile?.provider && (
+                    <>
                       <Form.Item
-                        label="Mật khẩu mới"
-                        name="password"
-                        rules={[{ min: 6, message: 'Mật khẩu tối thiểu 6 ký tự' }]}
+                        label="Mật khẩu hiện tại"
+                        name="currentPassword"
                       >
-                        <Input.Password prefix={<LockOutlined />} placeholder="Để trống nếu không đổi" />
+                        <Input.Password prefix={<LockOutlined />} placeholder="Nhập mật khẩu hiện tại để xác thực" />
                       </Form.Item>
-                    </Col>
-                    <Col xs={24} md={12}>
-                      <Form.Item
-                        label="Xác nhận mật khẩu"
-                        name="confirmPassword"
-                        dependencies={['password']}
-                        rules={[
-                          ({ getFieldValue }) => ({
-                            validator(_, value) {
-                              const password = getFieldValue('password');
-                              if (!password && !value) {
-                                return Promise.resolve();
-                              }
-                              if (password === value) {
-                                return Promise.resolve();
-                              }
-                              return Promise.reject(new Error('Mật khẩu xác nhận không khớp'));
-                            },
-                          }),
-                        ]}
-                      >
-                        <Input.Password prefix={<LockOutlined />} placeholder="Nhập lại mật khẩu mới" />
-                      </Form.Item>
-                    </Col>
-                  </Row>
+
+                      <Row gutter={12}>
+                        <Col xs={24} md={12}>
+                          <Form.Item
+                            label="Mật khẩu mới"
+                            name="password"
+                            rules={[{ min: 6, message: 'Mật khẩu tối thiểu 6 ký tự' }]}
+                          >
+                            <Input.Password 
+                              prefix={<LockOutlined />} 
+                              placeholder="Để trống nếu không đổi" 
+                            />
+                          </Form.Item>
+                        </Col>
+                        <Col xs={24} md={12}>
+                          <Form.Item
+                            label="Xác nhận mật khẩu"
+                            name="confirmPassword"
+                            dependencies={['password']}
+                            rules={[
+                              ({ getFieldValue }) => ({
+                                validator(_, value) {
+                                  const password = getFieldValue('password');
+                                  if (!password && !value) {
+                                    return Promise.resolve();
+                                  }
+                                  if (password === value) {
+                                    return Promise.resolve();
+                                  }
+                                  return Promise.reject(new Error('Mật khẩu xác nhận không khớp'));
+                                },
+                              }),
+                            ]}
+                          >
+                            <Input.Password prefix={<LockOutlined />} placeholder="Nhập lại mật khẩu mới" />
+                          </Form.Item>
+                        </Col>
+                      </Row>
+                    </>
+                  )}
 
                   <div className="profile-actions">
                     <Button type="primary" htmlType="submit" loading={saving} icon={<SaveOutlined />}>
