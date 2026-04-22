@@ -111,7 +111,10 @@ public enum ErrorCode {
     PROMOTION_NOT_FOUND(2000, "Khuyến mãi không tồn tại", HttpStatus.NOT_FOUND),
     PROMOTION_NOT_ELIGIBLE(2001, "Khuyến mãi không đủ điều kiện", HttpStatus.BAD_REQUEST),
     PROMOTION_CODE_INVALID(2002, "Mã khuyến mãi không hợp lệ", HttpStatus.BAD_REQUEST),
-    PROMOTION_DISCOUNT_INVALID(2003, "Loại giảm giá không hợp lệ", HttpStatus.BAD_REQUEST);
+    PROMOTION_DISCOUNT_INVALID(2003, "Loại giảm giá không hợp lệ", HttpStatus.BAD_REQUEST),
+
+    // lỗi marketing ai 2100-2199
+    MARKETING_CAMPAIGN_NOT_FOUND(2100, "Phiên chiến dịch marketing không tồn tại", HttpStatus.NOT_FOUND);
 
     // lỗi
     private final int code;

@@ -1,18 +1,16 @@
 package com.group5.TennisCourtManagementSystem.service.impl;
 
-import com.group5.TennisCourtManagementSystem.DTO.request.IntrospectRequest;
-import com.group5.TennisCourtManagementSystem.DTO.request.LoginRequest;
-import com.group5.TennisCourtManagementSystem.DTO.request.EmailMessageDTO;
-import com.group5.TennisCourtManagementSystem.DTO.request.RegisterRequest;
-import com.group5.TennisCourtManagementSystem.DTO.request.RegisterOtpRequest;
+import com.group5.TennisCourtManagementSystem.DTO.request.*;
 import com.group5.TennisCourtManagementSystem.DTO.response.AuthResponse;
 import com.group5.TennisCourtManagementSystem.DTO.response.IntrospectResponse;
 import com.group5.TennisCourtManagementSystem.config.JwtUtil;
+import com.group5.TennisCourtManagementSystem.entity.PasswordResetToken;
 import com.group5.TennisCourtManagementSystem.entity.Role;
 import com.group5.TennisCourtManagementSystem.entity.RegisterOtpVerification;
 import com.group5.TennisCourtManagementSystem.entity.User;
 import com.group5.TennisCourtManagementSystem.exception.AppException;
 import com.group5.TennisCourtManagementSystem.exception.ErrorCode;
+import com.group5.TennisCourtManagementSystem.repository.PasswordResetTokenRepository;
 import com.group5.TennisCourtManagementSystem.repository.RoleRepository;
 import com.group5.TennisCourtManagementSystem.repository.RegisterOtpVerificationRepository;
 import com.group5.TennisCourtManagementSystem.repository.UserRepository;
@@ -29,14 +27,12 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import org.springframework.transaction.annotation.Transactional;
-import java.util.HashSet;
+
+import java.util.*;
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
 import java.security.SecureRandom;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -50,9 +46,22 @@ public class AuthServiceImpl implements AuthService {
     UserRepository userRepository;
     RoleRepository roleRepository;
     RegisterOtpVerificationRepository registerOtpVerificationRepository;
+    PasswordResetTokenRepository passwordResetTokenRepository;
     PasswordEncoder passwordEncoder;
     JwtUtil jwtUtil;
     EmailProducer emailProducer;
+
+    @Value("${app.forgot-password-otp.expiration-minutes:10}")
+    @NonFinal
+    int forgotPasswordOtpExpirationMinutes;
+
+    @Value("${app.forgot-password-otp.resend-cooldown-seconds:60}")
+    @NonFinal
+    int forgotPasswordOtpResendCooldownSeconds;
+
+    @Value("${app.forgot-password-otp.max-verify-attempts:5}")
+    @NonFinal
+    int forgotPasswordOtpMaxVerifyAttempts;
 
     @Value("${app.register-otp.expiration-minutes:10}")
     @NonFinal
@@ -79,8 +88,10 @@ public class AuthServiceImpl implements AuthService {
         RegisterOtpVerification registerOtp = registerOtpVerificationRepository.findByEmail(email)
                 .orElse(RegisterOtpVerification.builder().email(email).build());
 
-        if (registerOtp.getLastSentAt() != null) {
-            LocalDateTime resendAllowedAt = registerOtp.getLastSentAt().plusSeconds(otpResendCooldownSeconds);
+        LocalDateTime lastSentAt = normalizeCooldownTimestamp(registerOtp.getLastSentAt(), now, email, "register OTP");
+
+        if (lastSentAt != null) {
+            LocalDateTime resendAllowedAt = lastSentAt.plusSeconds(otpResendCooldownSeconds);
 
             if (now.isBefore(resendAllowedAt)) {
                 long remainingSeconds = Math.max(1, Duration.between(now, resendAllowedAt).toSeconds());
@@ -390,5 +401,171 @@ public class AuthServiceImpl implements AuthService {
                 .email(user.getEmail())
                 .userId(user.getUserID())
                 .build();
+    }
+
+    @Override
+    @Transactional
+    public void forgotPassword(ForgotPasswordRequest request) {
+        String email = normalizeEmail(request.getEmail());
+
+        Optional<User> optionalUser = userRepository.findByEmail(email);
+
+        // Không tiết lộ email có tồn tại hay không
+        if (optionalUser.isEmpty()) {
+            log.info("Yêu cầu quên mật khẩu cho email không tồn tại: {}", email);
+            return;
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+
+        PasswordResetToken forgotOtp = passwordResetTokenRepository.findByEmail(email)
+            .orElse(PasswordResetToken.builder()
+                .email(email)
+                .token(generateTokenValue())
+                .build());
+
+        if (forgotOtp.getToken() == null || forgotOtp.getToken().isBlank()) {
+            forgotOtp.setToken(generateTokenValue());
+        }
+        forgotOtp.setUsed(false);
+
+        LocalDateTime lastSentAt = normalizeCooldownTimestamp(forgotOtp.getLastSentAt(), now, email, "forgot password OTP");
+
+        if (lastSentAt != null) {
+            LocalDateTime resendAllowedAt = lastSentAt.plusSeconds(forgotPasswordOtpResendCooldownSeconds);
+
+            if (now.isBefore(resendAllowedAt)) {
+                long remainingSeconds = Math.max(1, Duration.between(now, resendAllowedAt).toSeconds());
+                throw new AppException(
+                        ErrorCode.OTP_RESEND_TOO_SOON,
+                        "Bạn vừa yêu cầu OTP. Vui lòng thử lại sau " + remainingSeconds + " giây");
+            }
+        }
+
+        String otpCode = generateOtpCode();
+
+        forgotOtp.setOtpHash(passwordEncoder.encode(otpCode));
+        forgotOtp.setExpiresAt(now.plusMinutes(forgotPasswordOtpExpirationMinutes));
+        forgotOtp.setCreatedAt(now);
+        forgotOtp.setLastSentAt(now);
+        forgotOtp.setVerifiedAt(null);
+        forgotOtp.setVerifyAttempts(0);
+        forgotOtp.setResendCount(forgotOtp.getResendCount() + 1);
+
+        passwordResetTokenRepository.save(forgotOtp);
+
+        sendForgotPasswordOtpEmail(email, otpCode);
+    }
+
+    @Override
+    @Transactional
+    public void verifyForgotPasswordOtp(ForgotPasswordVerifyOtpRequest request) {
+        String email = normalizeEmail(request.getEmail());
+
+        PasswordResetToken forgotOtp = passwordResetTokenRepository.findByEmail(email)
+                .orElseThrow(() -> new AppException(ErrorCode.OTP_NOT_REQUESTED, "Bạn chưa yêu cầu OTP khôi phục mật khẩu"));
+
+        LocalDateTime now = LocalDateTime.now();
+
+        if (now.isAfter(forgotOtp.getExpiresAt())) {
+            passwordResetTokenRepository.deleteByEmail(email);
+            throw new AppException(ErrorCode.OTP_EXPIRED, "Mã OTP đã hết hạn");
+        }
+
+        if (forgotOtp.getVerifyAttempts() >= forgotPasswordOtpMaxVerifyAttempts) {
+            throw new AppException(ErrorCode.OTP_ATTEMPTS_EXCEEDED, "Bạn đã nhập sai OTP quá số lần cho phép");
+        }
+
+        if (!passwordEncoder.matches(request.getOtpCode(), forgotOtp.getOtpHash())) {
+            forgotOtp.setVerifyAttempts(forgotOtp.getVerifyAttempts() + 1);
+            passwordResetTokenRepository.save(forgotOtp);
+
+            if (forgotOtp.getVerifyAttempts() >= forgotPasswordOtpMaxVerifyAttempts) {
+                throw new AppException(ErrorCode.OTP_ATTEMPTS_EXCEEDED, "Bạn đã nhập sai OTP quá số lần cho phép");
+            }
+
+            throw new AppException(ErrorCode.OTP_INVALID, "OTP không chính xác");
+        }
+
+        forgotOtp.setVerifiedAt(now);
+        forgotOtp.setVerifyAttempts(0);
+        passwordResetTokenRepository.save(forgotOtp);
+    }
+
+    @Override
+    @Transactional
+    public void resetPassword(ResetPasswordRequest request) {
+        String email = normalizeEmail(request.getEmail());
+
+        if (!request.getNewPassword().equals(request.getConfirmPassword())) {
+            throw new AppException(ErrorCode.INVALID_REQUEST, "Mật khẩu xác nhận không khớp");
+        }
+
+        PasswordResetToken forgotOtp = passwordResetTokenRepository.findByEmail(email)
+                .orElseThrow(() -> new AppException(ErrorCode.OTP_NOT_REQUESTED, "Bạn chưa yêu cầu OTP khôi phục mật khẩu"));
+
+        LocalDateTime now = LocalDateTime.now();
+
+        if (forgotOtp.getVerifiedAt() == null) {
+            throw new AppException(ErrorCode.OTP_REQUIRED, "Vui lòng xác minh OTP trước khi đổi mật khẩu");
+        }
+
+        if (now.isAfter(forgotOtp.getExpiresAt())) {
+            passwordResetTokenRepository.deleteByEmail(email);
+            throw new AppException(ErrorCode.OTP_EXPIRED, "Mã OTP đã hết hạn");
+        }
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        userRepository.save(user);
+
+        passwordResetTokenRepository.deleteByEmail(email);
+    }
+
+    private void sendForgotPasswordOtpEmail(String email, String otpCode) {
+        EmailMessageDTO emailMessage = EmailMessageDTO.builder()
+                .to(email)
+                .subject("Mã OTP khôi phục mật khẩu Tennis Court")
+                .body(buildForgotPasswordOtpEmailContent(otpCode))
+                .build();
+
+        try {
+            emailProducer.publish(emailMessage);
+        } catch (RuntimeException exception) {
+            log.error("Không thể đưa email OTP khôi phục mật khẩu vào hàng đợi cho {}", email, exception);
+            throw new AppException(
+                    ErrorCode.NOTIFICATION_SEND_FAILED,
+                    "Không thể gửi email OTP khôi phục mật khẩu. Vui lòng thử lại sau ít phút");
+        }
+    }
+
+    private String buildForgotPasswordOtpEmailContent(String otpCode) {
+        return "Xin chào,\n\n"
+                + "Mã OTP khôi phục mật khẩu của bạn là: " + otpCode + "\n"
+                + "Mã có hiệu lực trong " + forgotPasswordOtpExpirationMinutes + " phút.\n"
+                + "Vui lòng không chia sẻ mã này cho bất kỳ ai.\n\n"
+                + "Trân trọng,\n"
+                + "Tennis Court Management System";
+    }
+
+    private LocalDateTime normalizeCooldownTimestamp(LocalDateTime lastSentAt, LocalDateTime now, String email, String flowName) {
+        if (lastSentAt == null) {
+            return null;
+        }
+
+        LocalDateTime suspiciousFutureThreshold = now.plusMinutes(5);
+        if (lastSentAt.isAfter(suspiciousFutureThreshold)) {
+            log.warn("Detected suspicious future lastSentAt for {} flow and email {}: {}. Ignoring cooldown state.",
+                    flowName, email, lastSentAt);
+            return null;
+        }
+
+        return lastSentAt;
+    }
+
+    private String generateTokenValue() {
+        return UUID.randomUUID().toString().replace("-", "");
     }
 }

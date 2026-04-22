@@ -14,6 +14,7 @@ import {
   BulbFilled,
   StarOutlined,
   TagOutlined,
+  RocketOutlined,
 } from '@ant-design/icons';
 import { useApp } from '../../context/AppContext';
 import { ROUTES } from '../../utils/constants';
@@ -74,6 +75,12 @@ const StaffLayout = () => {
       icon: <TagOutlined />,
       path: ROUTES.STAFF.PROMOTIONS,
     },
+    {
+      key: 'marketing-campaigns',
+      label: 'Chiến dịch Marketing',
+      icon: <RocketOutlined />,
+      path: ROUTES.STAFF.MARKETING_CAMPAIGNS,
+    },
   ];
 
   const getCurrentPage = () => {
@@ -89,6 +96,9 @@ const StaffLayout = () => {
     }
     if (path === ROUTES.STAFF.PROMOTIONS) {
       return { title: 'Quản lý khuyến mãi', breadcrumb: 'Khuyến mãi' };
+    }
+    if (path === ROUTES.STAFF.MARKETING_CAMPAIGNS) {
+      return { title: 'Chiến dịch Marketing', breadcrumb: 'AI Marketing' };
     }
     if (path === ROUTES.STAFF.SETTINGS) {
       return { title: 'Cài đặt tài khoản', breadcrumb: 'Tài khoản' };

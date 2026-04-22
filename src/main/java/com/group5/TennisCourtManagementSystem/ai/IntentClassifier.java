@@ -24,6 +24,10 @@ public class IntentClassifier {
             return ChatIntent.CHECK_PRICE;
         }
 
+        if (containsAny(lowerCaseMessage, "voucher", "khuyến mãi", "giảm giá", "promo", "promotion", "mã giảm giá")) {
+            return ChatIntent.CHECK_PROMOTION;
+        }
+
         if (containsAny(lowerCaseMessage, "còn trống", "lịch trống", "available", "trống không")) {
             return ChatIntent.CHECK_AVAILABILITY;
         }

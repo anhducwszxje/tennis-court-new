@@ -8,6 +8,10 @@ export const API_ENDPOINTS = {
     LOGIN: '/auth/login',
     REGISTER: '/auth/register',
     REGISTER_REQUEST_OTP: '/auth/register/request-otp',
+    FORGOT_PASSWORD: '/auth/forgot-password',
+    FORGOT_PASSWORD_RESEND_OTP: '/auth/forgot-password/resend-otp',
+    FORGOT_PASSWORD_VERIFY_OTP: '/auth/forgot-password/verify-otp',
+    RESET_PASSWORD: '/auth/reset-password',
     LOGOUT: '/auth/logout',
     REFRESH: '/auth/refresh',
     PROFILE: '/auth/profile',
@@ -55,6 +59,8 @@ export const ROUTES = {
   REGISTER: '/register',
   REGISTER_VERIFY_OTP: '/register/verify-otp',
   FORGOT_PASSWORD: '/forgot-password',
+  FORGOT_PASSWORD_VERIFY_OTP: '/forgot-password/verify-otp',
+  RESET_PASSWORD: '/reset-password',
   LOGIN_SUCCESS: '/login-success',
 
   // Courts
@@ -100,6 +106,7 @@ export const ROUTES = {
     PAYMENTS: '/admin/payments',
     REVIEWS: '/admin/reviews',
     PROMOTIONS: '/admin/promotions',
+    MARKETING_CAMPAIGNS: '/admin/marketing-campaigns',
     SETTINGS: '/admin/settings',
   },
 
@@ -114,6 +121,7 @@ export const ROUTES = {
     COURT_UPDATE: '/staff/courts/update/:courtId',
     REVIEWS: '/staff/reviews',
     PROMOTIONS: '/staff/promotions',
+    MARKETING_CAMPAIGNS: '/staff/marketing-campaigns',
     SETTINGS: '/staff/settings',
     SCHEDULE: '/staff/schedule',
   },

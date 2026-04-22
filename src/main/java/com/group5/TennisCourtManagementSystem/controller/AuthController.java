@@ -1,9 +1,6 @@
 package com.group5.TennisCourtManagementSystem.controller;
 
-import com.group5.TennisCourtManagementSystem.DTO.request.LoginRequest;
-import com.group5.TennisCourtManagementSystem.DTO.request.RegisterRequest;
-import com.group5.TennisCourtManagementSystem.DTO.request.RegisterOtpRequest;
-import com.group5.TennisCourtManagementSystem.DTO.request.TokenRefreshRequest;
+import com.group5.TennisCourtManagementSystem.DTO.request.*;
 import com.group5.TennisCourtManagementSystem.DTO.response.ApiResponse;
 import com.group5.TennisCourtManagementSystem.DTO.response.AuthResponse;
 import com.group5.TennisCourtManagementSystem.DTO.response.TokenValidationResponse;
@@ -43,6 +40,42 @@ public class AuthController {
                 .code(0)
                 .message("Đăng ký thành công")
                 .result(result)
+                .build();
+    }
+
+    @PostMapping("/forgot-password")
+    public ApiResponse<Void> forgotPassword(@RequestBody @Valid ForgotPasswordRequest request) {
+        authService.forgotPassword(request);
+        return ApiResponse.<Void>builder()
+                .code(0)
+                .message("Nếu email tồn tại trong hệ thống, mã OTP đã được gửi")
+                .build();
+    }
+
+    @PostMapping("/forgot-password/verify-otp")
+    public ApiResponse<Void> verifyForgotPasswordOtp(@RequestBody @Valid ForgotPasswordVerifyOtpRequest request) {
+        authService.verifyForgotPasswordOtp(request);
+        return ApiResponse.<Void>builder()
+                .code(0)
+                .message("Xác minh OTP thành công")
+                .build();
+    }
+
+    @PostMapping("/forgot-password/resend-otp")
+    public ApiResponse<Void> resendForgotPasswordOtp(@RequestBody @Valid ForgotPasswordRequest request) {
+        authService.forgotPassword(request);
+        return ApiResponse.<Void>builder()
+                .code(0)
+                .message("Mã OTP đã được gửi lại")
+                .build();
+    }
+
+    @PostMapping("/reset-password")
+    public ApiResponse<Void> resetPassword(@RequestBody @Valid ResetPasswordRequest request) {
+        authService.resetPassword(request);
+        return ApiResponse.<Void>builder()
+                .code(0)
+                .message("Đặt lại mật khẩu thành công")
                 .build();
     }
 

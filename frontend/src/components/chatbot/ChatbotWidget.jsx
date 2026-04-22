@@ -9,6 +9,13 @@ const { Text } = Typography;
 
 const CHATBOT_SESSION_KEY = 'chatbot_session_id';
 
+const QUICK_PROMPTS = [
+  'Có voucher nào đang áp dụng được không?',
+  'Sân nào được đánh giá cao nhất?',
+  'Khung giờ nào còn trống hôm nay?',
+  'Tư vấn giúp tôi sân phù hợp cho nhóm 4 người.',
+];
+
 const AiBotIcon = ({ className = '' }) => (
   <svg
     viewBox="0 0 24 24"
@@ -107,6 +114,8 @@ const ChatbotWidget = () => {
     }
   };
 
+  const showQuickPrompts = !messages.some((message) => message.role === 'user');
+
   return (
     <div className="chatbot-widget">
       {!isOpen && (
@@ -159,6 +168,29 @@ const ChatbotWidget = () => {
 
             <div ref={bottomRef} />
           </div>
+
+          {showQuickPrompts && (
+            <div className="chatbot-quick-prompts" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, padding: '0 16px 12px' }}>
+              {QUICK_PROMPTS.map((prompt) => (
+                <button
+                  key={prompt}
+                  type="button"
+                  onClick={() => setInput(prompt)}
+                  style={{
+                    border: '1px solid rgba(201, 243, 29, 0.18)',
+                    background: 'rgba(201, 243, 29, 0.08)',
+                    color: '#dff970',
+                    borderRadius: 999,
+                    padding: '8px 12px',
+                    fontSize: 12,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {prompt}
+                </button>
+              ))}
+            </div>
+          )}
 
           <div className="chatbot-footer">
             <Input.TextArea

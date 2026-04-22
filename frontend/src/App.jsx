@@ -16,9 +16,13 @@ import { useApp } from "./context/AppContext";
 // pages - lazy load
 const HomePage = lazy(() => import("./pages/HomePage"));
 const LoginPage = lazy(() => import("./pages/auth/LoginPage"));
+
 const LoginSuccessPage = lazy(() => import("./pages/auth/LoginSuccessPage"));
 const RegisterPage = lazy(() => import("./pages/auth/RegisterPage"));
+const ForgotPasswordPage = lazy(() => import('./pages/auth/ForgotPasswordPage.jsx'));
+const ResetPasswordPage = lazy(() => import('./pages/auth/ResetPasswordPage.jsx'));
 const VerifyRegisterOtpPage = lazy(() => import("./pages/auth/VerifyRegisterOtpPage"));
+const VerifyForgotPasswordOtpPage = lazy(() => import("./pages/auth/VerifyForgotPasswordOtpPage"));
 const CourtsPage = lazy(() => import("./pages/courts/CourtsPage"));
 const CourtDetailPage = lazy(() => import("./pages/courts/CourtDetailPage"));
 const BookingPage = lazy(() => import("./pages/booking/BookingPage.jsx"));
@@ -55,6 +59,9 @@ const AdminReviewList = lazy(
 const AdminPromotionList = lazy(
   () => import("./pages/admin/promotions/AdminPromotionList"),
 );
+const AdminMarketingCampaignPage = lazy(
+  () => import("./pages/admin/marketing-campaigns/MarketingCampaignPage"),
+);
 const BackofficeAccountSettings = lazy(
   () => import("./pages/backoffice/BackofficeAccountSettings"),
 );
@@ -80,6 +87,9 @@ const StaffReviewList = lazy(
 );
 const StaffPromotionList = lazy(
   () => import("./pages/staff/promotions/StaffPromotionList"),
+);
+const StaffMarketingCampaignPage = lazy(
+  () => import("./pages/staff/marketing-campaigns/StaffMarketingCampaignPage"),
 );
 
 import { ROUTES } from "./utils/constants";
@@ -191,6 +201,7 @@ function App() {
               <Route path={ROUTES.ADMIN.BOOKINGS} element={<AdminBookings />} />
               <Route path={ROUTES.ADMIN.REVIEWS} element={<AdminReviewList />} />
               <Route path={ROUTES.ADMIN.PROMOTIONS} element={<AdminPromotionList />} />
+              <Route path={ROUTES.ADMIN.MARKETING_CAMPAIGNS} element={<AdminMarketingCampaignPage />} />
               <Route path={ROUTES.ADMIN.SETTINGS} element={<BackofficeAccountSettings />} />
             </Route>
           </Route>
@@ -219,6 +230,7 @@ function App() {
               />
               <Route path={ROUTES.STAFF.REVIEWS} element={<StaffReviewList />} />
               <Route path={ROUTES.STAFF.PROMOTIONS} element={<StaffPromotionList />} />
+              <Route path={ROUTES.STAFF.MARKETING_CAMPAIGNS} element={<StaffMarketingCampaignPage />} />
               <Route path={ROUTES.STAFF.SETTINGS} element={<BackofficeAccountSettings />} />
             </Route>
           </Route>
@@ -244,6 +256,9 @@ function App() {
                         path={ROUTES.REGISTER_VERIFY_OTP}
                         element={<VerifyRegisterOtpPage />}
                       />
+                      <Route path={ROUTES.FORGOT_PASSWORD} element={<ForgotPasswordPage />} />
+                      <Route path={ROUTES.FORGOT_PASSWORD_VERIFY_OTP} element={<VerifyForgotPasswordOtpPage />} />
+                      <Route path={ROUTES.RESET_PASSWORD} element={<ResetPasswordPage />} />
                       <Route path={ROUTES.COURTS} element={<CourtsPage />} />
                       <Route
                         path={ROUTES.COURT_DETAIL}

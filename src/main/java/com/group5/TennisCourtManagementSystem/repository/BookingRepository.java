@@ -24,6 +24,13 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             @Param("endTime") LocalDateTime endTime
     );
 
+    @Query("SELECT b FROM Booking b WHERE b.status <> 'CANCELLED' " +
+            "AND (:startTime < b.endTime AND :endTime > b.startTime)")
+    List<Booking> findOverlappingBookingsInRange(
+            @Param("startTime") LocalDateTime startTime,
+            @Param("endTime") LocalDateTime endTime
+    );
+
     List<Booking> findByUserUserID(long userId);
 
     List<Booking> findByStatusInAndStartTimeBetween(List<BookingStatus> statuses, LocalDateTime start, LocalDateTime end);

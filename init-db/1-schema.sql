@@ -8,6 +8,7 @@ DROP TABLE IF EXISTS payments;
 DROP TABLE IF EXISTS bookings;
 DROP TABLE IF EXISTS images;
 DROP TABLE IF EXISTS register_otp_verifications;
+DROP TABLE IF EXISTS password_reset_tokens;
 DROP TABLE IF EXISTS courts;
 DROP TABLE IF EXISTS users;
 DROP TABLE IF EXISTS roles_permissions;
@@ -40,6 +41,18 @@ CREATE TABLE register_otp_verifications (
     resend_count INT NOT NULL DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE password_reset_tokens (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    email VARCHAR(255) NOT NULL UNIQUE,
+    otp_hash VARCHAR(255) NOT NULL,
+    expires_at DATETIME NOT NULL,
+    created_at DATETIME NOT NULL,
+    last_sent_at DATETIME NOT NULL,
+    verified_at DATETIME NULL,
+    resend_count INT NOT NULL DEFAULT 0,
+    verify_attempts INT NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE courts (

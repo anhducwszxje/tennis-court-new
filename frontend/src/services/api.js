@@ -23,12 +23,25 @@ const isPublicEndpoint = (url = '') => {
   return PUBLIC_ENDPOINT_PATTERNS.some((pattern) => pattern.test(path));
 };
 
+const isPublicAuthPage = () => {
+  const path = window.location.pathname;
+  return [
+    '/login',
+    '/register',
+    '/forgot-password',
+    '/forgot-password/verify-otp',
+    '/reset-password',
+  ].includes(path);
+};
+
 const shouldAttachToken = (config) => {
   const method = String(config?.method || 'get').toLowerCase();
+
   // Public GET endpoints should not carry stale token to avoid 401 on otherwise-public APIs.
   if (method === 'get' && isPublicEndpoint(config?.url || '')) {
     return false;
   }
+
   return true;
 };
 
@@ -104,12 +117,12 @@ api.interceptors.response.use(
             break;
 
           case 401:
-            message.error('Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.');
+            message.error(serverMessage || 'Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.');
 
             localStorage.removeItem('user');
             localStorage.removeItem('token');
 
-            if (!window.location.pathname.includes('/login')) {
+            if (!isPublicAuthPage()) {
               window.location.href = '/login';
             }
             break;
@@ -231,4 +244,3 @@ export const upload = (url, formData, onProgress) => {
 };
 
 export default api;
-
