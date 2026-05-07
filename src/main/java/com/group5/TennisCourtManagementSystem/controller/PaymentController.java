@@ -1,8 +1,11 @@
 package com.group5.TennisCourtManagementSystem.controller;
 
 import com.group5.TennisCourtManagementSystem.DTO.request.PaymentRequest;
+import com.group5.TennisCourtManagementSystem.DTO.request.PayRemainingRequest;
 import com.group5.TennisCourtManagementSystem.DTO.response.ApiResponse;
 import com.group5.TennisCourtManagementSystem.DTO.response.PaymentResponse;
+import com.group5.TennisCourtManagementSystem.DTO.response.PendingPaymentListResponse;
+import com.group5.TennisCourtManagementSystem.DTO.response.PaymentDetailResponse;
 import com.group5.TennisCourtManagementSystem.entity.Payment;
 import com.group5.TennisCourtManagementSystem.enums.PaymentStatus;
 import com.group5.TennisCourtManagementSystem.service.impl.VNPayServiceImpl;
@@ -14,6 +17,8 @@ import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.util.UriComponentsBuilder;
 
@@ -149,6 +154,55 @@ public class PaymentController {
         return ResponseEntity.ok(ApiResponse.<PaymentResponse>builder()
                 .code(0)
                 .message("Cập nhật trạng thái thanh toán 100% thành công")
+                .result(convertToResponse(payment))
+                .build());
+    }
+
+    /*
+     * Payment Center: Lấy danh sách booking còn công nợ cho user
+     * GET /api/payment/pending-for-user
+     */
+    @GetMapping("/pending-for-user")
+    public ResponseEntity<ApiResponse<PendingPaymentListResponse>> getPendingPaymentsForUser(
+            @AuthenticationPrincipal Jwt jwt) {
+        String username = jwt.getSubject();
+        PendingPaymentListResponse response = vnPayService.getPendingPaymentsForUser(username);
+        return ResponseEntity.ok(ApiResponse.<PendingPaymentListResponse>builder()
+                .code(0)
+                .message("Danh sách thanh toán còn lại")
+                .result(response)
+                .build());
+    }
+
+    /*
+     * Payment Center: Chi tiết công nợ của 1 booking
+     * GET /api/payment/booking/{bookingId}/details
+     */
+    @GetMapping("/booking/{bookingId}/details")
+    public ResponseEntity<ApiResponse<PaymentDetailResponse>> getPaymentDetails(
+            @PathVariable Long bookingId) {
+        PaymentDetailResponse response = vnPayService.getPaymentDetails(bookingId);
+        return ResponseEntity.ok(ApiResponse.<PaymentDetailResponse>builder()
+                .code(0)
+                .message("Chi tiết công nợ")
+                .result(response)
+                .build());
+    }
+
+    /*
+     * Payment Center: Thanh toán phần còn lại
+     * POST /api/payment/booking/{bookingId}/pay-remaining
+     */
+    @PostMapping("/booking/{bookingId}/pay-remaining")
+    public ResponseEntity<ApiResponse<PaymentResponse>> payRemaining(
+            @PathVariable Long bookingId,
+            @RequestBody PayRemainingRequest request,
+            HttpServletRequest httpRequest) {
+        String ipAddress = getClientIP(httpRequest);
+        Payment payment = vnPayService.payRemaining(bookingId, request, ipAddress);
+        return ResponseEntity.ok(ApiResponse.<PaymentResponse>builder()
+                .code(0)
+                .message("Tạo thanh toán phần còn lại thành công")
                 .result(convertToResponse(payment))
                 .build());
     }

@@ -6,6 +6,8 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.ArrayList;
 
 @Entity
 @Table(name = "bookings")
@@ -42,8 +44,22 @@ public class Booking {
     @Enumerated(EnumType.STRING)
     private BookingStatus status;
 
-    
+    @Builder.Default
+    private Boolean checkinStatus = Boolean.FALSE;
+
+    @Builder.Default
+    private Boolean checkoutStatus = Boolean.FALSE;
+
     private String note;
+
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(
+        name = "booking_extra_services",
+        joinColumns = @JoinColumn(name = "booking_id"),
+        inverseJoinColumns = @JoinColumn(name = "extra_service_id")
+    )
+    @Builder.Default
+    private List<ExtraService> services = new ArrayList<>();
 
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;

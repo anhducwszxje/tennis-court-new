@@ -10,6 +10,7 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface BookingRepository extends JpaRepository<Booking, Long> {
@@ -35,13 +36,19 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     List<Booking> findByStatusInAndStartTimeBetween(List<BookingStatus> statuses, LocalDateTime start, LocalDateTime end);
 
+    List<Booking> findByStatusInAndCreatedAtBetween(List<BookingStatus> statuses, LocalDateTime start, LocalDateTime end);
+
     long countByCreatedAtBetween(LocalDateTime start, LocalDateTime end);
 
     List<Booking> findTop10ByOrderByCreatedAtDesc();
 
+    Optional<Booking> findTopByOrderByStartTimeAsc();
+
     long countByStatusAndStartTimeBetween(BookingStatus status, LocalDateTime start, LocalDateTime end);
 
     List<Booking> findByStatus(BookingStatus status);
+
+    List<Booking> findByUserAndStatusIn(com.group5.TennisCourtManagementSystem.entity.User user, List<BookingStatus> statuses);
 
     @Query("SELECT b FROM Booking b ORDER BY b.createdAt DESC")
     List<Booking> findTopRecentBookings(Pageable pageable);

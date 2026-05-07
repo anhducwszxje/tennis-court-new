@@ -74,7 +74,11 @@ public enum ErrorCode {
     BOOKING_NOT_READY_TO_START(1419, "Chưa đến thời gian bắt đầu", HttpStatus.BAD_REQUEST),
     BOOKING_NOT_IN_PROGRESS(1420, "Đơn chưa ở trạng thái đang sử dụng", HttpStatus.BAD_REQUEST),
     BOOKING_ALREADY_EXPIRED(1421, "Đơn đã hết hạn", HttpStatus.BAD_REQUEST),
-    BOOKING_CANNOT_REOPEN(1422, "Không thể mở lại đơn đã đóng", HttpStatus.BAD_REQUEST),
+    BOOKING_CANNOT_REOPEN(1422, "Không thể mở lại đơn đã huỷ", HttpStatus.BAD_REQUEST),
+    BOOKING_ALREADY_CHECKIN(1423, "Đơn đặt sân đã checkin!", HttpStatus.BAD_REQUEST),
+    BOOKING_CHECKIN_BEFORE_CHECKOUT(1424, "Đơn đặt sân phải checkin trước khi checkout!", HttpStatus.BAD_REQUEST),
+    BOOKING_ALREADY_CHECKOUT(1425, "Đơn đặt sân đã checkout rồi!", HttpStatus.BAD_REQUEST),
+    OUT_TIME_CHECKIN(1426, "Ngoài thời gian checkin, chỉ được checkin trước thời gian bắt đầu 5 phút và sau 10 phút!", HttpStatus.BAD_REQUEST),
 
     // lỗi thanh toán 1500-1599
     PAYMENT_NOT_FOUND(1500, "Giao dịch thanh toán không tồn tại", HttpStatus.NOT_FOUND),

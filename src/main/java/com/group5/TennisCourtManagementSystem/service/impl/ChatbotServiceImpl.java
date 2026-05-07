@@ -89,6 +89,8 @@ public class ChatbotServiceImpl implements ChatbotService {
             reply = dataDrivenReply.deterministicReply();
         }
 
+        reply = enforceGroundedFallback(request.getMessage(), intent, dataDrivenReply, reply);
+
         contextMessages.add("User: " + request.getMessage());
         contextMessages.add("Bot: " + reply);
 
@@ -226,6 +228,9 @@ public class ChatbotServiceImpl implements ChatbotService {
     }
 
     private DataDrivenReply buildDataDrivenReply(ChatIntent intent, String message) {
+        if (isReviewRequest(message)) {
+            return buildReviewReply(message);
+        }
         if (isCourtPriceByNameRequest(message)) {
             return buildCourtPriceByNameReply(message);
         }
@@ -278,6 +283,79 @@ public class ChatbotServiceImpl implements ChatbotService {
         }
         // Dùng LLM để diễn đạt tự nhiên cho mọi intent, nhưng nội dung vẫn bị khóa bởi FACT_DATA.
         return true;
+    }
+
+    private String enforceGroundedFallback(String message, ChatIntent intent, DataDrivenReply dataDrivenReply, String currentReply) {
+        if (!shouldForceNoInfoReply(message, intent, dataDrivenReply)) {
+            return currentReply;
+        }
+        return buildNoInfoWithSimilarTopics(intent);
+    }
+
+    private boolean shouldForceNoInfoReply(String message, ChatIntent intent, DataDrivenReply dataDrivenReply) {
+        if (message == null || message.isBlank() || dataDrivenReply == null) {
+            return false;
+        }
+
+        String factual = safeLower(dataDrivenReply.factualPayload());
+        String deterministic = safeLower(dataDrivenReply.deterministicReply());
+        boolean looksLikeNoData = factual.contains("courthint: none")
+                || factual.contains("activecourtscount: 0")
+                || factual.contains("activecourtswithprice: 0")
+                || factual.contains("surfacetypes: none")
+                || factual.contains("addressavailablecourts: 0")
+                || factual.contains("cheapestavailability: no-slot-available")
+                || deterministic.contains("chưa có")
+                || deterministic.contains("không có")
+                || deterministic.contains("khong co")
+                || deterministic.contains("chưa xác định")
+                || deterministic.contains("vui lòng cho mình tên sân cụ thể")
+                || deterministic.contains("vui long cho minh ten san cu the");
+
+        if (looksLikeNoData) {
+            return true;
+        }
+
+        if (intent == ChatIntent.GENERAL_INQUIRY && !isSupportedDomainTopic(message)) {
+            return true;
+        }
+
+        return false;
+    }
+
+    private boolean isSupportedDomainTopic(String message) {
+        String normalized = normalizeForSearch(message);
+        return normalized.contains("san")
+                || normalized.contains("gia")
+                || normalized.contains("review")
+                || normalized.contains("danh gia")
+                || normalized.contains("rating")
+                || normalized.contains("khuyen mai")
+                || normalized.contains("uu dai")
+                || normalized.contains("voucher")
+                || normalized.contains("dat san")
+                || normalized.contains("lich trong")
+                || normalized.contains("huy lich")
+                || normalized.contains("dia chi")
+                || normalized.contains("mat san")
+                || normalized.contains("so sanh")
+                || normalized.contains("thong tin san");
+    }
+
+    private String buildNoInfoWithSimilarTopics(ChatIntent intent) {
+        String suggestions = switch (intent) {
+            case CHECK_PRICE -> "Bạn có thể hỏi: giá các sân hiện có, sân rẻ nhất, hoặc so sánh giá từng sân.";
+            case CHECK_AVAILABILITY, BOOK_COURT -> "Bạn có thể hỏi: lịch trống theo ngày/khung giờ, hoặc sân nào còn trống hôm nay.";
+            case CHECK_PROMOTION -> "Bạn có thể hỏi: khuyến mãi đang hoạt động, mã giảm giá đang áp dụng, hoặc ưu đãi theo khung giờ.";
+            case CANCEL_BOOKING -> "Bạn có thể hỏi: điều kiện hủy lịch, thời hạn hủy miễn phí, hoặc cách thao tác trong My Bookings.";
+            case GENERAL_INQUIRY -> "Bạn có thể hỏi: giá sân, lịch trống, chi tiết sân (giá/địa chỉ/mặt sân), hoặc khuyến mãi hiện có.";
+        };
+
+        return "Hiện mình không có đủ thông tin chính xác trong dữ liệu hệ thống để trả lời yêu cầu này. " + suggestions;
+    }
+
+    private String safeLower(String value) {
+        return value == null ? "" : value.toLowerCase(Locale.ROOT);
     }
 
     private DataDrivenReply buildGeneralInquiryReply(String message) {
@@ -448,6 +526,10 @@ public class ChatbotServiceImpl implements ChatbotService {
         String normalized = normalizeForSearch(message);
         return normalized.contains("giá")
                 || normalized.contains("gia")
+                || normalized.contains("review")
+                || normalized.contains("danh gia")
+                || normalized.contains("rating")
+                || normalized.contains("sao")
                 || normalized.contains("rẻ")
                 || normalized.contains("re")
                 || normalized.contains("đắt")
@@ -989,12 +1071,18 @@ public class ChatbotServiceImpl implements ChatbotService {
             "PriceVNDPerHour: " + (court.getPricePerHour() == null ? "(chưa có)" : String.format("%.0f", court.getPricePerHour())) + "\n" +
             "SurfaceType: " + (isBlank(court.getSurfaceType()) ? "(chưa có)" : court.getSurfaceType()) + "\n" +
             "Address: " + (isBlank(court.getAddress()) ? "(chưa có)" : court.getAddress()) + "\n" +
-            "Description: " + (isBlank(court.getDescription()) ? "(chưa có)" : court.getDescription());
+            "Description: " + (isBlank(court.getDescription()) ? "(chưa có)" : court.getDescription()) + "\n" +
+            "AverageRating: " + String.format(Locale.US, "%.1f", reviewRepository.findAverageRatingByCourtId(court.getId()) == null ? 0.0 : reviewRepository.findAverageRatingByCourtId(court.getId())) + "\n" +
+            "ReviewCount: " + (reviewRepository.countReviewsByCourtId(court.getId()) == null ? 0 : reviewRepository.countReviewsByCourtId(court.getId()));
 
+        Double avgRating = reviewRepository.findAverageRatingByCourtId(court.getId());
+        Long reviewCount = reviewRepository.countReviewsByCourtId(court.getId());
         String deterministic = "Chi tiết " + court.getName() + ": " +
             "giá " + (court.getPricePerHour() == null ? "chưa cập nhật" : String.format("%.0f VND/giờ", court.getPricePerHour())) +
             ", mặt sân " + (isBlank(court.getSurfaceType()) ? "chưa cập nhật" : court.getSurfaceType()) +
-            ", địa chỉ " + (isBlank(court.getAddress()) ? "chưa cập nhật" : court.getAddress()) + ".";
+            ", địa chỉ " + (isBlank(court.getAddress()) ? "chưa cập nhật" : court.getAddress()) +
+            ". Đánh giá: " + String.format(Locale.US, "%.1f/5", avgRating == null ? 0.0 : avgRating) +
+            " (" + (reviewCount == null ? 0 : reviewCount) + " lượt).";
 
         return new DataDrivenReply(factual, deterministic);
         }
@@ -1138,6 +1226,89 @@ public class ChatbotServiceImpl implements ChatbotService {
                 || normalized.contains("day la san nao")
             || normalized.contains("dia diem");
     }
+
+            private boolean isReviewRequest(String message) {
+            if (message == null || message.isBlank()) {
+                return false;
+            }
+            String normalized = normalizeForSearch(message);
+            return normalized.contains("review")
+                || normalized.contains("danh gia")
+                || normalized.contains("rating")
+                || normalized.contains("bao nhieu sao")
+                || normalized.contains("muc do hai long");
+            }
+
+            private DataDrivenReply buildReviewReply(String message) {
+            List<Court> activeCourts = courtRepository.findByIsActiveTrueAndIsDeletedFalse();
+            if (activeCourts.isEmpty()) {
+                return new DataDrivenReply(
+                    "ActiveCourtsCount: 0",
+                    "Hiện chưa có sân đang hoạt động để tra cứu đánh giá."
+                );
+            }
+
+            Court hintedCourt = findCourtByHint(activeCourts, message);
+            if (hintedCourt != null) {
+                Double averageRating = reviewRepository.findAverageRatingByCourtId(hintedCourt.getId());
+                Long reviewCount = reviewRepository.countReviewsByCourtId(hintedCourt.getId());
+                List<String> latestComments = reviewRepository.findByCourtId(hintedCourt.getId()).stream()
+                    .sorted(Comparator.comparing(Review::getCreatedAt, Comparator.nullsLast(LocalDateTime::compareTo)).reversed())
+                    .limit(3)
+                    .map(review -> {
+                    String comment = isBlank(review.getComment()) ? "(không có bình luận)" : review.getComment();
+                    if (comment.length() > 80) {
+                        comment = comment.substring(0, 77) + "...";
+                    }
+                    return "- " + review.getRating() + "/5 | " + comment;
+                    })
+                    .toList();
+
+                String factual = "CourtName: " + hintedCourt.getName() + "\n" +
+                    "AverageRating: " + String.format(Locale.US, "%.1f", averageRating == null ? 0.0 : averageRating) + "\n" +
+                    "ReviewCount: " + (reviewCount == null ? 0 : reviewCount) + "\n" +
+                    "LatestReviews:\n" + (latestComments.isEmpty() ? "(không có)" : String.join("\n", latestComments));
+
+                String deterministic = "Đánh giá sân " + hintedCourt.getName() + ": " +
+                    String.format(Locale.US, "%.1f/5", averageRating == null ? 0.0 : averageRating) +
+                    " (" + (reviewCount == null ? 0 : reviewCount) + " lượt)." +
+                    (latestComments.isEmpty() ? "" : " Nhận xét gần đây: " + String.join(" ", latestComments));
+
+                return new DataDrivenReply(factual, deterministic);
+            }
+
+            List<Court> rankedCourts = activeCourts.stream()
+                .filter(court -> {
+                    Long count = reviewRepository.countReviewsByCourtId(court.getId());
+                    return count != null && count > 0;
+                })
+                .sorted(Comparator.comparing(
+                    (Court court) -> reviewRepository.findAverageRatingByCourtId(court.getId()) == null ? 0.0 : reviewRepository.findAverageRatingByCourtId(court.getId())
+                ).reversed())
+                .limit(5)
+                .toList();
+
+            if (rankedCourts.isEmpty()) {
+                return new DataDrivenReply(
+                    "ReviewedCourts: 0",
+                    "Hiện chưa có dữ liệu review sân để so sánh. Bạn có thể quay lại sau khi có thêm đánh giá mới."
+                );
+            }
+
+            List<String> lines = rankedCourts.stream()
+                .map(court -> {
+                    Double avg = reviewRepository.findAverageRatingByCourtId(court.getId());
+                    Long count = reviewRepository.countReviewsByCourtId(court.getId());
+                    return "- " + court.getName() + ": " + String.format(Locale.US, "%.1f/5", avg == null ? 0.0 : avg) +
+                        " (" + (count == null ? 0 : count) + " lượt)";
+                })
+                .toList();
+
+            String factual = "TopReviewedCourts:\n" + String.join("\n", lines);
+            String deterministic = "Các sân có đánh giá tốt hiện tại:\n" + String.join("\n", lines) +
+                "\nBạn muốn mình phân tích sâu review của sân nào?";
+            return new DataDrivenReply(factual, deterministic);
+            }
 
     private String formatCourtWithAddress(Court court) {
         if (court == null) {

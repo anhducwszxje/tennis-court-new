@@ -8,17 +8,17 @@ app = Flask(__name__)
 # ==========================================
 # KHỞI TẠO: LOAD SAR MODEL LÊN RAM
 # ==========================================
-print("Đang load Microsoft SAR Model từ thư mục data/...")
+print("Đang load Microsoft Model từ thư mục data/...")
 try:
-    with open('data/sar_model.pkl', 'rb') as f:
+    with open('data/model.pkl', 'rb') as f:
         model_data = pickle.load(f)
         
-    sar_model = model_data['sar_model']
+    model = model_data['model']
     popular_courts = model_data['popular_courts']
-    print("Load SAR Model thành công! API đã sẵn sàng.")
+    print("Load Model thành công! API đã sẵn sàng.")
 except Exception as e:
     print(f"Lỗi khi load model: {e}")
-    sar_model, popular_courts = None, []
+    model, popular_courts = None, []
 
 # ==========================================
 # API ENDPOINT
@@ -34,11 +34,11 @@ def get_recommendations():
         user_id = int(user_id)
         top_k = 5
 
-        if sar_model is None:
+        if model is None:
             return jsonify({"error": "Model chưa sẵn sàng"}), 500
 
         try:
-            recommendations = sar_model.recommend(user_id, top_k=top_k)
+            recommendations = model.recommend(user_id, top_k=top_k)
         except Exception:
             recommendations = []
 
@@ -46,7 +46,7 @@ def get_recommendations():
             recommendations = [int(x) for x in popular_courts[:top_k]]
             algo = "Popularity-based (Cold Start)"
         else:
-            algo = "Custom SAR"
+            algo = "Item-based Collaborative Filtering + Cosine Similarity"
         
         print(jsonify)
 

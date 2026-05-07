@@ -85,7 +85,7 @@ const PaymentCheckoutPage = () => {
           >
             <Radio value="FULL_PAYMENT">FULL PAYMENT - Thanh toán toàn bộ</Radio>
             <br />
-            <Radio value="DEPOSIT">DEPOSIT - Đặt cọc 50%</Radio>
+            <Radio value="DEPOSIT">DEPOSIT - Đặt cọc 50% (Sân + Dịch vụ)</Radio>
           </Radio.Group>
         </div>
 

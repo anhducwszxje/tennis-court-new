@@ -121,3 +121,25 @@ CREATE TABLE IF NOT EXISTS notifications (
 CREATE INDEX IF NOT EXISTS idx_notifications_user_id ON notifications(user_id);
 CREATE INDEX IF NOT EXISTS idx_notifications_is_read ON notifications(is_read);
 CREATE INDEX IF NOT EXISTS idx_notifications_created_at ON notifications(created_at);
+
+CREATE TABLE IF NOT EXISTS extra_services (
+    id BIGSERIAL PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    description TEXT,
+    price DOUBLE PRECISION NOT NULL,
+    active BOOLEAN DEFAULT TRUE
+);
+
+CREATE TABLE IF NOT EXISTS booking_extra_services (
+    booking_id BIGINT NOT NULL,
+    extra_service_id BIGINT NOT NULL,
+    CONSTRAINT fk_booking_extra_services_booking FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE CASCADE,
+    CONSTRAINT fk_booking_extra_services_service FOREIGN KEY (extra_service_id) REFERENCES extra_services(id) ON DELETE CASCADE
+);
+
+INSERT INTO extra_services (name, description, price, active)
+VALUES
+    ('Thuê vợt', 'Thuê vợt tennis chất lượng cao', 50000.0, true),
+    ('Thuê bóng', 'Thuê hộp bóng tennis mới', 30000.0, true),
+    ('Thuê máy bắn bóng', 'Máy bắn bóng tập luyện chuyên nghiệp', 150000.0, true),
+    ('Dịch vụ căng vợt', 'Căng dây vợt tennis nhanh chóng', 100000.0, true);

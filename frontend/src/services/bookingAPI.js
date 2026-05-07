@@ -52,3 +52,19 @@ export const getBookingsByStatus = async (status) => {
   const res = await get(`${BASE_URL}/getBookingByStatus`, { status });
   return res.result;
 };
+
+export const checkinBooking = async (id) => {
+  return put(`${BASE_URL}/${id}/checkin`);
+};
+
+export const checkoutBooking = async (id) => {
+  return put(`${BASE_URL}/${id}/checkout`);
+};
+
+export const updateCheckinStatus = async (id, checkinStatus) => {
+  return put(`${BASE_URL}/${id}/checkin-status`, { checkinStatus });
+};
+
+export const updateCheckoutStatus = async (id, checkoutStatus) => {
+  return put(`${BASE_URL}/${id}/checkout-status`, { checkoutStatus });
+};

@@ -210,6 +210,12 @@ public class MarketingCampaignServiceImpl implements MarketingCampaignService {
         if (!snapshot.activePromotions().isEmpty()) {
             highlights.add("Khuyen mai: " + snapshot.activePromotions().get(0));
         }
+<<<<<<< TOAN-06
+        if (!snapshot.recentReviews().isEmpty()) {
+            highlights.add("Review nổi bật: " + snapshot.recentReviews().get(0));
+        }
+=======
+>>>>>>> main
         return highlights;
     }
 

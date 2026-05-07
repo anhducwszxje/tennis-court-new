@@ -1,12 +1,16 @@
 package com.group5.TennisCourtManagementSystem.controller;
 
 import com.group5.TennisCourtManagementSystem.DTO.request.BookingRequest;
+import com.group5.TennisCourtManagementSystem.DTO.request.BookingServiceUsageRequest;
 import com.group5.TennisCourtManagementSystem.DTO.response.ApiResponse;
 import com.group5.TennisCourtManagementSystem.DTO.response.BookingResponse;
+import com.group5.TennisCourtManagementSystem.DTO.response.BookingServiceUsageResponse;
 import com.group5.TennisCourtManagementSystem.entity.Booking;
+import com.group5.TennisCourtManagementSystem.entity.BookingServiceUsage;
 import com.group5.TennisCourtManagementSystem.entity.Payment;
 import com.group5.TennisCourtManagementSystem.enums.BookingStatus;
 import com.group5.TennisCourtManagementSystem.enums.PaymentStatus;
+import com.group5.TennisCourtManagementSystem.repository.BookingServiceUsageRepository;
 import com.group5.TennisCourtManagementSystem.repository.PaymentRepository;
 import com.group5.TennisCourtManagementSystem.service.BookingService;
 import lombok.AccessLevel;
@@ -14,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
@@ -32,6 +37,7 @@ import java.util.List;
 public class BookingController {
     BookingService bookingService;
     PaymentRepository paymentRepository;
+    BookingServiceUsageRepository bookingServiceUsageRepository;
 
     // POST /api/bookings
     @PostMapping
@@ -44,7 +50,7 @@ public class BookingController {
                 request.getStartTime(),
                 request.getEndTime(),
                 request.getNote(),
-                request.getPromotionCode());
+            request.getPromotionCode());
 
         return ResponseEntity.ok(convertToResponse(booking));
     }
@@ -102,17 +108,22 @@ public class BookingController {
         return ResponseEntity.ok(convertToResponse(bookingService.bookingPending(bookingId)));
     }
 
+    // Đổi List<Booking> thành List<BookingResponse>
     @GetMapping("/available")
-    public ResponseEntity<List<Booking>> checkAvailable(
+    public ResponseEntity<List<BookingResponse>> checkAvailable(
             @RequestParam Long courtId,
             @RequestParam LocalDate date,
             @RequestParam @DateTimeFormat(pattern = "HH:mm") LocalTime startTime,
             @RequestParam @DateTimeFormat(pattern = "HH:mm") LocalTime endTime) {
+
         LocalDateTime start = LocalDateTime.of(date, startTime);
         LocalDateTime end = LocalDateTime.of(date, endTime);
 
-        return ResponseEntity.ok(
-                bookingService.findBookingsByCourtIdAtDate(courtId, start, end));
+        // Lấy list entity từ database
+        List<Booking> bookings = bookingService.findBookingsByCourtIdAtDate(courtId, start, end);
+
+        // Convert sang DTO để bẻ gãy vòng lặp vô hạn trước khi trả về JSON
+        return ResponseEntity.ok(convertListToResponse(bookings));
     }
 
     @GetMapping("/getTopBookings")
@@ -125,6 +136,7 @@ public class BookingController {
     }
 
     @GetMapping("/getAllBookings")
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
     public ApiResponse<List<BookingResponse>> findAllBookings() {
         List<BookingResponse> responses = bookingService.findAllBookings();
         enrichBookingResponsesWithPaymentInfo(responses);
@@ -142,9 +154,102 @@ public class BookingController {
                 .build();
     }
 
+    @PutMapping("/{bookingId}/checkin")
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
+    public ResponseEntity<BookingResponse> checkinBooking(@PathVariable Long bookingId) {
+        return ResponseEntity.ok(convertToResponse(bookingService.checkinBooking(bookingId)));
+    }
+
+    @PutMapping("/{bookingId}/checkout")
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
+    public ResponseEntity<BookingResponse> checkoutBooking(@PathVariable Long bookingId) {
+        return ResponseEntity.ok(convertToResponse(bookingService.checkoutBooking(bookingId)));
+    }
     // @PutMapping("/{bookingId}/confirm")
 
+    @PutMapping("/{bookingId}/checkin-status")
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
+    public ResponseEntity<BookingResponse> updateCheckinStatus(
+            @PathVariable Long bookingId,
+            @RequestBody BookingRequest request) {
+        return ResponseEntity.ok(
+                convertToResponse(bookingService.updateCheckinStatus(bookingId, request.getCheckinStatus()))
+        );
+    }
+
+    @PutMapping("/{bookingId}/checkout-status")
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
+    public ResponseEntity<BookingResponse> updateCheckoutStatus(
+            @PathVariable Long bookingId,
+            @RequestBody BookingRequest request) {
+        return ResponseEntity.ok(
+                convertToResponse(bookingService.updateCheckoutStatus(bookingId, request.getCheckoutStatus()))
+        );
+    }
+
+    @GetMapping("/{bookingId}/service-usages")
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
+    public ResponseEntity<List<BookingServiceUsageResponse>> getServiceUsages(@PathVariable Long bookingId) {
+        List<BookingServiceUsageResponse> responses = bookingService.getServiceUsages(bookingId)
+                .stream()
+                .map(this::convertUsageToResponse)
+                .toList();
+        return ResponseEntity.ok(responses);
+    }
+
+    @PostMapping("/{bookingId}/service-usages")
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
+    public ResponseEntity<BookingServiceUsageResponse> addServiceUsage(
+            @PathVariable Long bookingId,
+            @RequestBody BookingServiceUsageRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+        BookingServiceUsage usage = bookingService.addServiceUsage(
+                bookingId,
+                request.getExtraServiceId(),
+                request.getUnitPrice(),
+                request.getQuantity(),
+                request.getNote(),
+                jwt != null ? jwt.getSubject() : null
+        );
+        return ResponseEntity.ok(convertUsageToResponse(usage));
+    }
+
+    @PutMapping("/{bookingId}/service-usages/{usageId}")
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
+    public ResponseEntity<BookingServiceUsageResponse> updateServiceUsage(
+            @PathVariable Long bookingId,
+            @PathVariable Long usageId,
+            @RequestBody BookingServiceUsageRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+        BookingServiceUsage usage = bookingService.updateServiceUsage(
+                bookingId,
+                usageId,
+                request.getUnitPrice(),
+                request.getQuantity(),
+                request.getNote(),
+                jwt != null ? jwt.getSubject() : null
+        );
+        return ResponseEntity.ok(convertUsageToResponse(usage));
+    }
+
+    @DeleteMapping("/{bookingId}/service-usages/{usageId}")
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
+    public ResponseEntity<Void> deleteServiceUsage(
+            @PathVariable Long bookingId,
+            @PathVariable Long usageId) {
+        bookingService.deleteServiceUsage(bookingId, usageId);
+        return ResponseEntity.noContent().build();
+    }
+
     private BookingResponse convertToResponse(Booking booking) {
+        List<BookingServiceUsage> usages = bookingServiceUsageRepository.findByBookingIdOrderByRecordedAtAsc(booking.getId());
+        List<String> serviceNames = !usages.isEmpty()
+            ? usages.stream().map(BookingServiceUsage::getServiceNameSnapshot).toList()
+            : booking.getServices().stream().map(s -> s.getName()).toList();
+        double servicesPrice = !usages.isEmpty()
+            ? usages.stream().mapToDouble(u -> u.getLineTotal() == null ? 0D : u.getLineTotal()).sum()
+            : booking.getServices().stream().mapToDouble(s -> s.getPrice()).sum();
+
         PaymentStatus paymentStatus = paymentRepository.findTopByBookingIdOrderByCreatedAtDesc(booking.getId())
                 .map(Payment::getStatus)
                 .orElse(null);
@@ -164,12 +269,24 @@ public class BookingController {
                 .paymentStatus(paymentStatus)
                 .displayStatus(displayStatus)
                 .allowPayment(allowPayment)
+                .checkinStatus(booking.getCheckinStatus())
+                .checkoutStatus(booking.getCheckoutStatus())
+                .services(serviceNames)
+                .servicesPrice(servicesPrice)
                 .build();
     }
 
     private List<BookingResponse> convertListToResponse(List<Booking> bookings) {
         List<BookingResponse> bookingResponses = new ArrayList<>();
         for (Booking booking : bookings) {
+            List<BookingServiceUsage> usages = bookingServiceUsageRepository.findByBookingIdOrderByRecordedAtAsc(booking.getId());
+            List<String> serviceNames = !usages.isEmpty()
+                ? usages.stream().map(BookingServiceUsage::getServiceNameSnapshot).toList()
+                : booking.getServices().stream().map(s -> s.getName()).toList();
+            double servicesPrice = !usages.isEmpty()
+                ? usages.stream().mapToDouble(u -> u.getLineTotal() == null ? 0D : u.getLineTotal()).sum()
+                : booking.getServices().stream().mapToDouble(s -> s.getPrice()).sum();
+
             PaymentStatus paymentStatus = paymentRepository.findTopByBookingIdOrderByCreatedAtDesc(booking.getId())
                     .map(Payment::getStatus)
                     .orElse(null);
@@ -189,9 +306,27 @@ public class BookingController {
                     .paymentStatus(paymentStatus)
                     .displayStatus(displayStatus)
                     .allowPayment(allowPayment)
+                    .checkinStatus(booking.getCheckinStatus())
+                    .checkoutStatus(booking.getCheckoutStatus())
+                    .services(serviceNames)
+                    .servicesPrice(servicesPrice)
                     .build());
         }
         return bookingResponses;
+    }
+
+    private BookingServiceUsageResponse convertUsageToResponse(BookingServiceUsage usage) {
+        return BookingServiceUsageResponse.builder()
+                .id(usage.getId())
+                .extraServiceId(usage.getExtraService() != null ? usage.getExtraService().getId() : null)
+                .serviceName(usage.getServiceNameSnapshot())
+                .unitPrice(usage.getUnitPrice())
+                .quantity(usage.getQuantity())
+                .lineTotal(usage.getLineTotal())
+                .note(usage.getNote())
+                .recordedBy(usage.getRecordedBy())
+                .recordedAt(usage.getRecordedAt())
+                .build();
     }
 
     private void enrichBookingResponsesWithPaymentInfo(List<BookingResponse> responses) {

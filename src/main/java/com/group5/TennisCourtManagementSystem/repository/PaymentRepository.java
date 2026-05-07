@@ -16,6 +16,10 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     Optional<Payment> findByTransactionId(String transactionId);
 
     Optional<Payment> findTopByBookingIdOrderByCreatedAtDesc(Long bookingId);
+    
+    List<Payment> findByBookingIdOrderByCreatedAtDesc(Long bookingId);
+    
+    List<Payment> findByBookingIdAndStatusIn(Long bookingId, List<PaymentStatus> statuses);
 
     List<Payment> findByStatusAndCreatedAtBefore(PaymentStatus status, LocalDateTime createdAt);
 }

@@ -11,12 +11,15 @@ import {
 import { message, Modal } from 'antd';
 import { motion } from 'framer-motion';
 import api from '../../services/api';
-import paymentAPI from '../../services/paymentAPI';
-import './StaffPages.css'; // Đã đổi import sang file CSS của Staff
+import bookingServiceUsageAPI from '../../services/bookingServiceUsageAPI';
+import {
+  updateCheckinStatus,
+  updateCheckoutStatus,
+} from '../../services/bookingAPI';
+import './StaffPages.css';
 
 /**
  * StaffBookings - Trang quản lý đặt sân của Nhân viên.
- * Xem danh sách booking, xác nhận, hủy, lọc theo trạng thái.
  */
 
 const STATUS_LABELS = {
@@ -60,11 +63,22 @@ const StaffBookings = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
-  const [markPaidLoadingId, setMarkPaidLoadingId] = useState(null);
+  const [checkinLoadingId, setCheckinLoadingId] = useState(null);
+  const [checkoutLoadingId, setCheckoutLoadingId] = useState(null);
+  const [serviceUsages, setServiceUsages] = useState([]);
+  const [usageLoading, setUsageLoading] = useState(false);
+  const [usageSubmitting, setUsageSubmitting] = useState(false);
+  const [extraServices, setExtraServices] = useState([]);
+  const [usageForm, setUsageForm] = useState({
+    extraServiceId: '',
+    unitPrice: '',
+    quantity: 1,
+    note: '',
+  });
+
   const pageSize = 10;
   const selectedPaymentStatusKey = normalizePaymentStatus(selectedBooking?.paymentStatus);
 
-  // ==================== FETCH DATA ====================
   useEffect(() => {
     fetchAllBookings();
   }, []);
@@ -72,17 +86,26 @@ const StaffBookings = () => {
   const fetchAllBookings = async () => {
     try {
       setLoading(true);
-      const response = await api.get("/bookings/getAllBookings");
-      console.log("BOOKINGS:", response);
+      const response = await api.get('/bookings/getAllBookings');
       setBookings(response.result || []);
     } catch (error) {
-      console.error("Error fetching bookings:", error);
+      console.error('Error fetching bookings:', error);
     } finally {
       setLoading(false);
     }
   };
 
-  // ==================== CHANGE STATUS ====================
+  const patchBookingState = (bookingId, patchData) => {
+    setBookings((prev) =>
+      prev.map((item) => (item.id === bookingId ? { ...item, ...patchData } : item))
+    );
+
+    setSelectedBooking((prev) => {
+      if (!prev || prev.id !== bookingId) return prev;
+      return { ...prev, ...patchData };
+    });
+  };
+
   const handleStatusChange = (booking, newStatus) => {
     if (booking.status === newStatus) return;
 
@@ -93,19 +116,18 @@ const StaffBookings = () => {
       cancelText: 'Hủy',
       onOk: async () => {
         try {
-          // Xử lý gọi API dựa trên trạng thái được chọn
           if (newStatus === 'CONFIRMED') {
             await api.put(`/bookings/${booking.id}/confirm`);
           } else if (newStatus === 'CANCELLED') {
             await api.put(`/bookings/${booking.id}/cancel`);
           } else if (newStatus === 'COMPLETED') {
-            await api.put(`/bookings/${booking.id}/complete`); 
+            await api.put(`/bookings/${booking.id}/complete`);
           } else if (newStatus === 'PENDING') {
-            await api.put(`/bookings/${booking.id}/pending`); 
+            await api.put(`/bookings/${booking.id}/pending`);
           } else {
-            // Fallback nếu backend có API cập nhật trạng thái chung
             await api.put(`/bookings/${booking.id}/status`, { status: newStatus });
           }
+
           message.success(`Đã cập nhật trạng thái booking #${booking.id}`);
           fetchAllBookings();
         } catch (error) {
@@ -116,7 +138,6 @@ const StaffBookings = () => {
     });
   };
 
-  // ==================== CONFIRM BOOKING (For Modal) ====================
   const handleConfirm = (bookingId) => {
     Modal.confirm({
       title: 'Xác nhận booking',
@@ -135,7 +156,6 @@ const StaffBookings = () => {
     });
   };
 
-  // ==================== CANCEL BOOKING (For Modal) ====================
   const handleCancel = (bookingId) => {
     Modal.confirm({
       title: 'Hủy booking',
@@ -155,46 +175,220 @@ const StaffBookings = () => {
     });
   };
 
-  const handleMarkFullPaid = (bookingId) => {
+  const handleToggleCheckin = async (booking, checked) => {
+    if (booking.status === 'CANCELLED') return;
+
+    try {
+      setCheckinLoadingId(booking.id);
+      await updateCheckinStatus(booking.id, checked);
+
+      patchBookingState(booking.id, {
+        checkinStatus: checked,
+        ...(checked === false ? { checkoutStatus: false } : {}),
+      });
+
+      message.success(
+        checked
+          ? `Đã cập nhật check-in cho booking #${booking.id}`
+          : `Đã bỏ check-in cho booking #${booking.id}`
+      );
+    } catch (error) {
+      console.error('Error updating checkin status:', error);
+      message.error('Cập nhật check-in thất bại');
+    } finally {
+      setCheckinLoadingId(null);
+    }
+  };
+
+  const handleToggleCheckout = async (booking, checked) => {
+    if (booking.status === 'CANCELLED') return;
+
+    if (checked && !booking.checkinStatus) {
+      message.warning('Phải check-in trước khi check-out');
+      return;
+    }
+
+    try {
+      setCheckoutLoadingId(booking.id);
+      await updateCheckoutStatus(booking.id, checked);
+
+      patchBookingState(booking.id, {
+        checkoutStatus: checked,
+        status: checked ? 'COMPLETED' : booking.status,
+      });
+
+      message.success(
+        checked
+          ? `Đã cập nhật check-out cho booking #${booking.id}`
+          : `Đã bỏ check-out cho booking #${booking.id}`
+      );
+    } catch (error) {
+      console.error('Error updating checkout status:', error);
+      message.error('Cập nhật check-out thất bại');
+    } finally {
+      setCheckoutLoadingId(null);
+    }
+  };
+
+  const handleViewDetail = (booking) => {
+    setSelectedBooking(booking);
+    setServiceUsages([]);
+    setShowDetailModal(true);
+    fetchServiceUsages(booking.id);
+    fetchExtraServices();
+  };
+
+  const fetchServiceUsages = async (bookingId) => {
+    try {
+      setUsageLoading(true);
+      const data = await bookingServiceUsageAPI.listByBooking(bookingId);
+      const usages = Array.isArray(data) ? data : [];
+      setServiceUsages(usages);
+
+      const dynamicServicesPrice = usages.reduce(
+        (sum, usage) => sum + (Number(usage.lineTotal) || 0),
+        0
+      );
+
+      patchBookingState(bookingId, {
+        servicesPrice: dynamicServicesPrice,
+      });
+    } catch (error) {
+      console.error('Error fetching service usages:', error);
+      setServiceUsages([]);
+    } finally {
+      setUsageLoading(false);
+    }
+  };
+
+  const fetchExtraServices = async () => {
+    if (extraServices.length > 0) return;
+
+    try {
+      const response = await api.get('/extra-services');
+      setExtraServices(response.result || []);
+    } catch (error) {
+      console.error('Error fetching extra services:', error);
+      setExtraServices([]);
+    }
+  };
+
+  const canEditServiceUsages =
+    !!selectedBooking
+    && !!selectedBooking.checkinStatus
+    && !selectedBooking.checkoutStatus
+    && selectedBooking.status !== 'CANCELLED'
+    && selectedBooking.status !== 'COMPLETED';
+
+  const handleAddServiceUsage = async () => {
+    if (!selectedBooking) return;
+
+    const payload = {
+      extraServiceId: usageForm.extraServiceId ? Number(usageForm.extraServiceId) : null,
+      unitPrice: usageForm.unitPrice !== '' ? Number(usageForm.unitPrice) : null,
+      quantity: usageForm.quantity ? Number(usageForm.quantity) : 1,
+      note: usageForm.note || null,
+    };
+
+    if (!payload.extraServiceId) {
+      message.warning('Vui lòng chọn dịch vụ');
+      return;
+    }
+
+    try {
+      setUsageSubmitting(true);
+      await bookingServiceUsageAPI.add(selectedBooking.id, payload);
+      await fetchServiceUsages(selectedBooking.id);
+      setUsageForm({ extraServiceId: '', unitPrice: '', quantity: 1, note: '' });
+      message.success('Đã thêm dịch vụ phát sinh');
+    } catch (error) {
+      console.error('Error adding service usage:', error);
+      message.error('Thêm dịch vụ phát sinh thất bại');
+    } finally {
+      setUsageSubmitting(false);
+    }
+  };
+
+  const handleUpdateServiceUsage = async (usage) => {
+    if (!selectedBooking) return;
+
+    const unitPriceInput = window.prompt('Đơn giá mới', String(usage.unitPrice ?? ''));
+    if (unitPriceInput === null) return;
+    const quantityInput = window.prompt('Số lượng mới', String(usage.quantity ?? 1));
+    if (quantityInput === null) return;
+    const noteInput = window.prompt('Ghi chú', usage.note || '');
+    if (noteInput === null) return;
+
+    try {
+      await bookingServiceUsageAPI.update(selectedBooking.id, usage.id, {
+        unitPrice: Number(unitPriceInput),
+        quantity: Number(quantityInput),
+        note: noteInput,
+      });
+      await fetchServiceUsages(selectedBooking.id);
+      message.success('Đã cập nhật dịch vụ phát sinh');
+    } catch (error) {
+      console.error('Error updating service usage:', error);
+      message.error('Cập nhật dịch vụ phát sinh thất bại');
+    }
+  };
+
+  const handleDeleteServiceUsage = (usageId) => {
+    if (!selectedBooking) return;
+
     Modal.confirm({
-      title: 'Xác nhận thanh toán đủ',
-      content: `Đánh dấu booking #${bookingId} đã thanh toán 100%?`,
-      okText: 'Xác nhận',
+      title: 'Xóa dịch vụ phát sinh',
+      content: 'Bạn có chắc muốn xóa dòng dịch vụ này?',
+      okText: 'Xóa',
+      okButtonProps: { danger: true },
       cancelText: 'Hủy',
       onOk: async () => {
         try {
-          setMarkPaidLoadingId(bookingId);
-          await paymentAPI.markBookingFullPaid(bookingId);
-          message.success(`Đã cập nhật booking #${bookingId} thành thanh toán đủ`);
-
-          await fetchAllBookings();
-          setSelectedBooking((prev) => {
-            if (!prev || prev.id !== bookingId) {
-              return prev;
-            }
-            return {
-              ...prev,
-              paymentStatus: 'PAID',
-              displayStatus: 'PAID',
-            };
-          });
+          await bookingServiceUsageAPI.remove(selectedBooking.id, usageId);
+          await fetchServiceUsages(selectedBooking.id);
+          message.success('Đã xóa dịch vụ phát sinh');
         } catch (error) {
-          console.error('Error marking booking as fully paid:', error);
-          message.error('Cập nhật thanh toán thất bại');
-        } finally {
-          setMarkPaidLoadingId(null);
+          console.error('Error deleting service usage:', error);
+          message.error('Xóa dịch vụ phát sinh thất bại');
         }
       },
     });
   };
 
-  // ==================== VIEW DETAIL ====================
-  const handleViewDetail = (booking) => {
-    setSelectedBooking(booking);
-    setShowDetailModal(true);
+  const handleDirectCheckout = async (booking) => {
+    if (!booking) return;
+
+    if (booking.status === 'CANCELLED') {
+      message.warning('Booking đã hủy, không thể checkout');
+      return;
+    }
+
+    if (!booking.checkinStatus) {
+      message.warning('Phải check-in trước khi check-out');
+      return;
+    }
+
+    try {
+      setCheckoutLoadingId(booking.id);
+      await updateCheckoutStatus(booking.id, true);
+      await api.put(`/bookings/${booking.id}/complete`);
+
+      patchBookingState(booking.id, {
+        checkoutStatus: true,
+        status: 'COMPLETED',
+      });
+
+      message.success(`Đã checkout booking #${booking.id}`);
+      setShowDetailModal(false);
+      fetchAllBookings();
+    } catch (error) {
+      console.error('Error direct checkout:', error);
+      message.error('Checkout thất bại');
+    } finally {
+      setCheckoutLoadingId(null);
+    }
   };
 
-  // ==================== FILTERING & PAGINATION ====================
   const filteredBookings = bookings.filter((booking) => {
     const matchSearch =
       !searchTerm ||
@@ -218,7 +412,6 @@ const StaffBookings = () => {
     setCurrentPage(1);
   }, [searchTerm, statusFilter, courtFilter]);
 
-  // ==================== FORMAT HELPERS ====================
   const formatDateTime = (dateStr) => {
     if (!dateStr) return '—';
     try {
@@ -250,18 +443,32 @@ const StaffBookings = () => {
     return new Intl.NumberFormat('vi-VN').format(price) + 'đ';
   };
 
+  const getDisplayedTotal = (booking) => {
+    const courtPrice = Number(booking?.totalPrice) || 0;
+    const servicesPrice = Number(booking?.servicesPrice) || 0;
+    return courtPrice + servicesPrice;
+  };
+
   const getUniqueCourtNames = () => {
     return [...new Set(bookings.map((b) => b.courtName).filter(Boolean))];
   };
 
-  // ==================== RENDER ====================
+  const fetchedServiceUsageTotal = serviceUsages.reduce(
+    (sum, item) => sum + (Number(item.lineTotal) || 0),
+    0
+  );
+  const serviceUsageTotal = serviceUsages.length > 0
+    ? fetchedServiceUsageTotal
+    : (Number(selectedBooking?.servicesPrice) || 0);
+
+  const finalTotal = (Number(selectedBooking?.totalPrice) || 0) + serviceUsageTotal;
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
     >
-      {/* Page Header */}
       <div className="staff-page-header">
         <div className="staff-page-header-left">
           <h2>Quản lý đặt sân</h2>
@@ -269,7 +476,6 @@ const StaffBookings = () => {
         </div>
       </div>
 
-      {/* Filter Bar */}
       <div className="staff-filter-bar">
         <div className="staff-filter-search">
           <SearchOutlined className="filter-search-icon" />
@@ -280,6 +486,7 @@ const StaffBookings = () => {
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
+
         <select
           className="staff-filter-select"
           value={statusFilter}
@@ -291,6 +498,7 @@ const StaffBookings = () => {
           <option value="COMPLETED">Hoàn tất</option>
           <option value="CANCELLED">Đã hủy</option>
         </select>
+
         <select
           className="staff-filter-select"
           value={courtFilter}
@@ -303,7 +511,6 @@ const StaffBookings = () => {
         </select>
       </div>
 
-      {/* Data Table */}
       <div className="staff-data-card">
         {loading ? (
           <div className="staff-loading">
@@ -325,75 +532,107 @@ const StaffBookings = () => {
                   <th>Sân</th>
                   <th>Thời gian</th>
                   <th>Tổng tiền</th>
+                  <th>Check-in</th>
+                  <th>Check-out</th>
                   <th>Trạng thái</th>
                   <th style={{ textAlign: 'right' }}>Hành động</th>
                 </tr>
               </thead>
               <tbody>
-                {paginatedBookings.map((booking, index) => (
-                  <tr key={booking.id || index}>
-                    <td className="infra-id">BK-{booking.id}</td>
-                    <td>
-                      <div className="table-user-cell">
-                        <div className={`table-user-avatar avatar-blue`}>
-                          {(booking.userName || 'U').charAt(0).toUpperCase()}
-                        </div>
-                        <div>
-                          <div className="table-user-name">{booking.userName || '—'}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="infra-subtitle">{booking.courtName || '—'}</td>
-                    <td className="infra-subtitle">
-                      <div>{formatTime(booking.startTime)} - {formatTime(booking.endTime)}</div>
-                      <div className="table-user-email">
-                        {booking.startTime ? new Date(booking.startTime).toLocaleDateString('vi-VN') : ''}
-                      </div>
-                    </td>
-                    <td className="infra-price" style={{ color: 'var(--infra-primary-dim)' }}>
-                      {formatPrice(booking.totalPrice)}
-                    </td>
-                    
-                    {/* Ô Chọn Trạng Thái */}
-                    <td>
-                      <select
-                        className="staff-form-select"
-                        value={booking.status}
-                        onChange={(e) => handleStatusChange(booking, e.target.value)}
-                        disabled={booking.status === 'CANCELLED'}
-                        style={{ 
-                          padding: '6px 10px', 
-                          fontSize: '13px', 
-                          minWidth: '130px',
-                          opacity: booking.status === 'CANCELLED' ? 0.6 : 1,
-                          cursor: booking.status === 'CANCELLED' ? 'not-allowed' : 'pointer'
-                        }}
-                      >
-                        {Object.keys(STATUS_LABELS).map((key) => (
-                          <option key={key} value={key}>
-                            {STATUS_LABELS[key]}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
+                {paginatedBookings.map((booking, index) => {
+                  const isCancelled = booking.status === 'CANCELLED';
 
-                    <td>
-                      <div className="table-actions" style={{ justifyContent: 'flex-end' }}>
-                        <button
-                          className="table-action-btn"
-                          title="Chi tiết"
-                          onClick={() => handleViewDetail(booking)}
+                  return (
+                    <tr key={booking.id || index}>
+                      <td className="infra-id">BK-{booking.id}</td>
+                      <td>
+                        <div className="table-user-cell">
+                          <div className="table-user-avatar avatar-blue">
+                            {(booking.userName || 'U').charAt(0).toUpperCase()}
+                          </div>
+                          <div>
+                            <div className="table-user-name">{booking.userName || '—'}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="infra-subtitle">{booking.courtName || '—'}</td>
+                      <td className="infra-subtitle">
+                        <div>{formatTime(booking.startTime)} - {formatTime(booking.endTime)}</div>
+                        <div className="table-user-email">
+                          {booking.startTime ? new Date(booking.startTime).toLocaleDateString('vi-VN') : ''}
+                        </div>
+                      </td>
+                      <td className="infra-price" style={{ color: 'var(--infra-primary-dim)' }}>
+                        {formatPrice(getDisplayedTotal(booking))}
+                      </td>
+
+                      <td>
+                        <label className="staff-check-cell">
+                          <input
+                            type="checkbox"
+                            checked={!!booking.checkinStatus}
+                            disabled={isCancelled || checkinLoadingId === booking.id}
+                            onChange={(e) => handleToggleCheckin(booking, e.target.checked)}
+                          />
+                          <span className="staff-check-custom" />
+                        </label>
+                      </td>
+
+                      <td>
+                        <label className="staff-check-cell">
+                          <input
+                            type="checkbox"
+                            checked={!!booking.checkoutStatus}
+                            disabled={
+                              isCancelled ||
+                              !booking.checkinStatus ||
+                              checkoutLoadingId === booking.id
+                            }
+                            onChange={(e) => handleToggleCheckout(booking, e.target.checked)}
+                          />
+                          <span className="staff-check-custom staff-check-custom-checkout" />
+                        </label>
+                      </td>
+
+                      <td>
+                        <select
+                          className="staff-form-select"
+                          value={booking.status}
+                          onChange={(e) => handleStatusChange(booking, e.target.value)}
+                          disabled={booking.status === 'CANCELLED'}
+                          style={{
+                            padding: '6px 10px',
+                            fontSize: '13px',
+                            minWidth: '130px',
+                            opacity: booking.status === 'CANCELLED' ? 0.6 : 1,
+                            cursor: booking.status === 'CANCELLED' ? 'not-allowed' : 'pointer'
+                          }}
                         >
-                          <EyeOutlined />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                          {Object.keys(STATUS_LABELS).map((key) => (
+                            <option key={key} value={key}>
+                              {STATUS_LABELS[key]}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+
+                      <td>
+                        <div className="table-actions" style={{ justifyContent: 'flex-end' }}>
+                          <button
+                            className="table-action-btn"
+                            title="Chi tiết"
+                            onClick={() => handleViewDetail(booking)}
+                          >
+                            <EyeOutlined />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
 
-            {/* Pagination */}
             <div className="staff-table-footer">
               <div className="staff-table-count">
                 Hiển thị {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, filteredBookings.length)} trong {filteredBookings.length}
@@ -403,7 +642,11 @@ const StaffBookings = () => {
                   <LeftOutlined />
                 </button>
                 {Array.from({ length: Math.min(totalPages, 5) }, (_, i) => i + 1).map((page) => (
-                  <button key={page} className={`staff-page-btn ${currentPage === page ? 'active' : ''}`} onClick={() => setCurrentPage(page)}>
+                  <button
+                    key={page}
+                    className={`staff-page-btn ${currentPage === page ? 'active' : ''}`}
+                    onClick={() => setCurrentPage(page)}
+                  >
                     {page}
                   </button>
                 ))}
@@ -416,7 +659,6 @@ const StaffBookings = () => {
         )}
       </div>
 
-      {/* Booking Detail Modal */}
       {showDetailModal && selectedBooking && (
         <div className="staff-modal-overlay" onClick={() => setShowDetailModal(false)}>
           <div className="staff-modal" onClick={(e) => e.stopPropagation()}>
@@ -424,11 +666,13 @@ const StaffBookings = () => {
               <h3>Chi tiết Booking #{selectedBooking.id}</h3>
               <button className="staff-modal-close" onClick={() => setShowDetailModal(false)}>✕</button>
             </div>
+
             <div className="staff-modal-body">
               <div className="staff-form-group">
                 <label className="staff-form-label">Mã booking</label>
                 <div className="staff-modal-value" style={{ fontWeight: 700 }}>BK-{selectedBooking.id}</div>
               </div>
+
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
                 <div className="staff-form-group">
                   <label className="staff-form-label">Khách hàng</label>
@@ -439,6 +683,7 @@ const StaffBookings = () => {
                   <div className="staff-modal-value">{selectedBooking.courtName || '—'}</div>
                 </div>
               </div>
+
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
                 <div className="staff-form-group">
                   <label className="staff-form-label">Bắt đầu</label>
@@ -449,11 +694,12 @@ const StaffBookings = () => {
                   <div className="staff-modal-value">{formatDateTime(selectedBooking.endTime)}</div>
                 </div>
               </div>
+
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
                 <div className="staff-form-group">
                   <label className="staff-form-label">Tổng tiền</label>
                   <div className="infra-price" style={{ fontSize: 18, color: 'var(--infra-primary-dim)' }}>
-                    {formatPrice(selectedBooking.totalPrice)}
+                    {formatPrice(finalTotal)}
                   </div>
                 </div>
                 <div className="staff-form-group">
@@ -466,35 +712,102 @@ const StaffBookings = () => {
                   </div>
                 </div>
               </div>
-              <div className="staff-form-group">
-                <label className="staff-form-label">Trạng thái thanh toán</label>
-                <div>
-                  <span className={`payment-status-tag ${PAYMENT_STATUS_CLASS[selectedPaymentStatusKey] || 'pending'}`}>
-                    {PAYMENT_STATUS_LABELS[selectedPaymentStatusKey] || selectedPaymentStatusKey}
-                  </span>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+                <div className="staff-form-group">
+                  <label className="staff-form-label">Check-in</label>
+                  <div className="staff-modal-value">
+                    {selectedBooking.checkinStatus ? 'Đã check-in' : 'Chưa check-in'}
+                  </div>
+                </div>
+                <div className="staff-form-group">
+                  <label className="staff-form-label">Check-out</label>
+                  <div className="staff-modal-value">
+                    {selectedBooking.checkoutStatus ? 'Đã check-out' : 'Chưa check-out'}
+                  </div>
                 </div>
               </div>
+
+
               {selectedBooking.note && (
                 <div className="staff-form-group">
                   <label className="staff-form-label">Ghi chú</label>
                   <div className="infra-subtitle" style={{ fontSize: 13 }}>{selectedBooking.note}</div>
                 </div>
               )}
+
+              {selectedBooking.services && selectedBooking.services.length > 0 && (
+                <div className="staff-form-group" style={{ gridColumn: "1 / -1" }}>
+                  <label className="staff-form-label">Dịch vụ đã đặt</label>
+                  <div className="staff-modal-value" style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "4px" }}>
+                    {selectedBooking.services.map((svc, idx) => (
+                      <span key={idx} style={{
+                        background: "var(--infra-surface-container-high, rgba(128,128,128,0.1))",
+                        color: "var(--infra-on-surface, inherit)",
+                        border: "1px solid var(--infra-outline-variant, #ccc)",
+                        padding: "4px 10px",
+                        borderRadius: "4px",
+                        fontSize: "13px",
+                        fontWeight: 500
+                      }}>
+                        {svc}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="staff-form-group" style={{ gridColumn: '1 / -1' }}>
+                <label className="staff-form-label">Dịch vụ phát sinh trong quá trình sử dụng</label>
+
+                {usageLoading ? (
+                  <div className="infra-subtitle">Đang tải dịch vụ phát sinh...</div>
+                ) : serviceUsages.length === 0 ? (
+                  <div className="infra-subtitle">Chưa có dịch vụ phát sinh.</div>
+                ) : (
+                  <table className="staff-data-table" style={{ marginTop: 6 }}>
+                    <thead>
+                      <tr>
+                        <th>Dịch vụ</th>
+                        <th>Đơn giá</th>
+                        <th>Số lượng</th>
+                        <th>Thành tiền</th>
+                        <th>Ghi chú</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {serviceUsages.map((usage) => (
+                        <tr key={usage.id}>
+                          <td>{usage.serviceName || '—'}</td>
+                          <td>{formatPrice(usage.unitPrice)}</td>
+                          <td>{usage.quantity || 0}</td>
+                          <td>{formatPrice(usage.lineTotal)}</td>
+                          <td>{usage.note || '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+
+                <div style={{ marginTop: 10, fontSize: 13 }}>
+                  <div className="infra-subtitle">Tiền sân: {formatPrice(selectedBooking.totalPrice)}</div>
+                  <div className="infra-subtitle">Dịch vụ phát sinh: {formatPrice(serviceUsageTotal)}</div>
+                  <div style={{ fontWeight: 700 }}>Tổng cần thu tại checkout: {formatPrice(finalTotal)}</div>
+                </div>
+              </div>
             </div>
+
             <div className="staff-modal-footer">
-              {selectedPaymentStatusKey === 'DEPOSITED'
-                && selectedBooking.status !== 'CANCELLED'
-                && selectedBooking.status !== 'COMPLETED' && (
+              {selectedBooking.status === 'CONFIRMED' && !selectedBooking.checkoutStatus && (
                 <button
                   className="staff-btn staff-btn-primary"
-                  disabled={markPaidLoadingId === selectedBooking.id}
-                  onClick={() => handleMarkFullPaid(selectedBooking.id)}
+                  onClick={() => handleDirectCheckout(selectedBooking)}
+                  disabled={checkoutLoadingId === selectedBooking.id}
                 >
-                  <CheckOutlined /> {markPaidLoadingId === selectedBooking.id
-                    ? 'Đang cập nhật...'
-                    : 'Đánh dấu đã thanh toán đủ'}
+                  <CheckOutlined /> Xác nhận Checkout
                 </button>
               )}
+
               {selectedBooking.status === 'PENDING' && (
                 <>
                   <button
@@ -511,6 +824,7 @@ const StaffBookings = () => {
                   </button>
                 </>
               )}
+
               <button className="staff-btn staff-btn-secondary" onClick={() => setShowDetailModal(false)}>
                 Đóng
               </button>
@@ -518,6 +832,7 @@ const StaffBookings = () => {
           </div>
         </div>
       )}
+
     </motion.div>
   );
 };

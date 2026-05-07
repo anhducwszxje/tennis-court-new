@@ -61,6 +61,7 @@
         transform: scale(1);
         opacity: 0.5;
     }
+
     100% {
         transform: scale(1.5);
         opacity: 0;
@@ -200,10 +201,20 @@
     background: #121212;
 }
 
-.chatbot-input .ant-input {
+.chatbot-input,
+.chatbot-input.ant-input,
+.chatbot-input textarea.ant-input {
     background: #1a1a1a !important;
     color: #f6f6f6 !important;
     border-color: #303030 !important;
+    caret-color: #f6f6f6;
+}
+
+.chatbot-input::placeholder,
+.chatbot-input.ant-input::placeholder,
+.chatbot-input textarea.ant-input::placeholder {
+    color: #aab1bb !important;
+    opacity: 1;
 }
 
 @media (max-width: 576px) {

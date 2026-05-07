@@ -7,8 +7,10 @@ import com.group5.TennisCourtManagementSystem.DTO.response.ReviewResponse;
 import com.group5.TennisCourtManagementSystem.entity.Booking;
 import com.group5.TennisCourtManagementSystem.entity.Review;
 import com.group5.TennisCourtManagementSystem.enums.BookingStatus;
+import com.group5.TennisCourtManagementSystem.enums.PaymentStatus;
 import com.group5.TennisCourtManagementSystem.repository.BookingRepository;
 import com.group5.TennisCourtManagementSystem.repository.ImageRepository;
+import com.group5.TennisCourtManagementSystem.repository.PaymentRepository;
 import com.group5.TennisCourtManagementSystem.repository.ReviewRepository;
 import com.group5.TennisCourtManagementSystem.repository.UserRepository;
 import com.group5.TennisCourtManagementSystem.service.DashboardService;
@@ -39,42 +41,40 @@ public class DashBoardServiceImpl implements DashboardService {
     ReviewRepository reviewRepository;
     UserRepository userRepository;
     ImageRepository imageRepository;
+    PaymentRepository paymentRepository;
     ReviewMapper reviewMapper;
 
     @Override
     public DashboardResponse getDashboardStats(LocalDate start, LocalDate end) {
-        if (start == null) start = LocalDate.now().withDayOfMonth(1);
-        if (end == null) end = LocalDate.now();
+        LocalDate[] range = resolveDateRange(start, end);
+        start = range[0];
+        end = range[1];
 
         LocalDateTime startTime = start.atStartOfDay();
         LocalDateTime endTime = end.atTime(23, 59, 59);
 
         List<BookingStatus> allStatuses = List.of(
-                BookingStatus.PENDING, 
-                BookingStatus.CONFIRMED, 
-                BookingStatus.COMPLETED, 
+                BookingStatus.PENDING,
+                BookingStatus.CONFIRMED,
+                BookingStatus.COMPLETED,
                 BookingStatus.CANCELLED
         );
-        List<Booking> allBookings = bookingRepository.findByStatusInAndStartTimeBetween(allStatuses, startTime, endTime);
+        List<Booking> allBookings = bookingRepository.findByStatusInAndCreatedAtBetween(allStatuses, startTime, endTime);
 
-        // 1. Tổng doanh thu (Chỉ tính những đơn đã thu tiền: COMPLETED)
         Double totalRevenue = allBookings.stream()
-                .filter(b -> b.getStatus() == BookingStatus.COMPLETED)
+                .filter(this::isSuccessfulBooking)
                 .mapToDouble(b -> b.getTotalPrice() == null ? 0.0 : b.getTotalPrice())
                 .sum();
 
-        // 2. Tổng booking tạo hôm nay
         LocalDateTime todayStart = LocalDate.now().atStartOfDay();
         LocalDateTime todayEnd = LocalDate.now().atTime(23, 59, 59);
         Long totalBookingToday = bookingRepository.countByCreatedAtBetween(todayStart, todayEnd);
 
-        // 3. Tỉ lệ hoàn tất
-        long completedCount = allBookings.stream()
-                .filter(b -> b.getStatus() == BookingStatus.COMPLETED)
+        long successfulCount = allBookings.stream()
+                .filter(this::isSuccessfulBooking)
                 .count();
-        double completionRate = allBookings.isEmpty() ? 0.0 : (completedCount * 100.0 / allBookings.size());
+        double completionRate = allBookings.isEmpty() ? 0.0 : (successfulCount * 100.0 / allBookings.size());
 
-        // 4. Tổng số user
         Long totalUsers = userRepository.count();
 
         return DashboardResponse.builder()
@@ -103,15 +103,28 @@ public class DashBoardServiceImpl implements DashboardService {
 
     @Override
     public Map<String, Double> getRevenueChart(LocalDate start, LocalDate end, String period) {
-        if (start == null) start = LocalDate.now().withDayOfMonth(1);
-        if (end == null) end = LocalDate.now();
-        if (period == null || period.isEmpty()) period = "DAY";
+        LocalDate[] range = resolveDateRange(start, end);
+        start = range[0];
+        end = range[1];
+        if (period == null || period.isEmpty()) {
+            period = "DAY";
+        }
 
         LocalDateTime startTime = start.atStartOfDay();
         LocalDateTime endTime = end.atTime(23, 59, 59);
 
-        List<Booking> completedBookings = bookingRepository.findByStatusInAndStartTimeBetween(
-                List.of(BookingStatus.COMPLETED), startTime, endTime);
+        List<BookingStatus> allStatuses = List.of(
+                BookingStatus.PENDING,
+                BookingStatus.CONFIRMED,
+                BookingStatus.COMPLETED,
+                BookingStatus.CANCELLED
+        );
+
+        List<Booking> successfulBookings = bookingRepository.findByStatusInAndCreatedAtBetween(
+                        allStatuses, startTime, endTime)
+                .stream()
+                .filter(this::isSuccessfulBooking)
+                .toList();
 
         Map<String, Double> chartData = new TreeMap<>();
         Function<Booking, String> groupFunction;
@@ -119,22 +132,22 @@ public class DashBoardServiceImpl implements DashboardService {
         switch (period.toUpperCase()) {
             case "MONTH" -> {
                 DateTimeFormatter monthFormatter = DateTimeFormatter.ofPattern("yyyy-MM");
-                groupFunction = b -> b.getStartTime().format(monthFormatter);
+                groupFunction = b -> b.getCreatedAt().format(monthFormatter);
             }
             case "WEEK" -> {
                 groupFunction = b -> {
-                    int week = b.getStartTime().get(WeekFields.of(Locale.getDefault()).weekOfWeekBasedYear());
-                    int year = b.getStartTime().get(WeekFields.of(Locale.getDefault()).weekBasedYear());
+                    int week = b.getCreatedAt().get(WeekFields.of(Locale.getDefault()).weekOfWeekBasedYear());
+                    int year = b.getCreatedAt().get(WeekFields.of(Locale.getDefault()).weekBasedYear());
                     return year + "-W" + String.format("%02d", week);
                 };
             }
             default -> {
                 DateTimeFormatter dayFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
-                groupFunction = b -> b.getStartTime().format(dayFormatter);
+                groupFunction = b -> b.getCreatedAt().format(dayFormatter);
             }
         }
 
-        completedBookings.stream()
+        successfulBookings.stream()
                 .collect(Collectors.groupingBy(groupFunction,
                         Collectors.summingDouble(b -> b.getTotalPrice() == null ? 0.0 : b.getTotalPrice())))
                 .forEach(chartData::put);
@@ -144,20 +157,110 @@ public class DashBoardServiceImpl implements DashboardService {
 
     @Override
     public String getTopCourt(LocalDate start, LocalDate end) {
-        if (start == null) start = LocalDate.now().withDayOfMonth(1);
-        if (end == null) end = LocalDate.now();
+        LocalDate[] range = resolveDateRange(start, end);
+        start = range[0];
+        end = range[1];
 
         LocalDateTime startTime = start.atStartOfDay();
         LocalDateTime endTime = end.atTime(23, 59, 59);
 
-        List<Booking> completedBookings = bookingRepository.findByStatusInAndStartTimeBetween(
-                List.of(BookingStatus.COMPLETED), startTime, endTime);
+        List<BookingStatus> allStatuses = List.of(
+                BookingStatus.PENDING,
+                BookingStatus.CONFIRMED,
+                BookingStatus.COMPLETED,
+                BookingStatus.CANCELLED
+        );
 
-        return completedBookings.stream()
-                .collect(Collectors.groupingBy(b -> b.getCourt().getName(), Collectors.counting()))
-                .entrySet().stream()
-                .max(Map.Entry.comparingByValue())
-                .map(Map.Entry::getKey).orElse("N/A");
+        // Best seller: court that is booked the most (regardless of payment), excluding cancelled bookings.
+        // If counts are tied, pick the one with higher average rating.
+        List<Booking> countedBookings = bookingRepository.findByStatusInAndCreatedAtBetween(
+                        allStatuses, startTime, endTime)
+                .stream()
+                .filter(b -> b != null && b.getStatus() != BookingStatus.CANCELLED)
+                .toList();
+
+        Map<Long, String> courtNamesById = countedBookings.stream()
+                .map(Booking::getCourt)
+                .filter(court -> court != null && court.getId() != null && court.getName() != null)
+                .collect(Collectors.toMap(
+                        court -> court.getId(),
+                        court -> court.getName(),
+                        (a, b) -> a
+                ));
+
+        Map<Long, Long> countsByCourtId = countedBookings.stream()
+                .filter(b -> b.getCourt() != null && b.getCourt().getId() != null)
+                .collect(Collectors.groupingBy(b -> b.getCourt().getId(), Collectors.counting()));
+
+        if (countsByCourtId.isEmpty()) {
+            return "N/A";
+        }
+
+        long maxCount = countsByCourtId.values().stream()
+                .mapToLong(Long::longValue)
+                .max()
+                .orElse(0L);
+
+        List<Long> candidates = countsByCourtId.entrySet().stream()
+                .filter(e -> e.getValue() == maxCount)
+                .map(Map.Entry::getKey)
+                .toList();
+
+        Long bestCourtId = candidates.stream()
+                .max((a, b) -> {
+                    double avgA = safeAverageRating(a);
+                    double avgB = safeAverageRating(b);
+                    int cmp = Double.compare(avgA, avgB);
+                    if (cmp != 0) {
+                        return cmp;
+                    }
+                    // deterministic fallback when both count and avg are tied
+                    return Long.compare(b, a);
+                })
+                .orElse(candidates.get(0));
+
+        return courtNamesById.getOrDefault(bestCourtId, "N/A");
+    }
+
+    private double safeAverageRating(Long courtId) {
+        if (courtId == null) {
+            return 0.0;
+        }
+        Double avg = reviewRepository.findAverageRatingByCourtId(courtId);
+        return avg == null ? 0.0 : avg;
+    }
+
+    private LocalDate[] resolveDateRange(LocalDate start, LocalDate end) {
+        if (start == null) {
+            start = bookingRepository.findTopByOrderByStartTimeAsc()
+                    .map(b -> b.getCreatedAt() != null ? b.getCreatedAt() : b.getStartTime())
+                    .map(LocalDateTime::toLocalDate)
+                    .orElse(LocalDate.now().minusDays(30));
+        }
+        if (end == null) {
+            end = LocalDate.now();
+        }
+        if (end.isBefore(start)) {
+            LocalDate tmp = start;
+            start = end;
+            end = tmp;
+        }
+        return new LocalDate[]{start, end};
+    }
+
+    private boolean isSuccessfulBooking(Booking booking) {
+        if (booking == null || booking.getStatus() == BookingStatus.CANCELLED) {
+            return false;
+        }
+        if (booking.getStatus() == BookingStatus.COMPLETED) {
+            return true;
+        }
+        if (booking.getId() == null) {
+            return false;
+        }
+        return paymentRepository.findTopByBookingIdOrderByCreatedAtDesc(booking.getId())
+                .map(payment -> payment.getStatus() == PaymentStatus.PAID)
+                .orElse(false);
     }
 
     private BookingResponse toBookingResponse(Booking b) {

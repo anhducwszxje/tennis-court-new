@@ -6,10 +6,12 @@ import lombok.Builder;
 import lombok.Data;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Data
 @Builder
 public class BookingResponse {
+
     private Long id;
     private String courtName;
     private String userName;
@@ -21,4 +23,9 @@ public class BookingResponse {
     private PaymentStatus paymentStatus;
     private String displayStatus;
     private Boolean allowPayment;
+    private Boolean checkinStatus;
+    private Boolean checkoutStatus;
+    private List<String> services;
+    private Double servicesPrice;
+
 }

@@ -12,7 +12,8 @@ import {
   LoginOutlined,
   UserAddOutlined,
   DashboardOutlined,
-  HistoryOutlined
+  HistoryOutlined,
+  CreditCardOutlined
 } from '@ant-design/icons';
 import { useApp } from '../../context/AppContext';
 import { ROUTES } from '../../utils/constants';
@@ -51,6 +52,7 @@ const Header = () => {
     { key: 'home', label: 'Trang chủ', path: ROUTES.HOME, icon: <HomeOutlined /> },
     { key: 'courts', label: 'Sân Tennis', path: ROUTES.COURTS, icon: <ScheduleOutlined /> },
     { key: 'booking history', label: 'Lịch sử đặt sân', path: ROUTES.MY_BOOKINGS, icon: <ScheduleOutlined /> },
+    ...(isAuthenticated ? [{ key: 'payments', label: 'Thanh toán', path: '/payments/pending', icon: <CreditCardOutlined /> }] : []),
     { key: 'about', label: 'Giới thiệu', path: ROUTES.ABOUT, icon: <CustomerServiceOutlined /> },
     { key: 'contact', label: 'Liên hệ', path: ROUTES.CONTACT, icon: <CustomerServiceOutlined /> },
   ];
@@ -68,6 +70,12 @@ const Header = () => {
       label: 'Lịch sử đặt sân',
       icon: <HistoryOutlined />,
       onClick: () => navigate(ROUTES.MY_BOOKINGS),
+    },
+    {
+      key: 'payments',
+      label: 'Thanh toán',
+      icon: <CreditCardOutlined />,
+      onClick: () => navigate('/payments/pending'),
     },
     ...(isAdmin() ? [{
       key: 'admin',

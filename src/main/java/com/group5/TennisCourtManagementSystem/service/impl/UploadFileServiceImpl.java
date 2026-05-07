@@ -1,8 +1,8 @@
 package com.group5.TennisCourtManagementSystem.service.impl;
 
-import com.group5.TennisCourtManagementSystem.service.UploadFileService;
 import com.cloudinary.Cloudinary;
 import com.cloudinary.utils.ObjectUtils;
+import com.group5.TennisCourtManagementSystem.service.UploadFileService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -10,6 +10,9 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.net.URI;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.Map;
 import java.util.UUID;
 
@@ -28,6 +31,9 @@ public class UploadFileServiceImpl implements UploadFileService {
 
     @Value("${cloudinary.folder-prefix:tennis-court-management}")
     private String folderPrefix;
+
+    @Value("${file.upload-dir:frontend/public/images/}")
+    private String uploadDir;
 
     private String upload(MultipartFile file, String subDir) {
         if (file == null || file.isEmpty()) {
@@ -80,7 +86,12 @@ public class UploadFileServiceImpl implements UploadFileService {
 
     @Override
     public void deleteByUrl(String fileUrl) {
-        if (fileUrl == null || fileUrl.isBlank() || !fileUrl.startsWith("http")) {
+        if (fileUrl == null || fileUrl.isBlank()) {
+            return;
+        }
+
+        if (!fileUrl.startsWith("http")) {
+            deleteLocalFile(fileUrl);
             return;
         }
 
@@ -95,6 +106,59 @@ public class UploadFileServiceImpl implements UploadFileService {
                     ObjectUtils.asMap("resource_type", "image", "invalidate", true));
         } catch (Exception e) {
             log.warn("Failed to delete remote image from Cloudinary: {}", fileUrl, e);
+        }
+    }
+
+    private String uploadToLocal(MultipartFile file, String subDir) {
+        if (file == null || file.isEmpty()) {
+            return null;
+        }
+
+        try {
+            String ext = getExtension(file.getOriginalFilename());
+            String fileName = UUID.randomUUID().toString().replace("-", "")
+                    + (ext.isEmpty() ? "" : ("." + ext));
+
+            Path rootPath = Paths.get(uploadDir).toAbsolutePath().normalize();
+            Path targetDir = rootPath.resolve(subDir).normalize();
+            if (!targetDir.startsWith(rootPath)) {
+                throw new RuntimeException("Invalid upload path");
+            }
+
+            Files.createDirectories(targetDir);
+            Path targetFile = targetDir.resolve(fileName).normalize();
+            if (!targetFile.startsWith(rootPath)) {
+                throw new RuntimeException("Invalid upload file path");
+            }
+
+            file.transferTo(targetFile);
+            return ("/images/" + subDir + "/" + fileName).replace("\\", "/");
+        } catch (IOException e) {
+            throw new RuntimeException("Could not store review image locally", e);
+        }
+    }
+
+    private void deleteLocalFile(String fileUrl) {
+        try {
+            String normalized = fileUrl.trim();
+            if (normalized.startsWith("/")) {
+                normalized = normalized.substring(1);
+            }
+            if (normalized.startsWith("images/")) {
+                normalized = normalized.substring("images/".length());
+            }
+            if (normalized.startsWith("uploads/")) {
+                normalized = normalized.substring("uploads/".length());
+            }
+
+            Path rootPath = Paths.get(uploadDir).toAbsolutePath().normalize();
+            Path targetPath = rootPath.resolve(normalized).normalize();
+            if (!targetPath.startsWith(rootPath)) {
+                return;
+            }
+            Files.deleteIfExists(targetPath);
+        } catch (Exception e) {
+            log.warn("Failed to delete local image: {}", fileUrl, e);
         }
     }
 

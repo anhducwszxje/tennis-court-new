@@ -3,11 +3,11 @@ import pickle
 import pandas as pd
 
 from config.db import get_engine
-from sar_model import SARRecommender
+from model import Recommender
 
 
 def train_and_save_model():
-    print("Training SAR model (custom)...")
+    print("Training model (custom)...")
 
     os.makedirs("data", exist_ok=True)
 
@@ -21,7 +21,7 @@ def train_and_save_model():
         FROM bookings b
         LEFT JOIN reviews r
             ON b.user_id = r.user_id AND b.court_id = r.court_id
-        WHERE b.status = 'CONFIRMED' OR b.status = 'PENDING'
+        WHERE b.status = 'COMPLETED' or b.status = 'PENDING' or b.status = 'CONFIRMED'
         GROUP BY b.user_id, b.court_id
     """
 
@@ -33,17 +33,17 @@ def train_and_save_model():
 
     print(f"Loaded {len(df)} rows")
 
-    model = SARRecommender()
+    model = Recommender()
     model.fit(df)
 
     popular_courts = df["itemID"].value_counts().head(5).index.tolist()
 
     model_data = {
-        "sar_model": model,
+        "model": model,
         "popular_courts": popular_courts
     }
 
-    with open("data/sar_model.pkl", "wb") as f:
+    with open("data/model.pkl", "wb") as f:
         pickle.dump(model_data, f)
 
     print("Saved model!")

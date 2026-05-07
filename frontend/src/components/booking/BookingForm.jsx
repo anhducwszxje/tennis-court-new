@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from "react";
-import { Form, Input, Button, DatePicker, TimePicker, message, Modal, Radio, Space, Card } from "antd";
+import { Form, Input, Button, DatePicker, message, Modal, Radio } from "antd";
 import dayjs from "dayjs";
 import { useNavigate } from "react-router-dom";
 import { checkAvailable, createBooking } from "../../services/bookingAPI.js";
@@ -10,7 +10,6 @@ import VoucherSelector from "./VoucherSelector";
 import TimeSlotSelector from "./TimeSlotSelector.jsx";
 import "./BookingForm.css";
 
-
 export default function BookingForm({ courtId }) {
   const [form] = Form.useForm();
   const navigate = useNavigate();
@@ -19,43 +18,46 @@ export default function BookingForm({ courtId }) {
   const [loadingCreate, setLoadingCreate] = useState(false);
   const [selectedPromo, setSelectedPromo] = useState(null);
 
-  // Lấy thông tin sân để tính giá
   const { data: court } = useFetch(`/courts/${courtId}`, {}, true);
   const pricePerHour = court?.pricePerHour || 0;
 
-  // Theo dõi giờ bắt đầu / kết thúc để tính bookingValue live
   const [startTime, setStartTime] = useState(null);
   const [endTime, setEndTime] = useState(null);
   const [paymentType, setPaymentType] = useState("FULL_PAYMENT");
 
-  // Tính bookingValue = số giờ x giá/giờ (LUÔN từ giá gốc)
   const bookingValue = useMemo(() => {
     if (!startTime || !endTime || !pricePerHour) return 0;
+
     const start = dayjs.isDayjs(startTime) ? startTime : dayjs(startTime);
     const end = dayjs.isDayjs(endTime) ? endTime : dayjs(endTime);
+
     if (!end.isAfter(start)) return 0;
+
     const minutes = end.diff(start, "minute");
     const hours = minutes / 60;
+
     return Math.round(hours * pricePerHour);
   }, [startTime, endTime, pricePerHour]);
 
-  // Số tiền khuyến mãi giảm (tính từ giá gốc bookingValue)
   const discountAmount = useMemo(() => {
     if (!selectedPromo || bookingValue <= 0) return 0;
+
     if (selectedPromo.discountType === "PERCENTAGE") {
       return Math.round((bookingValue * selectedPromo.discountValue) / 100);
     }
+
     return Math.min(selectedPromo.discountValue || 0, bookingValue);
   }, [selectedPromo, bookingValue]);
 
-  // Thành tiền sau khuyến mãi
   const finalPrice = bookingValue - discountAmount;
-
-  // Số tiền thực trả (Full hoặc Deposit 50%)
-  const amountToPay = paymentType === "DEPOSIT" ? Math.ceil(finalPrice * 0.5) : finalPrice;
+  const amountToPay =
+    paymentType === "DEPOSIT" ? Math.ceil(finalPrice * 0.5) : finalPrice;
 
   const formatMoney = (value) =>
-    new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(value || 0);
+    new Intl.NumberFormat("vi-VN", {
+      style: "currency",
+      currency: "VND",
+    }).format(value || 0);
 
   useEffect(() => {
     if (courtId) {
@@ -63,10 +65,34 @@ export default function BookingForm({ courtId }) {
     }
   }, [courtId, form]);
 
-  // Check available sân
+  const isPastStartTime = (dateValue, startValue) => {
+    if (!dateValue || !startValue) return false;
+
+    const dateObj = dayjs.isDayjs(dateValue) ? dateValue : dayjs(dateValue);
+    const startObj = dayjs.isDayjs(startValue) ? startValue : dayjs(startValue);
+
+    if (!dateObj.isValid() || !startObj.isValid()) return false;
+
+    const startDateTime = dayjs(
+      `${dateObj.format("YYYY-MM-DD")}T${startObj.format("HH:mm:ss")}`
+    );
+
+    return startDateTime.isBefore(dayjs());
+  };
+
   const handleCheckAvailable = async () => {
     try {
       const values = await form.validateFields(["date", "startTime", "endTime"]);
+
+      if (!values.startTime || !values.endTime) {
+        message.error("Vui lòng chọn khung giờ trong bảng.");
+        return;
+      }
+
+      if (isPastStartTime(values.date, values.startTime)) {
+        message.error("Không thể chọn khung giờ đã qua.");
+        return;
+      }
 
       const date = values.date.format("YYYY-MM-DD");
       const st = values.startTime.format("HH:mm");
@@ -91,15 +117,20 @@ export default function BookingForm({ courtId }) {
     setLoadingCreate(true);
 
     try {
-      const values = await form.validateFields();
+      const values = await form.validateFields(["date", "startTime", "endTime", "note"]);
 
       if (!values.startTime || !values.endTime) {
-        message.error("Vui lòng chọn đủ giờ bắt đầu và giờ kết thúc");
+        message.error("Vui lòng chọn khung giờ trong bảng.");
         return;
       }
 
       if (!values.endTime.isAfter(values.startTime)) {
-        message.error("Giờ kết thúc phải sau giờ bắt đầu");
+        message.error("Giờ kết thúc phải sau giờ bắt đầu.");
+        return;
+      }
+
+      if (isPastStartTime(values.date, values.startTime)) {
+        message.error("Không thể đặt khung giờ đã qua.");
         return;
       }
 
@@ -158,21 +189,24 @@ export default function BookingForm({ courtId }) {
       message.success("Đặt sân thành công! Đang chuyển tới cổng VNPay...");
       window.location.href = paymentUrl;
       form.resetFields();
+      setStartTime(null);
+      setEndTime(null);
+      setSelectedPromo(null);
     } catch (error) {
       console.error("Booking error:", error);
 
-      // Lấy message cụ thể từ BE response
-      const beMessage = error?.response?.data?.message
-        || error?.message
-        || "Không thể tạo đơn đặt sân. Vui lòng kiểm tra lại dữ liệu và thử lại.";
+      const beMessage =
+        error?.response?.data?.message ||
+        error?.message ||
+        "Không thể tạo đơn đặt sân. Vui lòng kiểm tra lại dữ liệu và thử lại.";
 
-      // Nếu lỗi liên quan đến promotion/mã/khung giờ/lượt
-      const isPromoError = beMessage.includes("khuyến mãi")
-        || beMessage.includes("mã này")
-        || beMessage.includes("khung giờ")
-        || beMessage.includes("lượt")
-        || beMessage.includes("promotion")
-        || beMessage.includes("PROMOTION");
+      const isPromoError =
+        beMessage.includes("khuyến mãi") ||
+        beMessage.includes("mã này") ||
+        beMessage.includes("khung giờ") ||
+        beMessage.includes("lượt") ||
+        beMessage.includes("promotion") ||
+        beMessage.includes("PROMOTION");
 
       Modal.error({
         title: isPromoError ? "🎫 Mã khuyến mãi không hợp lệ" : "❌ Đặt sân thất bại",
@@ -182,7 +216,6 @@ export default function BookingForm({ courtId }) {
         maskClosable: true,
       });
 
-      // Nếu lỗi promotion → tự động bỏ chọn mã
       if (isPromoError) {
         setSelectedPromo(null);
       }
@@ -191,12 +224,12 @@ export default function BookingForm({ courtId }) {
     }
   };
 
-  // Callback khi TimeSlotSelector hoặc TimePicker thay đổi
   const handleTimeChange = (selection) => {
     if (!selection) {
       form.setFieldsValue({ startTime: null, endTime: null, date: null });
       setStartTime(null);
       setEndTime(null);
+      setSelectedPromo(null);
       return;
     }
 
@@ -205,20 +238,34 @@ export default function BookingForm({ courtId }) {
     let end = selection.endTime ?? null;
 
     if (!start && selection.startHour != null) {
-      start = dayjs(date.format("YYYY-MM-DD") + `T${String(selection.startHour).padStart(2, "0")}:00`);
+      start = dayjs(
+        `${date.format("YYYY-MM-DD")}T${String(selection.startHour).padStart(2, "0")}:00:00`
+      );
     } else if (typeof start === "string") {
       start = dayjs(start);
     }
 
     if (!end && selection.endHour != null) {
-      end = dayjs(date.format("YYYY-MM-DD") + `T${String(selection.endHour).padStart(2, "0")}:00`);
+      end = dayjs(
+        `${date.format("YYYY-MM-DD")}T${String(selection.endHour).padStart(2, "0")}:00:00`
+      );
     } else if (typeof end === "string") {
       end = dayjs(end);
+    }
+
+    if (isPastStartTime(date, start)) {
+      message.warning("Không thể chọn khung giờ đã qua.");
+      form.setFieldsValue({ startTime: null, endTime: null, date });
+      setStartTime(null);
+      setEndTime(null);
+      setSelectedPromo(null);
+      return;
     }
 
     form.setFieldsValue({ date, startTime: start, endTime: end });
     setStartTime(start);
     setEndTime(end);
+    setSelectedPromo(null);
   };
 
   return (
@@ -230,8 +277,7 @@ export default function BookingForm({ courtId }) {
           <div className="title-underline"></div>
         </div>
         <p className="form-description">
-          Điền thông tin để đặt sân tennis. Chúng tôi sẽ xác nhận đặt chỗ của
-          bạn ngay lập tức.
+          Điền thông tin để đặt sân tennis. Chúng tôi sẽ xác nhận đặt chỗ của bạn ngay lập tức.
         </p>
       </div>
 
@@ -242,12 +288,10 @@ export default function BookingForm({ courtId }) {
           className="booking-form"
           initialValues={{
             date: dayjs(),
+            paymentType: "FULL_PAYMENT",
           }}
         >
-          {/* Date & Time */}
           <div className="form-section">
-            {/* <h3 className="section-title">Ngày & Thời gian</h3> */}
-
             <Form.Item
               label="Ngày đặt sân"
               name="date"
@@ -269,55 +313,39 @@ export default function BookingForm({ courtId }) {
               />
             </Form.Item>
 
-            {/* Hidden fields to store startTime/endTime from TimeSlotSelector so Form can validate and return them */}
-            <Form.Item name="startTime" style={{ display: 'none' }}>
-              <Input type="hidden" />
+            {/* Hidden form values - chỉ nhận từ TimeSlotSelector */}
+            <Form.Item
+              name="startTime"
+              hidden
+              rules={[{ required: true, message: "Vui lòng chọn giờ bắt đầu!" }]}
+            >
+              <Input />
             </Form.Item>
 
-            <Form.Item name="endTime" style={{ display: 'none' }}>
-              <Input type="hidden" />
+            <Form.Item
+              name="endTime"
+              hidden
+              rules={[{ required: true, message: "Vui lòng chọn giờ kết thúc!" }]}
+            >
+              <Input />
             </Form.Item>
 
-            {/* Time Slot Selector: table (rows = time slots 6:00-22:00, cols = days of week) */}
             <div className="form-section">
               <TimeSlotSelector
                 courtId={courtId}
                 onChange={handleTimeChange}
+                minDateTime={dayjs()}
+                disablePastStartSlots
               />
             </div>
-            <div className="form-row">
-              <Form.Item
-                label="Giờ bắt đầu"
-                name="startTime"
-                rules={[{ required: true, message: "Vui lòng chọn giờ bắt đầu!" }]}
-                style={{ flex: 1 }}
-              >
-                <TimePicker
-                  style={{ width: "100%" }}
-                  format="HH:mm"
-                  className="custom-input"
-                  size="large"
-                  placeholder="Chọn giờ bắt đầu"
-                  onChange={(val) => setStartTime(val)}
-                />
-              </Form.Item>
 
-              <Form.Item
-                label="Giờ kết thúc"
-                name="endTime"
-                rules={[{ required: true, message: "Vui lòng chọn giờ kết thúc!" }]}
-                style={{ flex: 1 }}
-              >
-                <TimePicker
-                  style={{ width: "100%" }}
-                  format="HH:mm"
-                  className="custom-input"
-                  size="large"
-                  placeholder="Chọn giờ kết thúc"
-                  onChange={(val) => setEndTime(val)}
-                />
-              </Form.Item>
-            </div>
+            {/* {startTime && endTime && (
+              <div className="selected-slot-preview">
+                <strong>Khung giờ đã chọn:</strong>{" "}
+                {dayjs(startTime).format("HH:mm")} - {dayjs(endTime).format("HH:mm")} |{" "}
+                {form.getFieldValue("date")?.format?.("DD/MM/YYYY")}
+              </div>
+            )} */}
           </div>
 
           <div className="form-section">
@@ -330,34 +358,47 @@ export default function BookingForm({ courtId }) {
             </Form.Item>
           </div>
 
-          {/* Payment Section */}
           <div className="form-section">
-            <h3 className="section-title" style={{ fontSize: '15px', marginBottom: '12px' }}>Thanh toán & Khuyến mãi</h3>
-            <Form.Item
-              name="paymentType"
-              initialValue="FULL_PAYMENT"
-            >
+            <h3 className="section-title" style={{ fontSize: "15px", marginBottom: "12px" }}>
+              Thanh toán & Khuyến mãi
+            </h3>
+
+            <Form.Item name="paymentType" initialValue="FULL_PAYMENT">
               <Radio.Group
-                style={{ width: '100%', display: 'flex' }}
+                style={{ width: "100%", display: "flex" }}
                 onChange={(e) => setPaymentType(e.target.value)}
               >
-                <Radio.Button value="FULL_PAYMENT" style={{ flex: 1, textAlign: 'center' }}>FULL PAYMENT</Radio.Button>
-                <Radio.Button value="DEPOSIT" style={{ flex: 1, textAlign: 'center' }}>DEPOSIT 50%</Radio.Button>
+                <Radio.Button value="FULL_PAYMENT" style={{ flex: 1, textAlign: "center" }}>
+                  FULL PAYMENT
+                </Radio.Button>
+                <Radio.Button value="DEPOSIT" style={{ flex: 1, textAlign: "center" }}>
+                  DEPOSIT 50% (Sân)
+                </Radio.Button>
               </Radio.Group>
             </Form.Item>
 
-            {/* Voucher Selector - truyền bookingValue và khung giờ thực tế */}
             <VoucherSelector
               bookingValue={bookingValue}
-              bookingStartTime={startTime ? (typeof startTime === 'string' ? startTime : startTime.format?.("HH:mm")) : null}
-              bookingEndTime={endTime ? (typeof endTime === 'string' ? endTime : endTime.format?.("HH:mm")) : null}
+              bookingStartTime={
+                startTime
+                  ? typeof startTime === "string"
+                    ? startTime
+                    : startTime.format?.("HH:mm")
+                  : null
+              }
+              bookingEndTime={
+                endTime
+                  ? typeof endTime === "string"
+                    ? endTime
+                    : endTime.format?.("HH:mm")
+                  : null
+              }
               onSelect={(promo) => {
                 setSelectedPromo(promo);
               }}
               selectedPromo={selectedPromo}
             />
 
-            {/* ========== PREVIEW HÓA ĐƠN ========== */}
             {bookingValue > 0 && (
               <div className="payment-preview">
                 <div className="payment-preview-title">
@@ -379,9 +420,11 @@ export default function BookingForm({ courtId }) {
                 {selectedPromo && discountAmount > 0 && (
                   <div className="payment-preview-row discount">
                     <span className="payment-preview-label">
-                      Khuyến mãi ({selectedPromo.discountType === 'PERCENTAGE'
+                      Khuyến mãi (
+                      {selectedPromo.discountType === "PERCENTAGE"
                         ? `${selectedPromo.discountValue}%`
-                        : formatMoney(selectedPromo.discountValue)})
+                        : formatMoney(selectedPromo.discountValue)}
+                      )
                     </span>
                     <span className="payment-preview-value discount-value">
                       -{formatMoney(discountAmount)}
@@ -398,7 +441,7 @@ export default function BookingForm({ courtId }) {
 
                 {paymentType === "DEPOSIT" && (
                   <div className="payment-preview-row deposit-info">
-                    <span className="payment-preview-label">Đặt cọc 50%</span>
+                    <span className="payment-preview-label">Đặt cọc 50% (Sân)</span>
                     <span className="payment-preview-value">{formatMoney(amountToPay)}</span>
                   </div>
                 )}
@@ -411,7 +454,6 @@ export default function BookingForm({ courtId }) {
             )}
           </div>
 
-          {/* Action Buttons */}
           <div className="form-actions">
             <Button
               className="booking-btn booking-btn-outline"
@@ -419,12 +461,7 @@ export default function BookingForm({ courtId }) {
               loading={loadingCheck}
               size="large"
               icon={
-                <svg
-                  className="btn-icon"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                >
+                <svg className="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                   <path
                     d="M9 11l3 3L22 4"
                     strokeWidth="2"
@@ -450,12 +487,7 @@ export default function BookingForm({ courtId }) {
               loading={loadingCreate}
               size="large"
               icon={
-                <svg
-                  className="btn-icon"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                >
+                <svg className="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                   <path
                     d="M5 12h14M12 5l7 7-7 7"
                     strokeWidth="2"

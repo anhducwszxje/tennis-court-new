@@ -47,3 +47,5 @@ yarn-error.log*
 
 **/venv
 **/__pycache__
+
+code_snap/

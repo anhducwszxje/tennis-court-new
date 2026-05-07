@@ -19,6 +19,17 @@ const LoginPage = () => {
   const oauth2Error = new URLSearchParams(location.search).get('oauth2Error');
   const oauth2ErrorDescription = new URLSearchParams(location.search).get('oauth2ErrorDescription');
 
+  const getOAuth2ErrorMessage = () => {
+    if (!oauth2Error) return '';
+    if (oauth2Error === 'access_denied') return 'Bạn đã hủy đăng nhập mạng xã hội.';
+    return `Đăng nhập mạng xã hội thất bại (${oauth2Error}).`;
+  };
+
+  const getOAuth2ErrorDescription = () => {
+    if (!oauth2ErrorDescription || oauth2Error === 'access_denied') return undefined;
+    return oauth2ErrorDescription;
+  };
+
   useEffect(() => {
     if (authInitialized && isAuthenticated && user) {
       // Đã đăng nhập rồi -> redirect theo role
@@ -119,15 +130,12 @@ const LoginPage = () => {
 
           {oauth2Error && (
             <Alert
+              className="oauth2-error-alert"
               type="error"
               showIcon
               style={{ marginBottom: 16 }}
-              message={
-                oauth2Error === 'access_denied'
-                  ? 'Bạn đã từ chối quyền đăng nhập Facebook.'
-                  : `Đăng nhập mạng xã hội thất bại (${oauth2Error}).`
-              }
-              description={oauth2ErrorDescription || undefined}
+              message={getOAuth2ErrorMessage()}
+              description={getOAuth2ErrorDescription()}
             />
           )}
 

@@ -18,4 +18,6 @@ public class BookingRequest {
     private LocalDateTime endTime;
     private String note;
     private String promotionCode; // Mã khuyến mãi (tùy chọn)
+    private Boolean checkinStatus;
+    private Boolean checkoutStatus;
 }

@@ -5,6 +5,7 @@ import reviewAPI from '../../services/reviewAPI';
 import './UserReviewSection.css';
 
 const UserReviewSection = ({ bookingId, courtId, courtName, onReviewSubmit }) => {
+  const MAX_IMAGES = 10;
   const [rating, setRating] = useState(0);
   const [hoverRating, setHoverRating] = useState(0);
   const [comment, setComment] = useState('');
@@ -15,8 +16,8 @@ const UserReviewSection = ({ bookingId, courtId, courtName, onReviewSubmit }) =>
 
   const handleImageUpload = (e) => {
     const files = Array.from(e.target.files);
-    if (images.length + files.length > 4) {
-      message.warning('Tối đa 4 ảnh');
+    if (images.length + files.length > MAX_IMAGES) {
+      message.warning(`Tối đa ${MAX_IMAGES} ảnh`);
       return;
     }
     const newImages = [...images, ...files];
@@ -118,7 +119,7 @@ const UserReviewSection = ({ bookingId, courtId, courtName, onReviewSubmit }) =>
               </button>
             </div>
           ))}
-          {images.length < 4 && (
+          {images.length < MAX_IMAGES && (
             <label className="review-image-upload">
               <CameraOutlined className="upload-icon" />
               <span>Thêm ảnh</span>

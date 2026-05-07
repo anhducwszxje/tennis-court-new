@@ -11,8 +11,8 @@ def get_db_url():
     db_username = os.getenv("DB_USERNAME")
     db_password = os.getenv("DB_PASSWORD")
     db_host = os.getenv("DB_HOST", "localhost")
-    db_port = os.getenv("DB_PORT", "3306")
-    db_name = os.getenv("DB_NAME", "tenniscourtmanagement")
+    db_port = os.getenv("DB_PORT", "3307")
+    db_name = os.getenv("DB_NAME", "tennis_court")
 
     return (
         f"mysql+pymysql://{db_username}:{db_password}"

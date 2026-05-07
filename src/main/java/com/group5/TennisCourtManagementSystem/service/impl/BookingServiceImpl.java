@@ -3,6 +3,7 @@ package com.group5.TennisCourtManagementSystem.service.impl;
 import com.group5.TennisCourtManagementSystem.DTO.request.NotificationRequest;
 import com.group5.TennisCourtManagementSystem.DTO.response.BookingResponse;
 import com.group5.TennisCourtManagementSystem.entity.Booking;
+import com.group5.TennisCourtManagementSystem.entity.BookingServiceUsage;
 import com.group5.TennisCourtManagementSystem.entity.Court;
 import com.group5.TennisCourtManagementSystem.entity.User;
 import com.group5.TennisCourtManagementSystem.enums.BookingStatus;
@@ -10,6 +11,7 @@ import com.group5.TennisCourtManagementSystem.enums.NotificationType;
 import com.group5.TennisCourtManagementSystem.exception.AppException;
 import com.group5.TennisCourtManagementSystem.exception.ErrorCode;
 import com.group5.TennisCourtManagementSystem.repository.BookingRepository;
+import com.group5.TennisCourtManagementSystem.repository.BookingServiceUsageRepository;
 import com.group5.TennisCourtManagementSystem.repository.CourtRepository;
 import com.group5.TennisCourtManagementSystem.repository.UserRepository;
 import com.group5.TennisCourtManagementSystem.service.BookingService;
@@ -27,6 +29,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.ArrayList;
+import com.group5.TennisCourtManagementSystem.entity.ExtraService;
+import com.group5.TennisCourtManagementSystem.repository.ExtraServiceRepository;
 
 @Service
 @Slf4j
@@ -39,11 +44,13 @@ public class BookingServiceImpl implements BookingService {
     UserRepository userRepository;
     NotificationService notificationService;
     PromotionService promotionService;
+    ExtraServiceRepository extraServiceRepository;
+    BookingServiceUsageRepository bookingServiceUsageRepository;
 
     @Override
     @Transactional
     public Booking createBooking(String username, Long courtId, LocalDateTime start, LocalDateTime end,
-                                 String note, String promotionCode) {
+                     String note, String promotionCode) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng với tên: " + username));
 
@@ -227,21 +234,220 @@ public class BookingServiceImpl implements BookingService {
     }
 
     @Override
+    @Transactional
+    public Booking checkinBooking(Long bookingId) {
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new AppException(ErrorCode.BOOKING_NOT_FOUND));
+
+        if (booking.getStatus() == BookingStatus.CANCELLED) {
+            throw new AppException(ErrorCode.BOOKING_CANNOT_REOPEN);
+        }
+
+        if (booking.getStatus() == BookingStatus.COMPLETED) {
+            throw new AppException(ErrorCode.BOOKING_ALREADY_COMPLETED);
+        }
+
+        if (Boolean.TRUE.equals(booking.getCheckinStatus())) {
+            throw new AppException(ErrorCode.BOOKING_ALREADY_CHECKIN);
+        }
+
+        booking.setCheckinStatus(true);
+
+        // Nếu muốn khi check-in thì tự chuyển sang CONFIRMED
+        if (booking.getStatus() == BookingStatus.PENDING) {
+            booking.setStatus(BookingStatus.CONFIRMED);
+        }
+
+        return bookingRepository.save(booking);
+    }
+
+    @Override
+    @Transactional
+    public Booking checkoutBooking(Long bookingId) {
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new AppException(ErrorCode.BOOKING_NOT_FOUND));
+
+        if (booking.getStatus() == BookingStatus.CANCELLED) {
+            throw new AppException(ErrorCode.BOOKING_CANNOT_REOPEN);
+        }
+
+        if (booking.getStatus() == BookingStatus.COMPLETED) {
+            throw new AppException(ErrorCode.BOOKING_ALREADY_COMPLETED);
+        }
+
+        if (!Boolean.TRUE.equals(booking.getCheckinStatus())) {
+            throw new AppException(ErrorCode.BOOKING_CHECKIN_BEFORE_CHECKOUT);
+        }
+
+        if (Boolean.TRUE.equals(booking.getCheckoutStatus())) {
+            throw new AppException(ErrorCode.BOOKING_ALREADY_CHECKOUT);
+        }
+
+        booking.setCheckoutStatus(true);
+        booking.setStatus(BookingStatus.COMPLETED);
+
+        Booking saved = bookingRepository.save(booking);
+        notifyStatusChange(saved, null, BookingStatus.COMPLETED);
+        return saved;
+    }
+
+    @Override
+    @Transactional
+    public Booking updateCheckinStatus(Long bookingId, Boolean checkinStatus) {
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new AppException(ErrorCode.BOOKING_NOT_FOUND));
+
+        if (booking.getStatus() == BookingStatus.CANCELLED) {
+            throw new AppException(ErrorCode.BOOKING_CANNOT_REOPEN);
+        }
+
+        if (booking.getStatus() == BookingStatus.COMPLETED) {
+            throw new AppException(ErrorCode.BOOKING_ALREADY_COMPLETED);
+        }
+
+        if (Boolean.TRUE.equals(booking.getCheckinStatus())) {
+            throw new AppException(ErrorCode.BOOKING_ALREADY_CHECKIN);
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime checkinOpenTime = booking.getStartTime().minusMinutes(5);
+        LocalDateTime checkinCloseTime = booking.getStartTime().plusMinutes(10);
+
+        if (now.isBefore(checkinOpenTime) || now.isAfter(checkinCloseTime)) {
+            throw new AppException(ErrorCode.OUT_TIME_CHECKIN);
+        }
+
+        booking.setCheckinStatus(Boolean.TRUE.equals(checkinStatus));
+        return bookingRepository.save(booking);
+    }
+
+    @Override
+    @Transactional
+    public Booking updateCheckoutStatus(Long bookingId, Boolean checkoutStatus) {
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new AppException(ErrorCode.BOOKING_NOT_FOUND));
+
+        if (booking.getStatus() == BookingStatus.CANCELLED) {
+            throw new AppException(ErrorCode.BOOKING_CANNOT_REOPEN);
+        }
+
+        if (booking.getStatus() == BookingStatus.COMPLETED) {
+            throw new AppException(ErrorCode.BOOKING_ALREADY_COMPLETED);
+        }
+
+        if (!Boolean.TRUE.equals(booking.getCheckinStatus())) {
+            throw new AppException(ErrorCode.BOOKING_CHECKIN_BEFORE_CHECKOUT);
+        }
+
+        if (Boolean.TRUE.equals(booking.getCheckoutStatus())) {
+            throw new AppException(ErrorCode.BOOKING_ALREADY_CHECKOUT);
+        }
+
+
+        booking.setCheckoutStatus(Boolean.TRUE.equals(checkoutStatus));
+        booking.setStatus(BookingStatus.COMPLETED);
+        
+        Booking saved = bookingRepository.save(booking);
+        notifyStatusChange(saved, null, BookingStatus.COMPLETED);
+        return saved;
+    }
+
+        @Override
+        public List<BookingServiceUsage> getServiceUsages(Long bookingId) {
+        if (!bookingRepository.existsById(bookingId)) {
+            throw new AppException(ErrorCode.BOOKING_NOT_FOUND);
+        }
+        return bookingServiceUsageRepository.findByBookingIdOrderByRecordedAtAsc(bookingId);
+        }
+
+        @Override
+        @Transactional
+        public BookingServiceUsage addServiceUsage(Long bookingId, Long extraServiceId, Double unitPrice, Integer quantity, String note, String recordedBy) {
+        Booking booking = bookingRepository.findById(bookingId)
+            .orElseThrow(() -> new AppException(ErrorCode.BOOKING_NOT_FOUND));
+
+        validateBookingServiceUsageWritable(booking);
+
+        ExtraService extraService = extraServiceRepository.findById(extraServiceId)
+            .orElseThrow(() -> new RuntimeException("Không tìm thấy mặt hàng dịch vụ"));
+
+        double finalUnitPrice = unitPrice != null && unitPrice > 0 ? unitPrice : (extraService.getPrice() == null ? 0D : extraService.getPrice());
+        int finalQuantity = quantity != null && quantity > 0 ? quantity : 1;
+
+        List<BookingServiceUsage> currentUsages = bookingServiceUsageRepository.findByBookingIdOrderByRecordedAtAsc(bookingId);
+        for (BookingServiceUsage existingUsage : currentUsages) {
+            if (existingUsage.getExtraService() != null && existingUsage.getExtraService().getId().equals(extraServiceId)) {
+                existingUsage.setQuantity(existingUsage.getQuantity() + finalQuantity);
+                existingUsage.setLineTotal(existingUsage.getUnitPrice() * existingUsage.getQuantity());
+                if (note != null && !note.trim().isEmpty()) {
+                    if (existingUsage.getNote() == null || existingUsage.getNote().trim().isEmpty()) {
+                        existingUsage.setNote(note);
+                    } else {
+                        existingUsage.setNote(existingUsage.getNote() + " | " + note);
+                    }
+                }
+                return bookingServiceUsageRepository.save(existingUsage);
+            }
+        }
+
+        BookingServiceUsage usage = BookingServiceUsage.builder()
+            .booking(booking)
+            .extraService(extraService)
+            .serviceNameSnapshot(extraService.getName())
+            .unitPrice(finalUnitPrice)
+            .quantity(finalQuantity)
+            .lineTotal(finalUnitPrice * finalQuantity)
+            .recordedBy(recordedBy)
+            .note(note)
+            .build();
+
+        return bookingServiceUsageRepository.save(usage);
+        }
+
+        @Override
+        @Transactional
+        public BookingServiceUsage updateServiceUsage(Long bookingId, Long usageId, Double unitPrice, Integer quantity, String note, String recordedBy) {
+        Booking booking = bookingRepository.findById(bookingId)
+            .orElseThrow(() -> new AppException(ErrorCode.BOOKING_NOT_FOUND));
+
+        validateBookingServiceUsageWritable(booking);
+
+        BookingServiceUsage usage = bookingServiceUsageRepository.findByIdAndBookingId(usageId, bookingId)
+            .orElseThrow(() -> new RuntimeException("Không tìm thấy dòng dịch vụ phát sinh"));
+
+        double finalUnitPrice = unitPrice != null && unitPrice > 0 ? unitPrice : usage.getUnitPrice();
+        int finalQuantity = quantity != null && quantity > 0 ? quantity : usage.getQuantity();
+
+        usage.setUnitPrice(finalUnitPrice);
+        usage.setQuantity(finalQuantity);
+        usage.setLineTotal(finalUnitPrice * finalQuantity);
+        usage.setNote(note);
+        usage.setRecordedBy(recordedBy);
+
+        return bookingServiceUsageRepository.save(usage);
+        }
+
+        @Override
+        @Transactional
+        public void deleteServiceUsage(Long bookingId, Long usageId) {
+        Booking booking = bookingRepository.findById(bookingId)
+            .orElseThrow(() -> new AppException(ErrorCode.BOOKING_NOT_FOUND));
+
+        validateBookingServiceUsageWritable(booking);
+
+        BookingServiceUsage usage = bookingServiceUsageRepository.findByIdAndBookingId(usageId, bookingId)
+            .orElseThrow(() -> new RuntimeException("Không tìm thấy dòng dịch vụ phát sinh"));
+
+        bookingServiceUsageRepository.delete(usage);
+        }
+
+    @Override
     public List<BookingResponse> findNearestBookings() {
         Pageable pageable = PageRequest.of(0, 10);
         List<Booking> list = bookingRepository.findTopRecentBookings(pageable);
 
         return list.stream()
-                .map(booking -> BookingResponse.builder()
-                        .id(booking.getId())
-                        .courtName(booking.getCourt() != null ? booking.getCourt().getName() : null)
-                        .userName(booking.getUser() != null ? booking.getUser().getUsername() : null)
-                        .startTime(booking.getStartTime())
-                        .endTime(booking.getEndTime())
-                        .totalPrice(booking.getTotalPrice())
-                        .status(booking.getStatus())
-                        .note(booking.getNote())
-                        .build())
+                .map(this::toBookingResponse)
                 .toList();
     }
 
@@ -249,16 +455,7 @@ public class BookingServiceImpl implements BookingService {
     public List<BookingResponse> findBookingByStatus(BookingStatus status) {
         List<Booking> list = bookingRepository.findByStatus(status);
         return list.stream()
-                .map(booking -> BookingResponse.builder()
-                        .id(booking.getId())
-                        .courtName(booking.getCourt() != null ? booking.getCourt().getName() : null)
-                        .userName(booking.getUser() != null ? booking.getUser().getUsername() : null)
-                        .startTime(booking.getStartTime())
-                        .endTime(booking.getEndTime())
-                        .totalPrice(booking.getTotalPrice())
-                        .status(booking.getStatus())
-                        .note(booking.getNote())
-                        .build())
+                .map(this::toBookingResponse)
                 .toList();
     }
 
@@ -266,17 +463,37 @@ public class BookingServiceImpl implements BookingService {
     public List<BookingResponse> findAllBookings() {
         List<Booking> list = bookingRepository.findAll();
         return list.stream()
-                .map(booking -> BookingResponse.builder()
-                        .id(booking.getId())
-                        .courtName(booking.getCourt() != null ? booking.getCourt().getName() : null)
-                        .userName(booking.getUser() != null ? booking.getUser().getUsername() : null)
-                        .startTime(booking.getStartTime())
-                        .endTime(booking.getEndTime())
-                        .totalPrice(booking.getTotalPrice())
-                        .status(booking.getStatus())
-                        .note(booking.getNote())
-                        .build())
+                .map(this::toBookingResponse)
                 .toList();
+    }
+
+    private BookingResponse toBookingResponse(Booking booking) {
+        List<BookingServiceUsage> usages = bookingServiceUsageRepository.findByBookingIdOrderByRecordedAtAsc(booking.getId());
+
+        List<String> serviceNames = usages.isEmpty()
+                ? (booking.getServices() != null ? booking.getServices().stream().map(ExtraService::getName).toList() : new ArrayList<>())
+                : usages.stream().map(BookingServiceUsage::getServiceNameSnapshot).toList();
+
+        double servicesPrice = usages.isEmpty()
+                ? (booking.getServices() != null
+                        ? booking.getServices().stream().mapToDouble(s -> s.getPrice() == null ? 0D : s.getPrice()).sum()
+                        : 0D)
+                : usages.stream().mapToDouble(u -> u.getLineTotal() == null ? 0D : u.getLineTotal()).sum();
+
+        return BookingResponse.builder()
+                .id(booking.getId())
+                .courtName(booking.getCourt() != null ? booking.getCourt().getName() : null)
+                .userName(booking.getUser() != null ? booking.getUser().getUsername() : null)
+                .startTime(booking.getStartTime())
+                .endTime(booking.getEndTime())
+                .totalPrice(booking.getTotalPrice())
+                .status(booking.getStatus())
+                .note(booking.getNote())
+                .checkinStatus(booking.getCheckinStatus())
+                .checkoutStatus(booking.getCheckoutStatus())
+                .services(serviceNames)
+                .servicesPrice(servicesPrice)
+                .build();
     }
 
     private void validateBookingTime(LocalDateTime start, LocalDateTime end) {
@@ -285,6 +502,18 @@ public class BookingServiceImpl implements BookingService {
         }
         if (start.isBefore(LocalDateTime.now())) {
             throw new RuntimeException("Không thể đặt sân trong quá khứ");
+        }
+    }
+
+    private void validateBookingServiceUsageWritable(Booking booking) {
+        if (!Boolean.TRUE.equals(booking.getCheckinStatus())) {
+            throw new RuntimeException("Chỉ được cập nhật dịch vụ sau khi check-in");
+        }
+        if (Boolean.TRUE.equals(booking.getCheckoutStatus()) || booking.getStatus() == BookingStatus.COMPLETED) {
+            throw new RuntimeException("Booking đã checkout, không thể cập nhật dịch vụ");
+        }
+        if (booking.getStatus() == BookingStatus.CANCELLED) {
+            throw new RuntimeException("Booking đã hủy, không thể cập nhật dịch vụ");
         }
     }
 

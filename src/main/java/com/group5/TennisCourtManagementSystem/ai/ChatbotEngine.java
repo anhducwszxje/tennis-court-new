@@ -26,7 +26,7 @@ public class ChatbotEngine {
             "phải lấy đúng từ FACT_DATA, tuyệt đối không bịa hay suy đoán. " +
             "Với câu hỏi dịch vụ chung/tư vấn sở thích/chăm sóc khách hàng, bạn được phép trả lời linh hoạt, " +
             "thân thiện và thuyết phục để làm khách hàng hài lòng, nhưng không được gắn số liệu hoặc chính sách cụ thể nếu FACT_DATA không có. " +
-            "Nếu thiếu dữ liệu cần thiết cho câu hỏi về sân, dùng EXACT_FALLBACK_ANSWER nguyên văn.";
+            "Nếu thiếu dữ liệu cần thiết hoặc câu hỏi nằm ngoài dữ liệu đã truy xuất, phải dùng EXACT_FALLBACK_ANSWER nguyên văn.";
 
         String prompt = systemPrompt + "\n" +
                 "INTENT: " + intent.name() + "\n" +

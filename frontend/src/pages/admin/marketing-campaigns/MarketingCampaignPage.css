@@ -385,14 +385,20 @@
     margin-top: 16px;
 }
 
-.marketing-ai-input textarea {
+.marketing-ai-input,
+.marketing-ai-input.ant-input,
+.marketing-ai-input textarea.ant-input {
     background: rgba(255, 255, 255, 0.04) !important;
     border-color: rgba(255, 255, 255, 0.08) !important;
     color: #f2f5f7 !important;
+    caret-color: #f2f5f7;
 }
 
-.marketing-ai-input textarea::placeholder {
-    color: #69717d;
+.marketing-ai-input::placeholder,
+.marketing-ai-input.ant-input::placeholder,
+.marketing-ai-input textarea.ant-input::placeholder {
+    color: #97a1ae !important;
+    opacity: 1;
 }
 
 .marketing-ai-send-btn {
@@ -532,13 +538,17 @@ body.theme-light .marketing-ai-quick-prompt {
     color: #395016;
 }
 
-body.theme-light .marketing-ai-input textarea {
+body.theme-light .marketing-ai-input,
+body.theme-light .marketing-ai-input.ant-input,
+body.theme-light .marketing-ai-input textarea.ant-input {
     background: #ffffff !important;
     border-color: rgba(20, 40, 24, 0.18) !important;
     color: #18241f !important;
 }
 
-body.theme-light .marketing-ai-input textarea::placeholder {
+body.theme-light .marketing-ai-input::placeholder,
+body.theme-light .marketing-ai-input.ant-input::placeholder,
+body.theme-light .marketing-ai-input textarea.ant-input::placeholder {
     color: #75837d;
 }
 

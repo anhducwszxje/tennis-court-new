@@ -3,14 +3,16 @@ package com.group5.TennisCourtManagementSystem.service.impl;
 import com.group5.TennisCourtManagementSystem.DTO.mapper.ReviewMapper;
 import com.group5.TennisCourtManagementSystem.DTO.request.ReviewRequest;
 import com.group5.TennisCourtManagementSystem.DTO.response.ReviewResponse;
+import com.group5.TennisCourtManagementSystem.entity.Booking;
 import com.group5.TennisCourtManagementSystem.entity.Image;
 import com.group5.TennisCourtManagementSystem.entity.Review;
-import com.group5.TennisCourtManagementSystem.entity.Booking;
 import com.group5.TennisCourtManagementSystem.enums.BookingStatus;
+import com.group5.TennisCourtManagementSystem.enums.PaymentStatus;
 import com.group5.TennisCourtManagementSystem.exception.AppException;
 import com.group5.TennisCourtManagementSystem.exception.ErrorCode;
 import com.group5.TennisCourtManagementSystem.repository.BookingRepository;
 import com.group5.TennisCourtManagementSystem.repository.ImageRepository;
+import com.group5.TennisCourtManagementSystem.repository.PaymentRepository;
 import com.group5.TennisCourtManagementSystem.repository.ReviewRepository;
 import com.group5.TennisCourtManagementSystem.service.ReviewService;
 import com.group5.TennisCourtManagementSystem.service.UploadFileService;
@@ -36,6 +38,7 @@ public class ReviewServiceImpl implements ReviewService {
     BookingRepository bookingRepository;
     ImageRepository imageRepository;
     UploadFileService uploadFileService;
+    PaymentRepository paymentRepository;
 
     @Override
     @Transactional
@@ -44,14 +47,18 @@ public class ReviewServiceImpl implements ReviewService {
         if (request.getBookingId() == null) {
             throw new AppException(ErrorCode.INVALID_REQUEST);
         }
+
         Booking booking = bookingRepository.findById(request.getBookingId())
                 .orElseThrow(() -> new AppException(ErrorCode.BOOKING_NOT_FOUND));
 
-        if (booking.getStatus() != BookingStatus.COMPLETED) {
+        boolean isCompleted = booking.getStatus() == BookingStatus.COMPLETED;
+        boolean isPaid = paymentRepository.findTopByBookingIdOrderByCreatedAtDesc(booking.getId())
+                .map(payment -> payment.getStatus() == PaymentStatus.PAID)
+                .orElse(false);
+        if (!isCompleted && !isPaid) {
             throw new AppException(ErrorCode.REVIEW_NOT_ALLOWED);
         }
 
-        // 1 book - 1 review
         if (reviewRepository.existsByBookingId(booking.getId())) {
             throw new AppException(ErrorCode.REVIEW_ALREADY_EXISTS);
         }
@@ -65,7 +72,9 @@ public class ReviewServiceImpl implements ReviewService {
         List<String> imagePaths = new ArrayList<>();
         if (images != null && !images.isEmpty()) {
             for (MultipartFile file : images) {
-                if (file == null || file.isEmpty()) continue;
+                if (file == null || file.isEmpty()) {
+                    continue;
+                }
 
                 String urlPath = uploadFileService.uploadReviewImage(file);
                 if (urlPath != null) {
@@ -128,7 +137,6 @@ public class ReviewServiceImpl implements ReviewService {
             log.warn("Attempted to delete non-existent review with id: {}", id);
             throw new AppException(ErrorCode.REVIEW_NOT_FOUND);
         }
-        // Xóa ảnh liên quan trong DB
         imageRepository.deleteAllByEntityTypeAndEntityId("REVIEW", id);
         reviewRepository.deleteById(id);
     }
@@ -160,3 +168,4 @@ public class ReviewServiceImpl implements ReviewService {
         return reviewRepository.countReviewsByCourtId(courtId);
     }
 }
+

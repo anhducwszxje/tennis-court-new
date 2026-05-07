@@ -1,0 +1,189 @@
+.payment-center-container {
+    padding: 24px;
+    padding-top: 120px;
+    background-color: var(--bg-dark);
+    min-height: 100vh;
+    color: var(--text-primary);
+}
+
+.payment-center-container .ant-card {
+    background-color: var(--bg-card);
+    border-color: var(--border-color);
+    color: var(--text-primary);
+}
+
+.payment-center-container .ant-card-head {
+    color: var(--text-primary);
+    border-bottom-color: var(--border-color);
+}
+
+.payment-center-container .ant-card-body {
+    color: var(--text-primary);
+}
+
+.payment-center-container .stat-label {
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+}
+
+.payment-center-container .stat-value {
+    font-size: 28px;
+    font-weight: bold;
+}
+
+.payment-center-container .stat-value.primary {
+    color: var(--primary-color);
+}
+
+.payment-center-container .stat-value.danger {
+    color: #ff4d4f;
+}
+
+/* Table Dark Theme */
+.payment-center-container .ant-table {
+    background-color: var(--bg-card);
+    color: var(--text-primary);
+}
+
+.payment-center-container .ant-table-thead > tr > th {
+    background-color: var(--bg-elevated);
+    color: var(--text-primary);
+    border-bottom-color: var(--border-color);
+}
+
+.payment-center-container .ant-table-tbody > tr > td {
+    border-bottom-color: var(--border-color);
+}
+
+.payment-center-container .ant-table-tbody > tr.ant-table-row:hover > td {
+    background-color: var(--bg-card-hover);
+}
+
+.payment-center-container .ant-pagination {
+    color: var(--text-primary);
+}
+
+.payment-center-container .ant-pagination-item {
+    background-color: transparent;
+    border-color: var(--border-color);
+}
+
+.payment-center-container .ant-pagination-item a {
+    color: var(--text-primary);
+}
+
+.payment-center-container .ant-pagination-item-active {
+    border-color: var(--primary-color);
+}
+
+.payment-center-container .ant-pagination-item-active a {
+    color: var(--primary-color);
+}
+
+.payment-center-container .ant-pagination-prev .ant-pagination-item-link,
+.payment-center-container .ant-pagination-next .ant-pagination-item-link,
+.payment-center-container .ant-pagination-jump-prev .ant-pagination-item-link-icon,
+.payment-center-container .ant-pagination-jump-next .ant-pagination-item-link-icon,
+.payment-center-container .ant-pagination-item-ellipsis {
+    background-color: transparent;
+    border-color: var(--border-color);
+    color: var(--text-primary) !important;
+}
+
+.payment-center-container .ant-pagination-disabled .ant-pagination-item-link,
+.payment-center-container .ant-pagination-prev.ant-pagination-disabled .ant-pagination-item-link,
+.payment-center-container .ant-pagination-next.ant-pagination-disabled .ant-pagination-item-link {
+    color: var(--text-secondary) !important;
+    border-color: var(--border-color);
+}
+
+/* Drawer Dark Theme */
+.payment-drawer .ant-drawer-content {
+    background-color: var(--bg-dark);
+    color: var(--text-primary);
+}
+
+.payment-drawer .ant-drawer-header {
+    background-color: var(--bg-card);
+    border-bottom-color: var(--border-color);
+}
+
+.payment-drawer .ant-drawer-title {
+    color: var(--text-primary);
+}
+
+.payment-drawer .ant-drawer-close {
+    color: var(--text-primary);
+}
+
+.payment-drawer .ant-card {
+    background-color: var(--bg-card);
+    border-color: var(--border-color);
+    color: var(--text-primary);
+}
+
+.payment-drawer .ant-card-head {
+    color: var(--text-primary);
+    border-bottom-color: var(--border-color);
+}
+
+.payment-drawer .summary-card {
+    background-color: var(--bg-elevated);
+    border-color: var(--border-color);
+}
+
+.payment-drawer .detail-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    color: var(--text-primary);
+}
+
+.payment-drawer .detail-row span:first-child {
+    color: var(--text-secondary);
+}
+
+.payment-drawer .service-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 0 6px 16px;
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+.payment-drawer .divider {
+    border-top: 1px dashed var(--border-color);
+    margin-top: 8px;
+    padding-top: 8px;
+}
+
+.payment-drawer .total-divider {
+    border-top: 2px solid var(--border-color);
+    margin-top: 8px;
+    padding-top: 12px;
+}
+
+.payment-drawer .payment-history-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.payment-drawer .payment-history-item:last-child {
+    border-bottom: none;
+}
+
+.payment-drawer .btn-pay {
+    background-color: var(--primary-color);
+    color: var(--bg-dark);
+    border: none;
+    font-weight: bold;
+}
+
+.payment-drawer .btn-pay:hover {
+    background-color: var(--primary-hover);
+    color: var(--bg-dark) !important;
+}

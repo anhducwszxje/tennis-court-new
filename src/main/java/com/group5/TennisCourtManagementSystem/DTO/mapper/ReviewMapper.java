@@ -20,6 +20,7 @@ public interface ReviewMapper {
     Review toReview(ReviewRequest request);
 
     @Mapping(target = "username", source = "user.username")
+    @Mapping(target = "bookingId", source = "booking.id")
     @Mapping(target = "courtId", source = "court.id")
     @Mapping(target = "courtName", source = "court.name")
     @Mapping(target = "imagePaths", ignore = true)

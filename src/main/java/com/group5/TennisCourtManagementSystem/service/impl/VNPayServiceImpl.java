@@ -2,14 +2,21 @@ package com.group5.TennisCourtManagementSystem.service.impl;
 
 import com.group5.TennisCourtManagementSystem.config.VNPayConfig;
 import com.group5.TennisCourtManagementSystem.DTO.request.NotificationRequest;
+import com.group5.TennisCourtManagementSystem.DTO.request.PayRemainingRequest;
+import com.group5.TennisCourtManagementSystem.DTO.response.PendingPaymentListResponse;
+import com.group5.TennisCourtManagementSystem.DTO.response.PaymentDetailResponse;
 import com.group5.TennisCourtManagementSystem.entity.Booking;
+import com.group5.TennisCourtManagementSystem.entity.BookingServiceUsage;
 import com.group5.TennisCourtManagementSystem.entity.Payment;
+import com.group5.TennisCourtManagementSystem.entity.User;
 import com.group5.TennisCourtManagementSystem.enums.BookingStatus;
 import com.group5.TennisCourtManagementSystem.enums.NotificationType;
 import com.group5.TennisCourtManagementSystem.enums.PaymentStatus;
 import com.group5.TennisCourtManagementSystem.enums.PaymentType;
 import com.group5.TennisCourtManagementSystem.repository.BookingRepository;
+import com.group5.TennisCourtManagementSystem.repository.BookingServiceUsageRepository;
 import com.group5.TennisCourtManagementSystem.repository.PaymentRepository;
+import com.group5.TennisCourtManagementSystem.repository.UserRepository;
 import com.group5.TennisCourtManagementSystem.service.NotificationService;
 import com.group5.TennisCourtManagementSystem.service.VNPayService;
 import lombok.AccessLevel;
@@ -40,6 +47,8 @@ public class VNPayServiceImpl implements VNPayService {
     VNPayConfig vnPayConfig;
     PaymentRepository paymentRepository;
     BookingRepository bookingRepository;
+    BookingServiceUsageRepository bookingServiceUsageRepository;
+    UserRepository userRepository;
     NotificationService notificationService;
 
     /**
@@ -58,16 +67,38 @@ public class VNPayServiceImpl implements VNPayService {
             throw new RuntimeException("Đơn đặt sân đã bị hủy, không thể thanh toán");
         }
         if (booking.getStatus() == BookingStatus.COMPLETED) {
-            throw new RuntimeException("Đơn đặt sân đã hoàn thành");
+            double amountDue = calculateAmountDue(booking);
+            if (amountDue <= 0) {
+                throw new RuntimeException("Đơn đặt sân đã thanh toán đủ");
+            }
         }
 
         // Tính số tiền thanh toán
         Double totalPrice = booking.getTotalPrice();
+        double serviceCost = calculateTotalServiceCost(booking);
+        Double totalCost = totalPrice + serviceCost;
+        
+        // Tính tổng đã thanh toán
+        double amountPaid = paymentRepository.findByBookingIdAndStatusIn(booking.getId(),
+                List.of(PaymentStatus.DEPOSITED, PaymentStatus.PAID))
+                .stream()
+                .mapToDouble(p -> p.getAmount() != null ? p.getAmount() : 0D)
+                .sum();
+                
+        double amountDue = Math.max(totalCost - amountPaid, 0D);
+
         Double amount;
         if (paymentType == PaymentType.DEPOSIT) {
-            amount = Math.ceil(totalPrice * 0.5); // Đặt cọc 50%
+            // Nếu đã cọc hoặc thanh toán một phần rồi, tiền cọc có thể lớn hơn 50% tổng,
+            // nhưng DEPOSIT thực ra chỉ áp dụng lúc mới tạo booking. 
+            // Nếu đang trả nợ, luôn phải thanh toán nốt phần còn lại.
+            if (amountPaid > 0) {
+                amount = amountDue; // Nếu đã có thanh toán thì chỉ thanh toán nốt
+            } else {
+                amount = Math.ceil(totalCost * 0.5); // Đặt cọc 50%
+            }
         } else {
-            amount = totalPrice; // Thanh toán 100%
+            amount = amountDue; // Thanh toán phần còn nợ
         }
 
         // Tạo mã giao dịch duy nhất
@@ -182,10 +213,14 @@ public class VNPayServiceImpl implements VNPayService {
             // Thanh toán thành công
             if (payment.getPaymentType() == PaymentType.DEPOSIT) {
                 payment.setStatus(PaymentStatus.DEPOSITED);
-                payment.getBooking().setStatus(BookingStatus.CONFIRMED);
+                if (payment.getBooking().getStatus() == BookingStatus.PENDING) {
+                    payment.getBooking().setStatus(BookingStatus.CONFIRMED);
+                }
             } else {
                 payment.setStatus(PaymentStatus.PAID);
-                payment.getBooking().setStatus(BookingStatus.CONFIRMED);
+                if (payment.getBooking().getStatus() == BookingStatus.PENDING) {
+                    payment.getBooking().setStatus(BookingStatus.CONFIRMED);
+                }
             }
             payment.setPaidAt(LocalDateTime.now());
 
@@ -263,10 +298,14 @@ public class VNPayServiceImpl implements VNPayService {
             if ("00".equals(responseCode) && "00".equals(transactionStatus)) {
                 if (payment.getPaymentType() == PaymentType.DEPOSIT) {
                     payment.setStatus(PaymentStatus.DEPOSITED);
-                    payment.getBooking().setStatus(BookingStatus.CONFIRMED);
+                    if (payment.getBooking().getStatus() == BookingStatus.PENDING) {
+                        payment.getBooking().setStatus(BookingStatus.CONFIRMED);
+                    }
                 } else {
                     payment.setStatus(PaymentStatus.PAID);
-                    payment.getBooking().setStatus(BookingStatus.CONFIRMED);
+                    if (payment.getBooking().getStatus() == BookingStatus.PENDING) {
+                        payment.getBooking().setStatus(BookingStatus.CONFIRMED);
+                    }
                 }
                 payment.setPaidAt(LocalDateTime.now());
                 bookingRepository.save(payment.getBooking());
@@ -313,7 +352,10 @@ public class VNPayServiceImpl implements VNPayService {
             throw new RuntimeException("Đơn đặt sân đã bị hủy, không thể cập nhật thanh toán");
         }
         if (booking.getStatus() == BookingStatus.COMPLETED) {
-            throw new RuntimeException("Đơn đặt sân đã hoàn thành");
+            double amountDue = calculateAmountDue(booking);
+            if (amountDue <= 0) {
+                throw new RuntimeException("Đơn đặt sân đã thanh toán đủ");
+            }
         }
 
         List<Payment> bookingPayments = paymentRepository.findByBookingId(bookingId);
@@ -381,7 +423,288 @@ public class VNPayServiceImpl implements VNPayService {
         }
     }
 
+    // =================== PAYMENT CENTER METHODS ===================
+
+    /**
+     * Lấy danh sách booking còn công nợ cho user
+     */
+    public PendingPaymentListResponse getPendingPaymentsForUser(String username) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy user: " + username));
+
+        List<Booking> pendingBookings = bookingRepository.findByUserAndStatusIn(user, 
+                List.of(BookingStatus.COMPLETED, BookingStatus.PENDING, BookingStatus.CONFIRMED));
+
+        List<PendingPaymentListResponse.PendingPaymentItem> items = pendingBookings.stream()
+                .filter(booking -> {
+                    double amountDue = calculateAmountDue(booking);
+                    double amountPaid = paymentRepository.findByBookingIdAndStatusIn(booking.getId(),
+                            List.of(PaymentStatus.DEPOSITED, PaymentStatus.PAID))
+                            .stream()
+                            .mapToDouble(p -> p.getAmount() != null ? p.getAmount() : 0D)
+                            .sum();
+
+                    // Legacy: Nếu COMPLETED, amountPaid = 0, và không có dịch vụ -> coi như PAID (ẩn khỏi Pending)
+                    if (booking.getStatus() == BookingStatus.COMPLETED && amountPaid == 0) {
+                        double serviceCost = calculateTotalServiceCost(booking);
+                        if (serviceCost == 0) {
+                            return false;
+                        }
+                    }
+
+                    return amountDue > 0;
+                })
+                .map(booking -> {
+                    double courtCost = booking.getTotalPrice() != null ? booking.getTotalPrice() : 0D;
+                    double serviceCost = calculateTotalServiceCost(booking);
+                    double amountPaid = paymentRepository.findByBookingIdAndStatusIn(booking.getId(),
+                            List.of(PaymentStatus.DEPOSITED, PaymentStatus.PAID))
+                            .stream()
+                            .mapToDouble(p -> p.getAmount() != null ? p.getAmount() : 0D)
+                            .sum();
+                    double totalCost = courtCost + serviceCost;
+                    double amountDue = Math.max(totalCost - amountPaid, 0D);
+
+                    String bookingTime = booking.getStartTime() + " - " + booking.getEndTime();
+                    
+                    return PendingPaymentListResponse.PendingPaymentItem.builder()
+                            .bookingId(booking.getId())
+                            .courtName(booking.getCourt().getName())
+                            .bookingTime(bookingTime)
+                            .totalCost((long) totalCost)
+                            .amountPaid((long) amountPaid)
+                            .amountDue((long) amountDue)
+                            .courtCost((long) courtCost)
+                            .serviceCost((long) serviceCost)
+                            .surcharges(0L)
+                            .status("PENDING_PAYMENT")
+                            .build();
+                })
+                .toList();
+
+        long totalPendingAmount = items.stream().mapToLong(PendingPaymentListResponse.PendingPaymentItem::getAmountDue).sum();
+
+        long totalPaidEver = (long) pendingBookings.stream()
+                .mapToDouble(booking -> paymentRepository.findByBookingIdAndStatusIn(booking.getId(),
+                        List.of(PaymentStatus.DEPOSITED, PaymentStatus.PAID))
+                        .stream()
+                        .mapToDouble(p -> p.getAmount() != null ? p.getAmount() : 0D)
+                        .sum())
+                .sum();
+
+        List<PendingPaymentListResponse.PendingPaymentItem> paidItems = pendingBookings.stream()
+                .filter(booking -> {
+                    double amountDue = calculateAmountDue(booking);
+                    double amountPaid = paymentRepository.findByBookingIdAndStatusIn(booking.getId(),
+                            List.of(PaymentStatus.DEPOSITED, PaymentStatus.PAID))
+                            .stream()
+                            .mapToDouble(p -> p.getAmount() != null ? p.getAmount() : 0D)
+                            .sum();
+
+                    // Legacy: Nếu COMPLETED, amountPaid = 0, và không có dịch vụ -> coi như PAID
+                    if (booking.getStatus() == BookingStatus.COMPLETED && amountPaid == 0) {
+                        double serviceCost = calculateTotalServiceCost(booking);
+                        if (serviceCost == 0) {
+                            return true;
+                        }
+                    }
+
+                    return amountDue <= 0 && amountPaid > 0;
+                })
+                .map(booking -> {
+                    double courtCost = booking.getTotalPrice() != null ? booking.getTotalPrice() : 0D;
+                    double serviceCost = calculateTotalServiceCost(booking);
+                    double amountPaid = paymentRepository.findByBookingIdAndStatusIn(booking.getId(),
+                            List.of(PaymentStatus.DEPOSITED, PaymentStatus.PAID))
+                            .stream()
+                            .mapToDouble(p -> p.getAmount() != null ? p.getAmount() : 0D)
+                            .sum();
+                    double totalCost = courtCost + serviceCost;
+                    
+                    if (booking.getStatus() == BookingStatus.COMPLETED && amountPaid == 0) {
+                        if (serviceCost == 0) {
+                            amountPaid = totalCost; // Legacy completed courts
+                        }
+                    }
+
+                    double amountDue = 0D;
+
+                    String bookingTime = booking.getStartTime() + " - " + booking.getEndTime();
+                    
+                    return PendingPaymentListResponse.PendingPaymentItem.builder()
+                            .bookingId(booking.getId())
+                            .courtName(booking.getCourt().getName())
+                            .bookingTime(bookingTime)
+                            .totalCost((long) totalCost)
+                            .amountPaid((long) amountPaid)
+                            .amountDue((long) amountDue)
+                            .courtCost((long) courtCost)
+                            .serviceCost((long) serviceCost)
+                            .surcharges(0L)
+                            .status("PAID")
+                            .build();
+                })
+                .toList();
+
+        return PendingPaymentListResponse.builder()
+                .pendingCount(items.size())
+                .pendingAmount(totalPendingAmount)
+                .totalPaidAmount(totalPaidEver)
+                .paidCount(paidItems.size())
+                .bookings(items)
+                .paidBookings(paidItems)
+                .build();
+    }
+
+    /**
+     * Lấy chi tiết công nợ của 1 booking
+     */
+    public PaymentDetailResponse getPaymentDetails(Long bookingId) {
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy booking: " + bookingId));
+
+        double courtCost = booking.getTotalPrice() != null ? booking.getTotalPrice() : 0D;
+
+        List<PaymentDetailResponse.ServiceUsageDetail> serviceUsages = new ArrayList<>();
+        
+        if (booking.getServices() != null) {
+            booking.getServices().forEach(s -> {
+                serviceUsages.add(PaymentDetailResponse.ServiceUsageDetail.builder()
+                        .serviceName(s.getName())
+                        .quantity(1)
+                        .unitPrice(s.getPrice() != null ? s.getPrice().longValue() : 0L)
+                        .lineTotal(s.getPrice() != null ? s.getPrice().longValue() : 0L)
+                        .build());
+            });
+        }
+
+        bookingServiceUsageRepository.findByBookingIdOrderByRecordedAtAsc(bookingId)
+                .forEach(usage -> {
+                    serviceUsages.add(PaymentDetailResponse.ServiceUsageDetail.builder()
+                            .serviceName(usage.getServiceNameSnapshot())
+                            .quantity(usage.getQuantity())
+                            .unitPrice(usage.getUnitPrice() != null ? usage.getUnitPrice().longValue() : 0L)
+                            .lineTotal(usage.getLineTotal() != null ? usage.getLineTotal().longValue() : 0L)
+                            .build());
+                });
+
+        double serviceCost = serviceUsages.stream()
+                .mapToDouble(PaymentDetailResponse.ServiceUsageDetail::getLineTotal)
+                .sum();
+
+        List<PaymentDetailResponse.PaymentHistoryItem> paymentHistory =
+                paymentRepository.findByBookingIdOrderByCreatedAtDesc(bookingId)
+                .stream()
+                .map(payment -> PaymentDetailResponse.PaymentHistoryItem.builder()
+                        .amount(payment.getAmount() != null ? payment.getAmount().longValue() : 0L)
+                        .type(payment.getPaymentType().name())
+                        .paymentMethod(payment.getMethod())
+                        .paidAt(payment.getPaidAt())
+                        .status(payment.getStatus().name())
+                        .build())
+                .toList();
+
+        double amountPaid = paymentRepository.findByBookingIdAndStatusIn(bookingId,
+                List.of(PaymentStatus.DEPOSITED, PaymentStatus.PAID))
+                .stream()
+                .mapToDouble(p -> p.getAmount() != null ? p.getAmount() : 0D)
+                .sum();
+
+        double totalCost = courtCost + serviceCost;
+        double amountDue = Math.max(totalCost - amountPaid, 0D);
+
+        String bookingTime = booking.getStartTime() + " - " + booking.getEndTime();
+
+        return PaymentDetailResponse.builder()
+                .bookingId(bookingId)
+                .courtName(booking.getCourt().getName())
+                .bookingTime(bookingTime)
+                .courtCost((long) courtCost)
+                .serviceUsages(serviceUsages)
+                .totalServiceCost((long) serviceCost)
+                .surcharges(0L)
+                .totalCost((long) totalCost)
+                .paymentHistory(paymentHistory)
+                .amountPaid((long) amountPaid)
+                .amountDue((long) amountDue)
+                .build();
+    }
+
+    /**
+     * Thanh toán phần còn lại của booking
+     */
+    @Transactional
+    public Payment payRemaining(Long bookingId, PayRemainingRequest request, String ipAddress) {
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy booking: " + bookingId));
+
+        double amountDue = calculateAmountDue(booking);
+        if (amountDue <= 0) {
+            throw new RuntimeException("Booking đã thanh toán đủ, không còn công nợ");
+        }
+
+        if (request.getAmount() == null || request.getAmount() <= 0) {
+            throw new RuntimeException("Số tiền không hợp lệ");
+        }
+
+        if ("VNPAY".equalsIgnoreCase(request.getPaymentMethod())) {
+            // Nếu là VNPAY, tạo URL thanh toán
+            String paymentUrl = createPaymentUrl(bookingId, PaymentType.FULL_PAYMENT, ipAddress);
+            // Note: Thực tế nên redirect tới VNPay, nhưng ở đây ta trả về payment object
+            // Frontend sẽ handle redirect tới payment URL
+            throw new RuntimeException("Redirect to VNPay: " + paymentUrl);
+        } else {
+            // Offline payment
+            Payment payment = Payment.builder()
+                    .booking(booking)
+                    .amount(request.getAmount().doubleValue())
+                    .transactionId("OFFLINE-" + bookingId + "-" + System.currentTimeMillis())
+                    .status(PaymentStatus.PAID)
+                    .paymentType(PaymentType.FULL_PAYMENT)
+                    .method("OFFLINE")
+                    .paidAt(LocalDateTime.now())
+                    .build();
+
+            Payment savedPayment = paymentRepository.save(payment);
+            sendPaymentSuccessNotification(savedPayment, savedPayment.getTransactionId());
+            log.info("Payment recorded for booking #{}, amount: {}", bookingId, request.getAmount());
+            return savedPayment;
+        }
+    }
+
+    /**
+     * Tính toán công nợ còn lại của booking
+     */
+    private double calculateAmountDue(Booking booking) {
+        double totalPrice = booking.getTotalPrice() != null ? booking.getTotalPrice() : 0D;
+        
+        double serviceCost = calculateTotalServiceCost(booking);
+
+        double totalCost = totalPrice + serviceCost;
+
+        // Tính tổng đã thanh toán
+        double amountPaid = paymentRepository.findByBookingIdAndStatusIn(booking.getId(),
+                List.of(PaymentStatus.DEPOSITED, PaymentStatus.PAID))
+                .stream()
+                .mapToDouble(p -> p.getAmount() != null ? p.getAmount() : 0D)
+                .sum();
+
+        return Math.max(totalCost - amountPaid, 0D);
+    }
+
     // =================== HELPER METHODS ===================
+
+    private double calculateTotalServiceCost(Booking booking) {
+        double upfrontServiceCost = booking.getServices() != null ? 
+                booking.getServices().stream().mapToDouble(s -> s.getPrice() != null ? s.getPrice() : 0D).sum() : 0D;
+
+        double additionalServiceCost = bookingServiceUsageRepository.findByBookingIdOrderByRecordedAtAsc(booking.getId())
+                .stream()
+                .mapToDouble(u -> u.getLineTotal() != null ? u.getLineTotal() : 0D)
+                .sum();
+
+        return upfrontServiceCost + additionalServiceCost;
+    }
 
     /**
      * Tạo mã giao dịch duy nhất

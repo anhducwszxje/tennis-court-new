@@ -17,6 +17,7 @@ import {
   StarOutlined,
   TagOutlined,
   RocketOutlined,
+  ToolOutlined,
 } from '@ant-design/icons';
 import { useApp } from '../../context/AppContext';
 import { ROUTES } from '../../utils/constants';
@@ -85,6 +86,12 @@ const AdminLayout = () => {
       path: ROUTES.ADMIN.PROMOTIONS,
     },
     {
+      key: 'extra-services',
+      label: 'Quản lý dịch vụ',
+      icon: <ToolOutlined />,
+      path: ROUTES.ADMIN.EXTRA_SERVICES,
+    },
+    {
       key: 'marketing-campaigns',
       label: 'Chiến dịch Marketing',
       icon: <RocketOutlined />,
@@ -100,6 +107,7 @@ const AdminLayout = () => {
     if (path === ROUTES.ADMIN.BOOKINGS) return { title: 'Quản lý đặt sân', breadcrumb: 'Đặt sân' };
     if (path === ROUTES.ADMIN.REVIEWS) return { title: 'Quản lý đánh giá', breadcrumb: 'Đánh giá' };
     if (path === ROUTES.ADMIN.PROMOTIONS) return { title: 'Quản lý khuyến mãi', breadcrumb: 'Khuyến mãi' };
+    if (path === ROUTES.ADMIN.EXTRA_SERVICES) return { title: 'Quản lý dịch vụ thêm', breadcrumb: 'Dịch vụ thêm' };
     if (path === ROUTES.ADMIN.MARKETING_CAMPAIGNS) return { title: 'Chiến dịch Marketing', breadcrumb: 'AI Marketing' };
     if (path === ROUTES.ADMIN.SETTINGS) return { title: 'Cài đặt tài khoản', breadcrumb: 'Tài khoản' };
     return { title: 'Admin', breadcrumb: '' };

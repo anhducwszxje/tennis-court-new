@@ -2,7 +2,7 @@ import pandas as pd
 import numpy as np
 
 
-class SARRecommender:
+class Recommender:
     def __init__(self):
         self.item_similarity = None
         self.user_item_matrix = None
@@ -47,3 +47,4 @@ class SARRecommender:
 
         recs.sort(key=lambda x: x[1], reverse=True)
         return [int(x[0]) for x in recs[:top_k]]
+    

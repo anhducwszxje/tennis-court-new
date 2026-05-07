@@ -16,6 +16,7 @@ import java.util.List;
 public class ReviewResponse {
     Long id;
     String username;
+    Long bookingId;
     Long courtId;
     String courtName;
     int rating;
