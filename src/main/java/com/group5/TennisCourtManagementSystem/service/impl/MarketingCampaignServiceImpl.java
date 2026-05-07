@@ -50,7 +50,7 @@ public class MarketingCampaignServiceImpl implements MarketingCampaignService {
         MarketingCampaignSession session = MarketingCampaignSession.builder()
                 .sessionId(UUID.randomUUID().toString())
                 .userId(userId)
-            .title("Chiến dịch Marketing mới")
+                .title("Chiến dịch Marketing mới")
                 .objective("")
                 .build();
         sessions.put(session.getSessionId(), session);
@@ -77,7 +77,8 @@ public class MarketingCampaignServiceImpl implements MarketingCampaignService {
         if (session.getObjective() == null || session.getObjective().isBlank()) {
             session.setObjective(message);
         }
-        if (session.getTitle() == null || session.getTitle().isBlank() || "Chiến dịch Marketing mới".equals(session.getTitle())) {
+        if (session.getTitle() == null || session.getTitle().isBlank()
+                || "Chiến dịch Marketing mới".equals(session.getTitle())) {
             session.setTitle(buildTitle(message));
         }
 
@@ -95,7 +96,8 @@ public class MarketingCampaignServiceImpl implements MarketingCampaignService {
                 .reply(reply)
                 .sessionId(session.getSessionId())
                 .timestamp(LocalDateTime.now())
-                .canExport(session.getStatus() == MarketingCampaignStatus.FINALIZED || session.getStatus() == MarketingCampaignStatus.EXPORTED)
+                .canExport(session.getStatus() == MarketingCampaignStatus.FINALIZED
+                        || session.getStatus() == MarketingCampaignStatus.EXPORTED)
                 .contextHighlights(buildHighlights(snapshot))
                 .session(MarketingCampaignSessionResponse.from(session))
                 .build();
@@ -117,7 +119,8 @@ public class MarketingCampaignServiceImpl implements MarketingCampaignService {
             session.setStatus(MarketingCampaignStatus.FINALIZED);
             session.setFinalizedAt(LocalDateTime.now());
         }
-        MarketingCampaignContextSnapshot snapshot = buildContextSnapshot(session, session.getFinalRecommendation() == null ? "" : session.getFinalRecommendation());
+        MarketingCampaignContextSnapshot snapshot = buildContextSnapshot(session,
+                session.getFinalRecommendation() == null ? "" : session.getFinalRecommendation());
         session.setStatus(MarketingCampaignStatus.EXPORTED);
         session.setExportedAt(LocalDateTime.now());
         session.touch();
@@ -127,7 +130,8 @@ public class MarketingCampaignServiceImpl implements MarketingCampaignService {
     @Scheduled(fixedDelayString = "${marketing-ai.cleanup-interval-ms:300000}")
     public void cleanupExpiredSessions() {
         LocalDateTime now = LocalDateTime.now();
-        sessions.entrySet().removeIf(entry -> entry.getValue().getUpdatedAt().plusMinutes(sessionTtlMinutes).isBefore(now));
+        sessions.entrySet()
+                .removeIf(entry -> entry.getValue().getUpdatedAt().plusMinutes(sessionTtlMinutes).isBefore(now));
     }
 
     private MarketingCampaignSession resolveSession(Long userId, String sessionId) {
@@ -142,7 +146,8 @@ public class MarketingCampaignServiceImpl implements MarketingCampaignService {
         return session;
     }
 
-    private MarketingCampaignContextSnapshot buildContextSnapshot(MarketingCampaignSession session, String userMessage) {
+    private MarketingCampaignContextSnapshot buildContextSnapshot(MarketingCampaignSession session,
+            String userMessage) {
         DashboardResponse dashboard = dashboardService.getDashboardStats(null, null);
         List<PromotionResponse> activePromotions = promotionService.getPromotionActive();
         List<Review> recentReviews = reviewRepository.findTop10ByOrderByCreatedAtDesc();
@@ -163,7 +168,9 @@ public class MarketingCampaignServiceImpl implements MarketingCampaignService {
         List<String> courtLines = activeCourts.stream().limit(5).map(this::formatCourt).toList();
 
         String bestPromotion = activePromotions.stream()
-                .sorted(Comparator.comparing((PromotionResponse p) -> p.getDiscountValue() == null ? 0.0 : p.getDiscountValue()).reversed())
+                .sorted(Comparator
+                        .comparing((PromotionResponse p) -> p.getDiscountValue() == null ? 0.0 : p.getDiscountValue())
+                        .reversed())
                 .map(this::formatPromotion)
                 .findFirst()
                 .orElse("- ");
@@ -177,11 +184,11 @@ public class MarketingCampaignServiceImpl implements MarketingCampaignService {
                 bookingLines,
                 courtLines,
                 bestPromotion,
-                topCourt
-        );
+                topCourt);
     }
 
-    private String buildPrompt(MarketingCampaignSession session, String userMessage, MarketingCampaignContextSnapshot snapshot) {
+    private String buildPrompt(MarketingCampaignSession session, String userMessage,
+            MarketingCampaignContextSnapshot snapshot) {
         List<String> recentMessages = session.getMessages().stream()
                 .skip(Math.max(0, session.getMessages().size() - 8))
                 .map(message -> message.getRole() + ": " + message.getContent())
@@ -189,11 +196,13 @@ public class MarketingCampaignServiceImpl implements MarketingCampaignService {
 
         return "Bạn là chuyên gia marketing cho hệ thống đặt sân tennis. " +
                 "Hãy tạo chiến dịch thực tế, bám sát dữ liệu thật, không tự bịa số liệu. " +
-                "Khi đủ thông tin, hãy trả lời theo cấu trúc: Insight, Muc tieu, Doi tuong, Thong diep, Kenh trien khai, Ngan sach, KPI, Timeline, Voucher goi y, Buoc tiep theo.\n" +
+                "Khi đủ thông tin, hãy trả lời theo cấu trúc: Insight, Muc tieu, Doi tuong, Thong diep, Kenh trien khai, Ngan sach, KPI, Timeline, Voucher goi y, Buoc tiep theo.\n"
+                +
                 "Session title: " + session.getTitle() + "\n" +
                 "Objective: " + nullSafe(session.getObjective()) + "\n" +
                 "Conversation history: " + String.join("\n", recentMessages) + "\n" +
-                "Factual data: overview=" + snapshot.overview() + "; promotions=" + String.join(" || ", snapshot.activePromotions()) +
+                "Factual data: overview=" + snapshot.overview() + "; promotions="
+                + String.join(" || ", snapshot.activePromotions()) +
                 "; reviews=" + String.join(" || ", snapshot.recentReviews()) +
                 "; bookings=" + String.join(" || ", snapshot.recentBookings()) +
                 "; courts=" + String.join(" || ", snapshot.activeCourts()) +
@@ -210,12 +219,9 @@ public class MarketingCampaignServiceImpl implements MarketingCampaignService {
         if (!snapshot.activePromotions().isEmpty()) {
             highlights.add("Khuyen mai: " + snapshot.activePromotions().get(0));
         }
-<<<<<<< TOAN-06
         if (!snapshot.recentReviews().isEmpty()) {
             highlights.add("Review nổi bật: " + snapshot.recentReviews().get(0));
         }
-=======
->>>>>>> main
         return highlights;
     }
 
@@ -231,8 +237,10 @@ public class MarketingCampaignServiceImpl implements MarketingCampaignService {
     }
 
     private String formatPromotion(PromotionResponse promotion) {
-        String code = promotion.getPromotionCode() == null || promotion.getPromotionCode().isBlank() ? "-" : promotion.getPromotionCode();
-        String value = promotion.getDiscountValue() == null ? "0" : String.format(Locale.US, "%.0f", promotion.getDiscountValue());
+        String code = promotion.getPromotionCode() == null || promotion.getPromotionCode().isBlank() ? "-"
+                : promotion.getPromotionCode();
+        String value = promotion.getDiscountValue() == null ? "0"
+                : String.format(Locale.US, "%.0f", promotion.getDiscountValue());
         String unit = promotion.getDiscountType() == null ? "" : promotion.getDiscountType().name();
         return code + " | " + value + " | " + unit;
     }
@@ -248,7 +256,8 @@ public class MarketingCampaignServiceImpl implements MarketingCampaignService {
 
     private String formatBooking(Booking booking) {
         String courtName = booking.getCourt() == null ? "San" : booking.getCourt().getName();
-        String start = booking.getStartTime() == null ? "-" : booking.getStartTime().format(DateTimeFormatter.ofPattern("dd/MM HH:mm"));
+        String start = booking.getStartTime() == null ? "-"
+                : booking.getStartTime().format(DateTimeFormatter.ofPattern("dd/MM HH:mm"));
         return courtName + " | " + start + " | " + (booking.getStatus() == null ? "-" : booking.getStatus().name());
     }
 

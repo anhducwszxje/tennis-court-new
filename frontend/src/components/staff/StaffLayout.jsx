@@ -15,10 +15,7 @@ import {
   StarOutlined,
   TagOutlined,
   RocketOutlined,
-<<<<<<< TOAN-06
   ToolOutlined,
-=======
->>>>>>> main
 } from '@ant-design/icons';
 import { useApp } from '../../context/AppContext';
 import { ROUTES } from '../../utils/constants';
@@ -80,15 +77,12 @@ const StaffLayout = () => {
       path: ROUTES.STAFF.PROMOTIONS,
     },
     {
-<<<<<<< TOAN-06
       key: 'extra-services',
       label: 'Quản lý dịch vụ',
       icon: <ToolOutlined />,
       path: ROUTES.STAFF.EXTRA_SERVICES,
     },
     {
-=======
->>>>>>> main
       key: 'marketing-campaigns',
       label: 'Chiến dịch Marketing',
       icon: <RocketOutlined />,
@@ -104,22 +98,10 @@ const StaffLayout = () => {
     if (path.startsWith('/staff/users')) {
       return { title: 'Quản lý người dùng', breadcrumb: 'Người dùng' };
     }
-<<<<<<< TOAN-06
     if (path === ROUTES.STAFF.REVIEWS) return { title: 'Quản lý đánh giá', breadcrumb: 'Đánh giá' };
     if (path === ROUTES.STAFF.PROMOTIONS) return { title: 'Quản lý khuyến mãi', breadcrumb: 'Khuyến mãi' };
     if (path === ROUTES.STAFF.EXTRA_SERVICES) return { title: 'Quản lý dịch vụ thêm', breadcrumb: 'Dịch vụ thêm' };
     if (path === ROUTES.STAFF.MARKETING_CAMPAIGNS) return { title: 'Chiến dịch Marketing', breadcrumb: 'Marketing' };
-=======
-    if (path === ROUTES.STAFF.REVIEWS) {
-      return { title: 'Quản lý đánh giá', breadcrumb: 'Đánh giá' };
-    }
-    if (path === ROUTES.STAFF.PROMOTIONS) {
-      return { title: 'Quản lý khuyến mãi', breadcrumb: 'Khuyến mãi' };
-    }
-    if (path === ROUTES.STAFF.MARKETING_CAMPAIGNS) {
-      return { title: 'Chiến dịch Marketing', breadcrumb: 'AI Marketing' };
-    }
->>>>>>> main
     if (path === ROUTES.STAFF.SETTINGS) {
       return { title: 'Cài đặt tài khoản', breadcrumb: 'Tài khoản' };
     }

@@ -26,28 +26,16 @@ const isPublicEndpoint = (url = "") => {
 const isPublicAuthPage = () => {
   const path = window.location.pathname;
   return [
-<<<<<<< TOAN-06
     "/login",
     "/register",
     "/forgot-password",
     "/forgot-password/verify-otp",
     "/reset-password",
-=======
-    '/login',
-    '/register',
-    '/forgot-password',
-    '/forgot-password/verify-otp',
-    '/reset-password',
->>>>>>> main
   ].includes(path);
 };
 
 const shouldAttachToken = (config) => {
-<<<<<<< TOAN-06
   const method = String(config?.method || "get").toLowerCase();
-=======
-  const method = String(config?.method || 'get').toLowerCase();
->>>>>>> main
 
   // Public GET endpoints should not carry stale token to avoid 401 on otherwise-public APIs.
   if (method === "get" && isPublicEndpoint(config?.url || "")) {
@@ -147,7 +135,6 @@ api.interceptors.response.use(
             break;
 
           case 401:
-<<<<<<< TOAN-06
             message.error(
               serverMessage ||
                 "Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.",
@@ -157,15 +144,6 @@ api.interceptors.response.use(
 
             if (!isPublicAuthPage()) {
               window.location.href = "/login";
-=======
-            message.error(serverMessage || 'Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.');
-
-            localStorage.removeItem('user');
-            localStorage.removeItem('token');
-
-            if (!isPublicAuthPage()) {
-              window.location.href = '/login';
->>>>>>> main
             }
             break;
 
@@ -301,9 +279,4 @@ export const upload = (url, formData, onProgress) => {
     },
   });
 };
-
-<<<<<<< TOAN-06
 export default api;
-=======
-export default api;
->>>>>>> main

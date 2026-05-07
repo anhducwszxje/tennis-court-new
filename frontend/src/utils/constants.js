@@ -107,10 +107,7 @@ export const ROUTES = {
     REVIEWS: '/admin/reviews',
     PROMOTIONS: '/admin/promotions',
     MARKETING_CAMPAIGNS: '/admin/marketing-campaigns',
-<<<<<<< TOAN-06
     EXTRA_SERVICES: '/admin/extra-services',
-=======
->>>>>>> main
     SETTINGS: '/admin/settings',
   },
 
@@ -126,10 +123,7 @@ export const ROUTES = {
     REVIEWS: '/staff/reviews',
     PROMOTIONS: '/staff/promotions',
     MARKETING_CAMPAIGNS: '/staff/marketing-campaigns',
-<<<<<<< TOAN-06
     EXTRA_SERVICES: '/staff/extra-services',
-=======
->>>>>>> main
     SETTINGS: '/staff/settings',
     SCHEDULE: '/staff/schedule',
   },

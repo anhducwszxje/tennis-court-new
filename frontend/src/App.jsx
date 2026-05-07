@@ -63,12 +63,9 @@ const AdminPromotionList = lazy(
 const AdminMarketingCampaignPage = lazy(
   () => import("./pages/admin/marketing-campaigns/MarketingCampaignPage"),
 );
-<<<<<<< TOAN-06
 const AdminExtraServices = lazy(
   () => import("./pages/admin/extra-services/AdminExtraServices"),
 );
-=======
->>>>>>> main
 const BackofficeAccountSettings = lazy(
   () => import("./pages/backoffice/BackofficeAccountSettings"),
 );
@@ -98,12 +95,9 @@ const StaffPromotionList = lazy(
 const StaffMarketingCampaignPage = lazy(
   () => import("./pages/staff/marketing-campaigns/StaffMarketingCampaignPage"),
 );
-<<<<<<< TOAN-06
 const StaffExtraServices = lazy(
   () => import("./pages/staff/extra-services/StaffExtraServices"),
 );
-=======
->>>>>>> main
 
 import { ROUTES } from "./utils/constants";
 
@@ -215,10 +209,7 @@ function App() {
               <Route path={ROUTES.ADMIN.REVIEWS} element={<AdminReviewList />} />
               <Route path={ROUTES.ADMIN.PROMOTIONS} element={<AdminPromotionList />} />
               <Route path={ROUTES.ADMIN.MARKETING_CAMPAIGNS} element={<AdminMarketingCampaignPage />} />
-<<<<<<< TOAN-06
               <Route path={ROUTES.ADMIN.EXTRA_SERVICES} element={<AdminExtraServices />} />
-=======
->>>>>>> main
               <Route path={ROUTES.ADMIN.SETTINGS} element={<BackofficeAccountSettings />} />
             </Route>
           </Route>
@@ -248,10 +239,7 @@ function App() {
               <Route path={ROUTES.STAFF.REVIEWS} element={<StaffReviewList />} />
               <Route path={ROUTES.STAFF.PROMOTIONS} element={<StaffPromotionList />} />
               <Route path={ROUTES.STAFF.MARKETING_CAMPAIGNS} element={<StaffMarketingCampaignPage />} />
-<<<<<<< TOAN-06
               <Route path={ROUTES.STAFF.EXTRA_SERVICES} element={<StaffExtraServices />} />
-=======
->>>>>>> main
               <Route path={ROUTES.STAFF.SETTINGS} element={<BackofficeAccountSettings />} />
             </Route>
           </Route>
