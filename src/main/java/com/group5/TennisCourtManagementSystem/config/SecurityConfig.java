@@ -27,7 +27,6 @@ import java.util.List;
 public class SecurityConfig {
 
     private final String[] PUBLIC_POST_ENDPOINTS = {
-            "/api/users",
             "/api/auth/login",
             "/api/auth/register/request-otp",
             "/api/auth/register",

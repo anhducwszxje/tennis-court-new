@@ -25,6 +25,7 @@ public class UserController {
     UserService userService;
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN') or hasRole('STAFF')")
     public ApiResponse<UserResponse> createUser(@RequestBody @Valid UserCreateRequest request) {
         UserResponse result = userService.createUser(request);
         return ApiResponse.<UserResponse>builder()
