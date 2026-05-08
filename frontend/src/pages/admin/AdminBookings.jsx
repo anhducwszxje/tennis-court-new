@@ -12,8 +12,6 @@ import { message, Modal } from 'antd';
 import { motion } from 'framer-motion';
 import api from '../../services/api';
 import {
-  checkinBooking,
-  checkoutBooking,
   updateCheckinStatus,
   updateCheckoutStatus,
 } from '../../services/bookingAPI';
@@ -64,7 +62,6 @@ const AdminBookings = () => {
   const [checkoutLoadingId, setCheckoutLoadingId] = useState(null);
 
   const pageSize = 10;
-  const selectedPaymentStatusKey = normalizePaymentStatus(selectedBooking?.paymentStatus);
 
   useEffect(() => {
     fetchAllBookings();
@@ -138,6 +135,7 @@ const AdminBookings = () => {
           fetchAllBookings();
         } catch (error) {
           console.error('Error confirming booking:', error);
+          message.error('Xác nhận booking thất bại');
         }
       },
     });
@@ -157,6 +155,7 @@ const AdminBookings = () => {
           fetchAllBookings();
         } catch (error) {
           console.error('Error cancelling booking:', error);
+          message.error('Hủy booking thất bại');
         }
       },
     });
@@ -168,16 +167,7 @@ const AdminBookings = () => {
     try {
       setCheckinLoadingId(booking.id);
 
-      // Nếu backend đã thêm API boolean thật thì dùng 2 dòng này:
       await updateCheckinStatus(booking.id, checked);
-
-      // Nếu CHƯA thêm backend boolean, thay bằng:
-      // if (checked) {
-      //   await checkinBooking(booking.id);
-      // } else {
-      //   message.warning('Backend hiện chưa hỗ trợ bỏ check-in về false');
-      //   return;
-      // }
 
       patchBookingState(booking.id, {
         checkinStatus: checked,
@@ -208,16 +198,7 @@ const AdminBookings = () => {
     try {
       setCheckoutLoadingId(booking.id);
 
-      // Nếu backend đã thêm API boolean thật thì dùng:
       await updateCheckoutStatus(booking.id, checked);
-
-      // Nếu CHƯA thêm backend boolean, thay bằng:
-      // if (checked) {
-      //   await checkoutBooking(booking.id);
-      // } else {
-      //   message.warning('Backend hiện chưa hỗ trợ bỏ check-out về false');
-      //   return;
-      // }
 
       patchBookingState(booking.id, {
         checkoutStatus: checked,
@@ -246,8 +227,10 @@ const AdminBookings = () => {
     const matchSearch =
       !searchTerm ||
       String(booking.id).includes(searchTerm) ||
-      (booking.userName && booking.userName.toLowerCase().includes(searchTerm.toLowerCase())) ||
-      (booking.courtName && booking.courtName.toLowerCase().includes(searchTerm.toLowerCase()));
+      (booking.userName &&
+        booking.userName.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (booking.courtName &&
+        booking.courtName.toLowerCase().includes(searchTerm.toLowerCase()));
 
     const matchStatus = statusFilter === 'ALL' || booking.status === statusFilter;
     const matchCourt = courtFilter === 'ALL' || booking.courtName === courtFilter;
@@ -256,10 +239,32 @@ const AdminBookings = () => {
   });
 
   const totalPages = Math.ceil(filteredBookings.length / pageSize);
+
   const paginatedBookings = filteredBookings.slice(
     (currentPage - 1) * pageSize,
     currentPage * pageSize
   );
+
+  const getVisiblePages = () => {
+    const maxVisiblePages = 5;
+
+    if (totalPages <= maxVisiblePages) {
+      return Array.from({ length: totalPages }, (_, i) => i + 1);
+    }
+
+    let startPage = Math.max(1, currentPage - 2);
+    let endPage = startPage + maxVisiblePages - 1;
+
+    if (endPage > totalPages) {
+      endPage = totalPages;
+      startPage = endPage - maxVisiblePages + 1;
+    }
+
+    return Array.from(
+      { length: endPage - startPage + 1 },
+      (_, i) => startPage + i
+    );
+  };
 
   useEffect(() => {
     setCurrentPage(1);
@@ -267,6 +272,7 @@ const AdminBookings = () => {
 
   const formatDateTime = (dateStr) => {
     if (!dateStr) return '—';
+
     try {
       const date = new Date(dateStr);
       return date.toLocaleString('vi-VN', {
@@ -283,9 +289,13 @@ const AdminBookings = () => {
 
   const formatTime = (dateStr) => {
     if (!dateStr) return '—';
+
     try {
       const date = new Date(dateStr);
-      return date.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+      return date.toLocaleTimeString('vi-VN', {
+        hour: '2-digit',
+        minute: '2-digit',
+      });
     } catch {
       return dateStr;
     }
@@ -309,7 +319,9 @@ const AdminBookings = () => {
       <div className="admin-page-header">
         <div className="admin-page-header-left">
           <h2>Quản lý đặt sân</h2>
-          <p>Theo dõi, xác nhận và quản lý các lượt đặt sân ({filteredBookings.length} booking)</p>
+          <p>
+            Theo dõi, xác nhận và quản lý các lượt đặt sân ({filteredBookings.length} booking)
+          </p>
         </div>
       </div>
 
@@ -343,7 +355,9 @@ const AdminBookings = () => {
         >
           <option value="ALL">Tất cả sân</option>
           {getUniqueCourtNames().map((name) => (
-            <option key={name} value={name}>{name}</option>
+            <option key={name} value={name}>
+              {name}
+            </option>
           ))}
         </select>
       </div>
@@ -355,7 +369,9 @@ const AdminBookings = () => {
           </div>
         ) : paginatedBookings.length === 0 ? (
           <div className="admin-empty-state">
-            <div className="empty-icon"><CalendarOutlined /></div>
+            <div className="empty-icon">
+              <CalendarOutlined />
+            </div>
             <h4>Không có booking nào</h4>
             <p>Thử thay đổi bộ lọc để tìm kiếm</p>
           </div>
@@ -376,6 +392,7 @@ const AdminBookings = () => {
                   <th style={{ textAlign: 'right' }}>Hành động</th>
                 </tr>
               </thead>
+
               <tbody>
                 {paginatedBookings.map((booking, index) => {
                   const paymentStatusKey = normalizePaymentStatus(booking.paymentStatus);
@@ -384,28 +401,46 @@ const AdminBookings = () => {
                   return (
                     <tr key={booking.id || index}>
                       <td className="infra-id">BK-{booking.id}</td>
+
                       <td>
                         <div className="table-user-cell">
                           <div className="table-user-avatar avatar-blue">
                             {(booking.userName || 'U').charAt(0).toUpperCase()}
                           </div>
                           <div>
-                            <div className="table-user-name">{booking.userName || '—'}</div>
+                            <div className="table-user-name">
+                              {booking.userName || '—'}
+                            </div>
                           </div>
                         </div>
                       </td>
+
                       <td className="infra-subtitle">{booking.courtName || '—'}</td>
+
                       <td className="infra-subtitle">
-                        <div>{formatTime(booking.startTime)} - {formatTime(booking.endTime)}</div>
+                        <div>
+                          {formatTime(booking.startTime)} - {formatTime(booking.endTime)}
+                        </div>
                         <div className="table-user-email">
-                          {booking.startTime ? new Date(booking.startTime).toLocaleDateString('vi-VN') : ''}
+                          {booking.startTime
+                            ? new Date(booking.startTime).toLocaleDateString('vi-VN')
+                            : ''}
                         </div>
                       </td>
-                      <td className="infra-price" style={{ color: 'var(--infra-primary-dim)' }}>
+
+                      <td
+                        className="infra-price"
+                        style={{ color: 'var(--infra-primary-dim)' }}
+                      >
                         {formatPrice(booking.totalPrice)}
                       </td>
+
                       <td>
-                        <span className={`payment-status-tag ${PAYMENT_STATUS_CLASS[paymentStatusKey] || 'pending'}`}>
+                        <span
+                          className={`payment-status-tag ${
+                            PAYMENT_STATUS_CLASS[paymentStatusKey] || 'pending'
+                          }`}
+                        >
                           {PAYMENT_STATUS_LABELS[paymentStatusKey] || paymentStatusKey}
                         </span>
                       </td>
@@ -416,7 +451,9 @@ const AdminBookings = () => {
                             type="checkbox"
                             checked={!!booking.checkinStatus}
                             disabled={isCancelled || checkinLoadingId === booking.id}
-                            onChange={(e) => handleToggleCheckin(booking, e.target.checked)}
+                            onChange={(e) =>
+                              handleToggleCheckin(booking, e.target.checked)
+                            }
                           />
                           <span className="admin-check-custom" />
                         </label>
@@ -432,7 +469,9 @@ const AdminBookings = () => {
                               !booking.checkinStatus ||
                               checkoutLoadingId === booking.id
                             }
-                            onChange={(e) => handleToggleCheckout(booking, e.target.checked)}
+                            onChange={(e) =>
+                              handleToggleCheckout(booking, e.target.checked)
+                            }
                           />
                           <span className="admin-check-custom" />
                         </label>
@@ -442,14 +481,19 @@ const AdminBookings = () => {
                         <select
                           className="admin-form-select"
                           value={booking.status}
-                          onChange={(e) => handleStatusChange(booking, e.target.value)}
+                          onChange={(e) =>
+                            handleStatusChange(booking, e.target.value)
+                          }
                           disabled={booking.status === 'CANCELLED'}
                           style={{
                             padding: '6px 10px',
                             fontSize: '13px',
                             minWidth: '130px',
                             opacity: booking.status === 'CANCELLED' ? 0.6 : 1,
-                            cursor: booking.status === 'CANCELLED' ? 'not-allowed' : 'pointer'
+                            cursor:
+                              booking.status === 'CANCELLED'
+                                ? 'not-allowed'
+                                : 'pointer',
                           }}
                         >
                           {Object.keys(STATUS_LABELS).map((key) => (
@@ -461,7 +505,10 @@ const AdminBookings = () => {
                       </td>
 
                       <td>
-                        <div className="table-actions" style={{ justifyContent: 'flex-end' }}>
+                        <div
+                          className="table-actions"
+                          style={{ justifyContent: 'flex-end' }}
+                        >
                           <button
                             className="table-action-btn"
                             title="Chi tiết"
@@ -479,29 +526,38 @@ const AdminBookings = () => {
 
             <div className="admin-table-footer">
               <div className="admin-table-count">
-                Hiển thị {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, filteredBookings.length)} trong {filteredBookings.length}
+                Hiển thị {(currentPage - 1) * pageSize + 1}–
+                {Math.min(currentPage * pageSize, filteredBookings.length)} trong{' '}
+                {filteredBookings.length}
               </div>
+
               <div className="admin-pagination">
                 <button
                   className="admin-page-btn"
                   disabled={currentPage === 1}
-                  onClick={() => setCurrentPage((p) => p - 1)}
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 >
                   <LeftOutlined />
                 </button>
-                {Array.from({ length: Math.min(totalPages, 5) }, (_, i) => i + 1).map((page) => (
+
+                {getVisiblePages().map((page) => (
                   <button
                     key={page}
-                    className={`admin-page-btn ${currentPage === page ? 'active' : ''}`}
+                    className={`admin-page-btn ${
+                      currentPage === page ? 'active' : ''
+                    }`}
                     onClick={() => setCurrentPage(page)}
                   >
                     {page}
                   </button>
                 ))}
+
                 <button
                   className="admin-page-btn"
                   disabled={currentPage === totalPages || totalPages === 0}
-                  onClick={() => setCurrentPage((p) => p + 1)}
+                  onClick={() =>
+                    setCurrentPage((p) => Math.min(totalPages, p + 1))
+                  }
                 >
                   <RightOutlined />
                 </button>
@@ -512,96 +568,170 @@ const AdminBookings = () => {
       </div>
 
       {showDetailModal && selectedBooking && (
-        <div className="admin-modal-overlay" onClick={() => setShowDetailModal(false)}>
+        <div
+          className="admin-modal-overlay"
+          onClick={() => setShowDetailModal(false)}
+        >
           <div className="admin-modal" onClick={(e) => e.stopPropagation()}>
             <div className="admin-modal-header">
               <h3>Chi tiết Booking #{selectedBooking.id}</h3>
-              <button className="admin-modal-close" onClick={() => setShowDetailModal(false)}>✕</button>
+              <button
+                className="admin-modal-close"
+                onClick={() => setShowDetailModal(false)}
+              >
+                ✕
+              </button>
             </div>
 
             <div className="admin-modal-body">
               <div className="admin-form-group">
                 <label className="admin-form-label">Mã booking</label>
-                <div className="admin-modal-value" style={{ fontWeight: 700 }}>BK-{selectedBooking.id}</div>
+                <div className="admin-modal-value" style={{ fontWeight: 700 }}>
+                  BK-{selectedBooking.id}
+                </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: '1fr 1fr',
+                  gap: 14,
+                }}
+              >
                 <div className="admin-form-group">
                   <label className="admin-form-label">Khách hàng</label>
-                  <div className="admin-modal-value">{selectedBooking.userName || '—'}</div>
+                  <div className="admin-modal-value">
+                    {selectedBooking.userName || '—'}
+                  </div>
                 </div>
+
                 <div className="admin-form-group">
                   <label className="admin-form-label">Sân</label>
-                  <div className="admin-modal-value">{selectedBooking.courtName || '—'}</div>
+                  <div className="admin-modal-value">
+                    {selectedBooking.courtName || '—'}
+                  </div>
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: '1fr 1fr',
+                  gap: 14,
+                }}
+              >
                 <div className="admin-form-group">
                   <label className="admin-form-label">Bắt đầu</label>
-                  <div className="admin-modal-value">{formatDateTime(selectedBooking.startTime)}</div>
+                  <div className="admin-modal-value">
+                    {formatDateTime(selectedBooking.startTime)}
+                  </div>
                 </div>
+
                 <div className="admin-form-group">
                   <label className="admin-form-label">Kết thúc</label>
-                  <div className="admin-modal-value">{formatDateTime(selectedBooking.endTime)}</div>
+                  <div className="admin-modal-value">
+                    {formatDateTime(selectedBooking.endTime)}
+                  </div>
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: '1fr 1fr',
+                  gap: 14,
+                }}
+              >
                 <div className="admin-form-group">
                   <label className="admin-form-label">Tổng tiền</label>
-                  <div className="infra-price" style={{ fontSize: 18, color: 'var(--infra-primary-dim)' }}>
+                  <div
+                    className="infra-price"
+                    style={{
+                      fontSize: 18,
+                      color: 'var(--infra-primary-dim)',
+                    }}
+                  >
                     {formatPrice(selectedBooking.totalPrice)}
                   </div>
                 </div>
+
                 <div className="admin-form-group">
                   <label className="admin-form-label">Trạng thái</label>
                   <div>
-                    <span className={`status-tag ${STATUS_CLASS[selectedBooking.status] || 'pending'}`}>
+                    <span
+                      className={`status-tag ${
+                        STATUS_CLASS[selectedBooking.status] || 'pending'
+                      }`}
+                    >
                       <span className="status-dot" />
-                      {STATUS_LABELS[selectedBooking.status] || selectedBooking.status}
+                      {STATUS_LABELS[selectedBooking.status] ||
+                        selectedBooking.status}
                     </span>
                   </div>
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: '1fr 1fr',
+                  gap: 14,
+                }}
+              >
                 <div className="admin-form-group">
                   <label className="admin-form-label">Check-in</label>
                   <div className="admin-modal-value">
-                    {selectedBooking.checkinStatus ? 'Đã check-in' : 'Chưa check-in'}
+                    {selectedBooking.checkinStatus
+                      ? 'Đã check-in'
+                      : 'Chưa check-in'}
                   </div>
                 </div>
+
                 <div className="admin-form-group">
                   <label className="admin-form-label">Check-out</label>
                   <div className="admin-modal-value">
-                    {selectedBooking.checkoutStatus ? 'Đã check-out' : 'Chưa check-out'}
+                    {selectedBooking.checkoutStatus
+                      ? 'Đã check-out'
+                      : 'Chưa check-out'}
                   </div>
                 </div>
               </div>
 
-
               {selectedBooking.note && (
                 <div className="admin-form-group">
                   <label className="admin-form-label">Ghi chú</label>
-                  <div className="infra-subtitle" style={{ fontSize: 13 }}>{selectedBooking.note}</div>
+                  <div className="infra-subtitle" style={{ fontSize: 13 }}>
+                    {selectedBooking.note}
+                  </div>
                 </div>
               )}
 
               {selectedBooking.services && selectedBooking.services.length > 0 && (
-                <div className="admin-form-group" style={{ gridColumn: "1 / -1" }}>
+                <div className="admin-form-group" style={{ gridColumn: '1 / -1' }}>
                   <label className="admin-form-label">Dịch vụ đã đặt</label>
-                  <div className="admin-modal-value" style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "4px" }}>
+                  <div
+                    className="admin-modal-value"
+                    style={{
+                      display: 'flex',
+                      gap: '6px',
+                      flexWrap: 'wrap',
+                      marginTop: '4px',
+                    }}
+                  >
                     {selectedBooking.services.map((svc, idx) => (
-                      <span key={idx} style={{
-                        background: "var(--infra-surface-container-high, rgba(128,128,128,0.1))",
-                        color: "var(--infra-on-surface, inherit)",
-                        border: "1px solid var(--infra-outline-variant, #ccc)",
-                        padding: "4px 10px",
-                        borderRadius: "4px",
-                        fontSize: "13px",
-                        fontWeight: 500
-                      }}>
+                      <span
+                        key={idx}
+                        style={{
+                          background:
+                            'var(--infra-surface-container-high, rgba(128,128,128,0.1))',
+                          color: 'var(--infra-on-surface, inherit)',
+                          border: '1px solid var(--infra-outline-variant, #ccc)',
+                          padding: '4px 10px',
+                          borderRadius: '4px',
+                          fontSize: '13px',
+                          fontWeight: 500,
+                        }}
+                      >
                         {svc}
                       </span>
                     ))}
@@ -615,20 +745,30 @@ const AdminBookings = () => {
                 <>
                   <button
                     className="admin-btn admin-btn-primary"
-                    onClick={() => { setShowDetailModal(false); handleConfirm(selectedBooking.id); }}
+                    onClick={() => {
+                      setShowDetailModal(false);
+                      handleConfirm(selectedBooking.id);
+                    }}
                   >
                     <CheckOutlined /> Xác nhận
                   </button>
+
                   <button
                     className="admin-btn admin-btn-danger"
-                    onClick={() => { setShowDetailModal(false); handleCancel(selectedBooking.id); }}
+                    onClick={() => {
+                      setShowDetailModal(false);
+                      handleCancel(selectedBooking.id);
+                    }}
                   >
                     <CloseOutlined /> Hủy booking
                   </button>
                 </>
               )}
 
-              <button className="admin-btn admin-btn-secondary" onClick={() => setShowDetailModal(false)}>
+              <button
+                className="admin-btn admin-btn-secondary"
+                onClick={() => setShowDetailModal(false)}
+              >
                 Đóng
               </button>
             </div>
