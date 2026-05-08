@@ -97,13 +97,14 @@ app:
     success-redirect-uri: http://localhost:5173/
     failure-redirect-uri: http://localhost:5173/login
   frontend:
-    reset-password-url=http: //localhost:5173/reset-password
-  password-reset: expiration-minutes=15
-  
+    reset-password-url: http://localhost:5173/reset-password
+  password-reset:
+    expiration-minutes: 15
+
   forgot-password-otp:
-    expiration-minutes=10
-    resend-cooldown-seconds=60
-    max-verify-attempts=5
+    expiration-minutes: 10
+    resend-cooldown-seconds: 60
+    max-verify-attempts: 5
 jwt:
   SIGNKEY: "${JWT_SIGNKEY:YOUR_JWT_SIGNKEY}"
   access-token-duration: 3600 # 1 giờ
