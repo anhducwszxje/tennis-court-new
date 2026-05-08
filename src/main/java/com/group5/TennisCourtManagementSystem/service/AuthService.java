@@ -13,8 +13,6 @@ public interface AuthService {
 
     AuthResponse login(LoginRequest request);
 
-    AuthResponse loginWithGoogle(Map<String, Object> attributes);
-
     AuthResponse loginWithOAuth2(String provider, Map<String, Object> attributes);
 
     AuthResponse refreshToken(String refreshToken);

@@ -6,7 +6,6 @@ import java.util.List;
 public interface ExtraServiceService {
     List<ExtraServiceDTO> getAllServices();
     List<ExtraServiceDTO> getActiveServices();
-    ExtraServiceDTO getServiceById(Long id);
     ExtraServiceDTO createService(ExtraServiceDTO serviceDTO);
     ExtraServiceDTO updateService(Long id, ExtraServiceDTO serviceDTO);
     void deleteService(Long id);

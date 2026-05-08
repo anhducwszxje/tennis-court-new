@@ -30,12 +30,6 @@ public class ExtraServiceImpl implements ExtraServiceService {
     }
 
     @Override
-    public ExtraServiceDTO getServiceById(Long id) {
-        ExtraService service = repository.findById(id).orElseThrow(() -> new RuntimeException("Service not found"));
-        return mapToDTO(service);
-    }
-
-    @Override
     public ExtraServiceDTO createService(ExtraServiceDTO dto) {
         ExtraService service = ExtraService.builder()
                 .name(dto.getName())

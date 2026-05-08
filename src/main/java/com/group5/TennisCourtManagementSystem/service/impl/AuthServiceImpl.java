@@ -171,12 +171,6 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     @Transactional
-    public AuthResponse loginWithGoogle(Map<String, Object> attributes) {
-        return loginWithOAuth2("google", attributes);
-    }
-
-    @Override
-    @Transactional
     public AuthResponse loginWithOAuth2(String provider, Map<String, Object> attributes) {
         if (provider == null || provider.isBlank()) {
             throw new AppException(ErrorCode.INVALID_REQUEST, "Provider OAuth2 không hợp lệ");
