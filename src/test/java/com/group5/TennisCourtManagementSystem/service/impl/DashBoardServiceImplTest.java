@@ -31,45 +31,46 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class DashBoardServiceImplTest {
 
-    @Mock
-    BookingRepository bookingRepository;
-    @Mock
-    ReviewRepository reviewRepository;
-    @Mock
-    UserRepository userRepository;
-    @Mock
-    ImageRepository imageRepository;
-    @Mock
-    ReviewMapper reviewMapper;
-    @Mock
-    PaymentRepository paymentRepository;
+        @Mock
+        BookingRepository bookingRepository;
+        @Mock
+        ReviewRepository reviewRepository;
+        @Mock
+        UserRepository userRepository;
+        @Mock
+        ImageRepository imageRepository;
+        @Mock
+        ReviewMapper reviewMapper;
+        @Mock
+        PaymentRepository paymentRepository;
 
-    @InjectMocks
-    DashBoardServiceImpl dashboardService;
+        @InjectMocks
+        DashBoardServiceImpl dashboardService;
 
-    @Test
-    void getDashboardStats_shouldIncludePaidBookingInRevenueAndCompletionRate() {
-        Booking paidBooking = new Booking();
-        paidBooking.setId(1L);
-        paidBooking.setStatus(BookingStatus.CONFIRMED);
-        paidBooking.setStartTime(LocalDateTime.now().minusHours(2));
-        paidBooking.setTotalPrice(300_000D);
-        paidBooking.setCourt(Court.builder().id(10L).name("Court A").build());
+        @Test
+        void getDashboardStats_shouldIncludePaidBookingInRevenueAndCompletionRate() {
+                Booking paidBooking = new Booking();
+                paidBooking.setId(1L);
+                paidBooking.setStatus(BookingStatus.CONFIRMED);
+                paidBooking.setStartTime(LocalDateTime.now().minusHours(2));
+                paidBooking.setTotalPrice(300_000D);
+                paidBooking.setCourt(Court.builder().id(10L).name("Court A").build());
 
-        Payment paidPayment = Payment.builder().status(PaymentStatus.PAID).build();
+                Payment paidPayment = Payment.builder().status(PaymentStatus.PAID).build();
 
-        when(bookingRepository.findByStatusInAndStartTimeBetween(anyList(), any(LocalDateTime.class), any(LocalDateTime.class)))
-                .thenReturn(List.of(paidBooking));
-        when(bookingRepository.countByCreatedAtBetween(any(LocalDateTime.class), any(LocalDateTime.class)))
-                .thenReturn(1L);
-        when(userRepository.count()).thenReturn(5L);
-        when(paymentRepository.findTopByBookingIdOrderByCreatedAtDesc(1L))
-                .thenReturn(Optional.of(paidPayment));
+                when(bookingRepository.findByStatusInAndCreatedAtBetween(anyList(), any(LocalDateTime.class),
+                                any(LocalDateTime.class)))
+                                .thenReturn(List.of(paidBooking));
+                when(bookingRepository.countByCreatedAtBetween(any(LocalDateTime.class), any(LocalDateTime.class)))
+                                .thenReturn(1L);
+                when(userRepository.count()).thenReturn(5L);
+                when(paymentRepository.findTopByBookingIdOrderByCreatedAtDesc(1L))
+                                .thenReturn(Optional.of(paidPayment));
 
-        DashboardResponse result = dashboardService.getDashboardStats(LocalDate.now().minusDays(1), LocalDate.now());
+                DashboardResponse result = dashboardService.getDashboardStats(LocalDate.now().minusDays(1),
+                                LocalDate.now());
 
-        assertEquals(300_000D, result.getTotalRevenue());
-        assertEquals(100D, result.getCompletionRate());
-    }
+                assertEquals(300_000D, result.getTotalRevenue());
+                assertEquals(100D, result.getCompletionRate());
+        }
 }
-
