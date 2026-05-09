@@ -54,9 +54,10 @@ public class SecurityConfig {
     };
 
     private final OAuth2SuccessHandler oAuth2SuccessHandler;
-    private final OAuth2FailureHandler oAuth2FailureHandler;
+    private final com.group5.TennisCourtManagementSystem.config.OAuth2FailureHandler oAuth2FailureHandler;
 
-    public SecurityConfig(OAuth2SuccessHandler oAuth2SuccessHandler, OAuth2FailureHandler oAuth2FailureHandler) {
+    public SecurityConfig(OAuth2SuccessHandler oAuth2SuccessHandler,
+                          com.group5.TennisCourtManagementSystem.config.OAuth2FailureHandler oAuth2FailureHandler) {
         this.oAuth2SuccessHandler = oAuth2SuccessHandler;
         this.oAuth2FailureHandler = oAuth2FailureHandler;
     }
@@ -89,7 +90,7 @@ public class SecurityConfig {
                         .jwt(jwtConfigurer -> jwtConfigurer
                                 .decoder(jwtDecoder())
                                 .jwtAuthenticationConverter(jwtAuthenticationConverter()))
-                        .authenticationEntryPoint(new JwtAuthenticationEntryPoint()));
+                        .authenticationEntryPoint(new com.group5.TennisCourtManagementSystem.config.JwtAuthenticationEntryPoint()));
 
         return http.build();
     }
