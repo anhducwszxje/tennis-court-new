@@ -48,7 +48,7 @@ const LoginSuccessPage = () => {
     <div className="page-loader" style={{ minHeight: '60vh' }}>
       <Spin
         indicator={<LoadingOutlined style={{ fontSize: 48 }} spin />}
-        tip={`Đang xử lý đăng nhập${provider ? ` bằng ${provider === 'facebook' ? 'Facebook' : 'Google'}` : ''}...`}
+        tip={`Đang xử lý đăng nhập${provider ? ' bằng Google' : ''}...`}
       />
     </div>
   );

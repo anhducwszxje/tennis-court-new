@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Form, Input, Button, Checkbox, Divider, Alert } from 'antd';
-import { UserOutlined, LockOutlined, GoogleOutlined, FacebookOutlined } from '@ant-design/icons';
+import { UserOutlined, LockOutlined, GoogleOutlined } from '@ant-design/icons';
 import { motion } from 'framer-motion';
 import { useApp } from '../../context/AppContext';
 import { BACKEND_URL, ROUTES } from '../../utils/constants';
@@ -66,11 +66,6 @@ const LoginPage = () => {
   const handleGoogleLogin = () => {
     sessionStorage.setItem('oauth2_redirect_to', from);
     window.location.href = `${BACKEND_URL}/oauth2/authorization/google`;
-  };
-
-  const handleFacebookLogin = () => {
-    sessionStorage.setItem('oauth2_redirect_to', from);
-    window.location.href = `${BACKEND_URL}/oauth2/authorization/facebook`;
   };
 
   const onFinish = async (values) => {
@@ -203,18 +198,11 @@ const LoginPage = () => {
             <Button
               icon={<GoogleOutlined />}
               size="large"
+              block
               className="social-btn"
               onClick={handleGoogleLogin}
             >
               Google
-            </Button>
-            <Button
-              icon={<FacebookOutlined />}
-              size="large"
-              className="social-btn"
-              onClick={handleFacebookLogin}
-            >
-              Facebook
             </Button>
           </div>
 

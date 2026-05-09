@@ -128,7 +128,7 @@ const ProfilePage = () => {
                     type="info"
                     icon={<WarningOutlined style={{ color: '#ffc107', fontSize: '20px' }} />}
                     message={`Tài khoản đăng nhập bằng ${profile.provider.charAt(0).toUpperCase() + profile.provider.slice(1)}`}
-                    description="Tài khoản đăng nhập bằng Google hoặc Facebook không thể đổi mật khẩu. Vui lòng sử dụng dịch vụ của nhà cung cấp để quản lý mật khẩu."
+                    description="Tài khoản đăng nhập bằng Google không thể đổi mật khẩu. Vui lòng sử dụng dịch vụ của nhà cung cấp để quản lý mật khẩu."
                     showIcon
                     style={{ marginBottom: '20px', backgroundColor: '#003d82', borderColor: '#001a4d', color: 'white' }}
                   />
