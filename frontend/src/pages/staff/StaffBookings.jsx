@@ -480,7 +480,8 @@ const StaffBookings = () => {
   const getDisplayedTotal = (booking) => {
     const courtPrice = Number(booking?.totalPrice) || 0;
     const servicesPrice = Number(booking?.servicesPrice) || 0;
-    return courtPrice + servicesPrice;
+    const penalty = Number(booking?.lateCheckoutPenalty) || 0;
+    return courtPrice + servicesPrice + penalty;
   };
 
   const getUniqueCourtNames = () => {
@@ -497,7 +498,10 @@ const StaffBookings = () => {
       ? fetchedServiceUsageTotal
       : Number(selectedBooking?.servicesPrice) || 0;
 
-  const finalTotal = (Number(selectedBooking?.totalPrice) || 0) + serviceUsageTotal;
+  const finalTotal =
+    (Number(selectedBooking?.totalPrice) || 0) +
+    serviceUsageTotal +
+    (Number(selectedBooking?.lateCheckoutPenalty) || 0);
 
   return (
     <motion.div
@@ -968,9 +972,20 @@ const StaffBookings = () => {
                   <div className="infra-subtitle">
                     Dịch vụ phát sinh: {formatPrice(serviceUsageTotal)}
                   </div>
+                  {Number(selectedBooking?.lateCheckoutPenalty) > 0 && (
+                    <div style={{ color: '#e53935', fontWeight: 600 }}>
+                      Tiền thuê thêm giờ ({selectedBooking.lateCheckoutMinutes} phút trễ):{' '}
+                      {formatPrice(selectedBooking.lateCheckoutPenalty)}
+                    </div>
+                  )}
                   <div style={{ fontWeight: 700 }}>
                     Tổng cần thu tại checkout: {formatPrice(finalTotal)}
                   </div>
+                  {selectedBooking.actualCheckoutTime && (
+                    <div className="infra-subtitle" style={{ marginTop: 4 }}>
+                      Checkout thực tế: {formatDateTime(selectedBooking.actualCheckoutTime)}
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

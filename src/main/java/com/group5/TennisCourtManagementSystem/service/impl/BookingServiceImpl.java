@@ -2,6 +2,7 @@ package com.group5.TennisCourtManagementSystem.service.impl;
 
 import com.group5.TennisCourtManagementSystem.DTO.request.NotificationRequest;
 import com.group5.TennisCourtManagementSystem.DTO.response.BookingResponse;
+import com.group5.TennisCourtManagementSystem.config.LateCheckoutConfig;
 import com.group5.TennisCourtManagementSystem.entity.Booking;
 import com.group5.TennisCourtManagementSystem.entity.BookingServiceUsage;
 import com.group5.TennisCourtManagementSystem.entity.Court;
@@ -26,6 +27,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -46,6 +49,7 @@ public class BookingServiceImpl implements BookingService {
     PromotionService promotionService;
     ExtraServiceRepository extraServiceRepository;
     BookingServiceUsageRepository bookingServiceUsageRepository;
+    LateCheckoutConfig lateCheckoutConfig;
 
     @Override
     @Transactional
@@ -283,6 +287,19 @@ public class BookingServiceImpl implements BookingService {
             throw new AppException(ErrorCode.BOOKING_ALREADY_CHECKOUT);
         }
 
+        LocalDateTime actualCheckoutTime = LocalDateTime.now();
+        BigDecimal penalty = calculateLateCheckoutPenalty(booking, actualCheckoutTime);
+        long lateMinutes = calculateLateMinutes(booking.getEndTime(), actualCheckoutTime);
+
+        booking.setActualCheckoutTime(actualCheckoutTime);
+        booking.setLateCheckoutPenalty(penalty);
+        booking.setLateCheckoutMinutes((int) Math.max(lateMinutes, 0));
+
+        if (penalty.compareTo(BigDecimal.ZERO) > 0) {
+            log.info("Late checkout penalty applied: bookingId={}, lateMinutes={}, penalty={}",
+                    bookingId, lateMinutes, penalty);
+        }
+
         booking.setCheckoutStatus(true);
         booking.setStatus(BookingStatus.COMPLETED);
 
@@ -343,10 +360,24 @@ public class BookingServiceImpl implements BookingService {
             throw new AppException(ErrorCode.BOOKING_ALREADY_CHECKOUT);
         }
 
+        if (Boolean.TRUE.equals(checkoutStatus)) {
+            LocalDateTime actualCheckoutTime = LocalDateTime.now();
+            BigDecimal penalty = calculateLateCheckoutPenalty(booking, actualCheckoutTime);
+            long lateMinutes = calculateLateMinutes(booking.getEndTime(), actualCheckoutTime);
+
+            booking.setActualCheckoutTime(actualCheckoutTime);
+            booking.setLateCheckoutPenalty(penalty);
+            booking.setLateCheckoutMinutes((int) Math.max(lateMinutes, 0));
+
+            if (penalty.compareTo(BigDecimal.ZERO) > 0) {
+                log.info("Late checkout penalty applied: bookingId={}, lateMinutes={}, penalty={}",
+                        bookingId, lateMinutes, penalty);
+            }
+        }
 
         booking.setCheckoutStatus(Boolean.TRUE.equals(checkoutStatus));
         booking.setStatus(BookingStatus.COMPLETED);
-        
+
         Booking saved = bookingRepository.save(booking);
         notifyStatusChange(saved, null, BookingStatus.COMPLETED);
         return saved;
@@ -493,6 +524,9 @@ public class BookingServiceImpl implements BookingService {
                 .checkoutStatus(booking.getCheckoutStatus())
                 .services(serviceNames)
                 .servicesPrice(servicesPrice)
+                .lateCheckoutPenalty(booking.getLateCheckoutPenalty())
+                .lateCheckoutMinutes(booking.getLateCheckoutMinutes())
+                .actualCheckoutTime(booking.getActualCheckoutTime())
                 .build();
     }
 
@@ -589,5 +623,54 @@ public class BookingServiceImpl implements BookingService {
         long totalMinutes = Duration.between(start, end).toMinutes();
         double totalHours = totalMinutes / 60.0;
         return totalHours * pricePerHour;
+    }
+
+
+    private BigDecimal calculateLateCheckoutPenalty(Booking booking, LocalDateTime actualCheckoutTime) {
+        if (booking.getEndTime() == null || actualCheckoutTime == null) {
+            return BigDecimal.ZERO;
+        }
+
+        long lateMinutes = calculateLateMinutes(booking.getEndTime(), actualCheckoutTime);
+
+        // Không trễ hoặc trong thời gian ân hạn
+        if (lateMinutes <= lateCheckoutConfig.getGraceMinutes()) {
+            return BigDecimal.ZERO;
+        }
+
+        // Giá sân theo giờ
+        Double pricePerHour = booking.getCourt() != null ? booking.getCourt().getPricePerHour() : null;
+        if (pricePerHour == null || pricePerHour <= 0) {
+            log.warn("Court pricePerHour is null or 0 for bookingId={}, no penalty applied", booking.getId());
+            return BigDecimal.ZERO;
+        }
+
+        int roundingUnit = lateCheckoutConfig.getRoundingUnitMinutes();
+        double multiplier = lateCheckoutConfig.getPenaltyRateMultiplier();
+
+        long billableMinutes = lateMinutes - lateCheckoutConfig.getGraceMinutes();
+        long billableBlocks = (long) Math.ceil((double) billableMinutes / roundingUnit);
+
+        // Mỗi block = giá của (roundingUnit phút)
+        BigDecimal pricePerBlock = BigDecimal.valueOf(pricePerHour)
+                .multiply(BigDecimal.valueOf(roundingUnit))
+                .divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
+
+        BigDecimal penalty = pricePerBlock
+                .multiply(BigDecimal.valueOf(billableBlocks))
+                .multiply(BigDecimal.valueOf(multiplier))
+                .setScale(0, RoundingMode.HALF_UP);
+
+        log.debug("Penalty calc: bookingId={}, lateMin={}, billableMin={}, blocks={}, pricePerBlock={}, rate={}, penalty={}",
+                booking.getId(), lateMinutes, billableMinutes, billableBlocks, pricePerBlock, multiplier, penalty);
+
+        return penalty;
+    }
+
+
+    private long calculateLateMinutes(LocalDateTime endTime, LocalDateTime actualCheckoutTime) {
+        if (actualCheckoutTime == null || endTime == null) return 0;
+        long minutes = Duration.between(endTime, actualCheckoutTime).toMinutes();
+        return Math.max(minutes, 0);
     }
 }

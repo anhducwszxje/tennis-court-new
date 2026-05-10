@@ -428,7 +428,7 @@ const CheckoutModal = ({
                                     }).format(totalServiceCost)}</strong>
                                 </div>
                                 <div className="cost-row">
-                                    <span>Phụ thu trả muộn:</span>
+                                    <span>Tiền thuê thêm giờ:</span>
                                     <strong>0đ</strong>
                                 </div>
                                 <hr />

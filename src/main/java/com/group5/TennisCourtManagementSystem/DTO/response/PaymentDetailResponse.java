@@ -12,6 +12,9 @@ public class PaymentDetailResponse {
     private Long bookingId;
     private String courtName;
     private String bookingTime;
+    private LocalDateTime actualCheckoutTime;
+    private Integer lateCheckoutMinutes;
+    private Long lateCheckoutPenalty;
     private Long courtCost;
     private List<ServiceUsageDetail> serviceUsages;
     private Long totalServiceCost;

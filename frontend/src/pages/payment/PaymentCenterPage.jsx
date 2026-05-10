@@ -391,10 +391,22 @@ const PaymentCenterPage = () => {
                                 <strong>{formatCurrency(selectedPayment?.totalServiceCost || 0)}</strong>
                             </div>
 
-                            {(selectedPayment?.surcharges || 0) > 0 && (
+                            {(selectedPayment?.lateCheckoutPenalty || selectedPayment?.surcharges || 0) > 0 && (
                                 <div className="detail-row" style={{ color: '#ff4d4f' }}>
-                                    <span>Phụ thu:</span>
-                                    <strong>{formatCurrency(selectedPayment.surcharges)}</strong>
+                                    <span>
+                                        Tiền thuê thêm giờ
+                                        {selectedPayment?.lateCheckoutMinutes > 0 ? ` (${selectedPayment.lateCheckoutMinutes} phút trễ)` : ''}:
+                                    </span>
+                                    <strong>
+                                        {formatCurrency(selectedPayment?.lateCheckoutPenalty || selectedPayment?.surcharges || 0)}
+                                    </strong>
+                                </div>
+                            )}
+
+                            {selectedPayment?.actualCheckoutTime && (
+                                <div className="detail-row" style={{ color: 'var(--text-secondary)' }}>
+                                    <span>Checkout thực tế:</span>
+                                    <strong>{new Date(selectedPayment.actualCheckoutTime).toLocaleString('vi-VN')}</strong>
                                 </div>
                             )}
 

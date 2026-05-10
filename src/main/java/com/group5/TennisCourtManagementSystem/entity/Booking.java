@@ -5,6 +5,7 @@ import com.group5.TennisCourtManagementSystem.enums.BookingStatus;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.ArrayList;
@@ -51,6 +52,17 @@ public class Booking {
     private Boolean checkoutStatus = Boolean.FALSE;
 
     private String note;
+
+    @Column(name = "late_checkout_penalty", precision = 19, scale = 2)
+    @Builder.Default
+    private BigDecimal lateCheckoutPenalty = BigDecimal.ZERO;
+
+    @Column(name = "late_checkout_minutes")
+    @Builder.Default
+    private Integer lateCheckoutMinutes = 0;
+
+    @Column(name = "actual_checkout_time")
+    private LocalDateTime actualCheckoutTime;
 
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(

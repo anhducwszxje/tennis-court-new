@@ -457,12 +457,14 @@ public class VNPayServiceImpl implements VNPayService {
                 .map(booking -> {
                     double courtCost = booking.getTotalPrice() != null ? booking.getTotalPrice() : 0D;
                     double serviceCost = calculateTotalServiceCost(booking);
+                    double penaltyCost = booking.getLateCheckoutPenalty() != null
+                            ? booking.getLateCheckoutPenalty().doubleValue() : 0D;
                     double amountPaid = paymentRepository.findByBookingIdAndStatusIn(booking.getId(),
                             List.of(PaymentStatus.DEPOSITED, PaymentStatus.PAID))
                             .stream()
                             .mapToDouble(p -> p.getAmount() != null ? p.getAmount() : 0D)
                             .sum();
-                    double totalCost = courtCost + serviceCost;
+                    double totalCost = courtCost + serviceCost + penaltyCost;
                     double amountDue = Math.max(totalCost - amountPaid, 0D);
 
                     String bookingTime = booking.getStartTime() + " - " + booking.getEndTime();
@@ -476,7 +478,7 @@ public class VNPayServiceImpl implements VNPayService {
                             .amountDue((long) amountDue)
                             .courtCost((long) courtCost)
                             .serviceCost((long) serviceCost)
-                            .surcharges(0L)
+                            .surcharges((long) penaltyCost)
                             .status("PENDING_PAYMENT")
                             .build();
                 })
@@ -514,15 +516,17 @@ public class VNPayServiceImpl implements VNPayService {
                 .map(booking -> {
                     double courtCost = booking.getTotalPrice() != null ? booking.getTotalPrice() : 0D;
                     double serviceCost = calculateTotalServiceCost(booking);
+                    double penaltyCost = booking.getLateCheckoutPenalty() != null
+                            ? booking.getLateCheckoutPenalty().doubleValue() : 0D;
                     double amountPaid = paymentRepository.findByBookingIdAndStatusIn(booking.getId(),
                             List.of(PaymentStatus.DEPOSITED, PaymentStatus.PAID))
                             .stream()
                             .mapToDouble(p -> p.getAmount() != null ? p.getAmount() : 0D)
                             .sum();
-                    double totalCost = courtCost + serviceCost;
+                    double totalCost = courtCost + serviceCost + penaltyCost;
                     
                     if (booking.getStatus() == BookingStatus.COMPLETED && amountPaid == 0) {
-                        if (serviceCost == 0) {
+                        if (serviceCost == 0 && penaltyCost == 0) {
                             amountPaid = totalCost; // Legacy completed courts
                         }
                     }
@@ -540,7 +544,7 @@ public class VNPayServiceImpl implements VNPayService {
                             .amountDue((long) amountDue)
                             .courtCost((long) courtCost)
                             .serviceCost((long) serviceCost)
-                            .surcharges(0L)
+                            .surcharges((long) penaltyCost)
                             .status("PAID")
                             .build();
                 })
@@ -592,6 +596,10 @@ public class VNPayServiceImpl implements VNPayService {
                 .mapToDouble(PaymentDetailResponse.ServiceUsageDetail::getLineTotal)
                 .sum();
 
+        // Tiền phạt quá giờ
+        double penaltyCost = booking.getLateCheckoutPenalty() != null
+                ? booking.getLateCheckoutPenalty().doubleValue() : 0D;
+
         List<PaymentDetailResponse.PaymentHistoryItem> paymentHistory =
                 paymentRepository.findByBookingIdOrderByCreatedAtDesc(bookingId)
                 .stream()
@@ -610,7 +618,7 @@ public class VNPayServiceImpl implements VNPayService {
                 .mapToDouble(p -> p.getAmount() != null ? p.getAmount() : 0D)
                 .sum();
 
-        double totalCost = courtCost + serviceCost;
+        double totalCost = courtCost + serviceCost + penaltyCost;
         double amountDue = Math.max(totalCost - amountPaid, 0D);
 
         String bookingTime = booking.getStartTime() + " - " + booking.getEndTime();
@@ -619,10 +627,13 @@ public class VNPayServiceImpl implements VNPayService {
                 .bookingId(bookingId)
                 .courtName(booking.getCourt().getName())
                 .bookingTime(bookingTime)
+            .actualCheckoutTime(booking.getActualCheckoutTime())
+            .lateCheckoutMinutes(booking.getLateCheckoutMinutes())
+            .lateCheckoutPenalty((long) penaltyCost)
                 .courtCost((long) courtCost)
                 .serviceUsages(serviceUsages)
                 .totalServiceCost((long) serviceCost)
-                .surcharges(0L)
+                .surcharges((long) penaltyCost)
                 .totalCost((long) totalCost)
                 .paymentHistory(paymentHistory)
                 .amountPaid((long) amountPaid)
@@ -673,14 +684,20 @@ public class VNPayServiceImpl implements VNPayService {
     }
 
     /**
-     * Tính toán công nợ còn lại của booking
+     * Tính toán công nợ còn lại của booking.
+     * amountDue = courtPrice + serviceUsageTotal + lateCheckoutPenalty - paidAmount
      */
     private double calculateAmountDue(Booking booking) {
         double totalPrice = booking.getTotalPrice() != null ? booking.getTotalPrice() : 0D;
-        
+
         double serviceCost = calculateTotalServiceCost(booking);
 
-        double totalCost = totalPrice + serviceCost;
+        // Tiền phạt quá giờ (BigDecimal -> double, an toàn với dữ liệu cũ = null)
+        double penaltyCost = booking.getLateCheckoutPenalty() != null
+                ? booking.getLateCheckoutPenalty().doubleValue()
+                : 0D;
+
+        double totalCost = totalPrice + serviceCost + penaltyCost;
 
         // Tính tổng đã thanh toán
         double amountPaid = paymentRepository.findByBookingIdAndStatusIn(booking.getId(),

@@ -15,6 +15,7 @@ import {
   updateCheckinStatus,
   updateCheckoutStatus,
 } from '../../services/bookingAPI';
+import bookingServiceUsageAPI from '../../services/bookingServiceUsageAPI';
 import './AdminPages.css';
 
 const STATUS_LABELS = {
@@ -60,6 +61,8 @@ const AdminBookings = () => {
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [checkinLoadingId, setCheckinLoadingId] = useState(null);
   const [checkoutLoadingId, setCheckoutLoadingId] = useState(null);
+  const [serviceUsages, setServiceUsages] = useState([]);
+  const [usageLoading, setUsageLoading] = useState(false);
 
   const pageSize = 10;
 
@@ -220,7 +223,32 @@ const AdminBookings = () => {
 
   const handleViewDetail = (booking) => {
     setSelectedBooking(booking);
+    setServiceUsages([]);
     setShowDetailModal(true);
+    fetchServiceUsages(booking.id);
+  };
+
+  const fetchServiceUsages = async (bookingId) => {
+    try {
+      setUsageLoading(true);
+      const data = await bookingServiceUsageAPI.listByBooking(bookingId);
+      const usages = Array.isArray(data) ? data : [];
+      setServiceUsages(usages);
+
+      const dynamicServicesPrice = usages.reduce(
+        (sum, usage) => sum + (Number(usage.lineTotal) || 0),
+        0
+      );
+
+      patchBookingState(bookingId, {
+        servicesPrice: dynamicServicesPrice,
+      });
+    } catch (error) {
+      console.error('Error fetching service usages:', error);
+      setServiceUsages([]);
+    } finally {
+      setUsageLoading(false);
+    }
   };
 
   const filteredBookings = bookings.filter((booking) => {
@@ -306,9 +334,36 @@ const AdminBookings = () => {
     return new Intl.NumberFormat('vi-VN').format(price) + 'đ';
   };
 
+  const getDisplayedTotal = (booking) => {
+    const courtPrice = Number(booking?.totalPrice) || 0;
+    const servicesPrice = Number(booking?.servicesPrice) || 0;
+    const penalty = Number(booking?.lateCheckoutPenalty) || 0;
+    return courtPrice + servicesPrice + penalty;
+  };
+
   const getUniqueCourtNames = () => {
     return [...new Set(bookings.map((b) => b.courtName).filter(Boolean))];
   };
+
+  const fetchedServiceUsageTotal = serviceUsages.reduce(
+    (sum, item) => sum + (Number(item.lineTotal) || 0),
+    0
+  );
+
+  const serviceUsageTotal =
+    serviceUsages.length > 0
+      ? fetchedServiceUsageTotal
+      : Number(selectedBooking?.servicesPrice) || 0;
+
+  const finalTotal =
+    (Number(selectedBooking?.totalPrice) || 0) +
+    serviceUsageTotal +
+    (Number(selectedBooking?.lateCheckoutPenalty) || 0);
+
+  const serviceUsageDisplay =
+    serviceUsages.length === 0 && serviceUsageTotal === 0
+      ? '—'
+      : formatPrice(serviceUsageTotal);
 
   return (
     <motion.div
@@ -432,7 +487,7 @@ const AdminBookings = () => {
                         className="infra-price"
                         style={{ color: 'var(--infra-primary-dim)' }}
                       >
-                        {formatPrice(booking.totalPrice)}
+                        {formatPrice(getDisplayedTotal(booking))}
                       </td>
 
                       <td>
@@ -651,7 +706,7 @@ const AdminBookings = () => {
                       color: 'var(--infra-primary-dim)',
                     }}
                   >
-                    {formatPrice(selectedBooking.totalPrice)}
+                    {formatPrice(finalTotal)}
                   </div>
                 </div>
 
@@ -738,6 +793,62 @@ const AdminBookings = () => {
                   </div>
                 </div>
               )}
+
+              <div className="admin-form-group" style={{ gridColumn: '1 / -1' }}>
+                <label className="admin-form-label">Dịch vụ phát sinh trong quá trình sử dụng</label>
+
+                {usageLoading ? (
+                  <div className="infra-subtitle">Đang tải dịch vụ phát sinh...</div>
+                ) : serviceUsages.length === 0 ? (
+                  <div className="infra-subtitle">Chưa có dịch vụ phát sinh.</div>
+                ) : (
+                  <table className="admin-data-table" style={{ marginTop: 6 }}>
+                    <thead>
+                      <tr>
+                        <th>Dịch vụ</th>
+                        <th>Đơn giá</th>
+                        <th>Số lượng</th>
+                        <th>Thành tiền</th>
+                        <th>Ghi chú</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {serviceUsages.map((usage) => (
+                        <tr key={usage.id}>
+                          <td>{usage.serviceName || '-'}</td>
+                          <td>{formatPrice(usage.unitPrice)}</td>
+                          <td>{usage.quantity || 0}</td>
+                          <td>{formatPrice(usage.lineTotal)}</td>
+                          <td>{usage.note || '-'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+
+                <div style={{ marginTop: 10, fontSize: 13 }}>
+                  <div className="infra-subtitle">
+                    Tiền sân: {formatPrice(selectedBooking.totalPrice)}
+                  </div>
+                  <div className="infra-subtitle">
+                    Dịch vụ phát sinh: {serviceUsageDisplay}
+                  </div>
+                  {Number(selectedBooking?.lateCheckoutPenalty) > 0 && (
+                    <div style={{ color: '#e53935', fontWeight: 600 }}>
+                      Tiền thuê thêm giờ ({selectedBooking.lateCheckoutMinutes} phút trễ):{' '}
+                      {formatPrice(selectedBooking.lateCheckoutPenalty)}
+                    </div>
+                  )}
+                  <div style={{ fontWeight: 700 }}>
+                    Tổng cần thu tại checkout: {formatPrice(finalTotal)}
+                  </div>
+                  {selectedBooking.actualCheckoutTime && (
+                    <div className="infra-subtitle" style={{ marginTop: 4 }}>
+                      Check-out thực tế: {formatDateTime(selectedBooking.actualCheckoutTime)}
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
 
             <div className="admin-modal-footer">

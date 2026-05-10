@@ -90,6 +90,11 @@ app:
     expiration-minutes: 10
     resend-cooldown-seconds: 60
     max-verify-attempts: 5
+
+  late-checkout:
+    grace-minutes: ${LATE_CHECKOUT_GRACE_MINUTES:10}
+    rounding-unit-minutes: ${LATE_CHECKOUT_ROUNDING_MINUTES:60}
+    penalty-rate-multiplier: ${LATE_CHECKOUT_PENALTY_RATE:1.2}
 jwt:
   SIGNKEY: "${JWT_SIGNKEY:YOUR_JWT_SIGNKEY}"
   access-token-duration: 3600 # 1 giờ

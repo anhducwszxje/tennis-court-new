@@ -273,6 +273,9 @@ public class BookingController {
                 .checkoutStatus(booking.getCheckoutStatus())
                 .services(serviceNames)
                 .servicesPrice(servicesPrice)
+                .lateCheckoutPenalty(booking.getLateCheckoutPenalty())
+                .lateCheckoutMinutes(booking.getLateCheckoutMinutes())
+                .actualCheckoutTime(booking.getActualCheckoutTime())
                 .build();
     }
 
@@ -310,6 +313,9 @@ public class BookingController {
                     .checkoutStatus(booking.getCheckoutStatus())
                     .services(serviceNames)
                     .servicesPrice(servicesPrice)
+                    .lateCheckoutPenalty(booking.getLateCheckoutPenalty())
+                    .lateCheckoutMinutes(booking.getLateCheckoutMinutes())
+                    .actualCheckoutTime(booking.getActualCheckoutTime())
                     .build());
         }
         return bookingResponses;
