@@ -19,6 +19,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
+import java.text.Normalizer;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -86,7 +87,8 @@ public class MarketingCampaignServiceImpl implements MarketingCampaignService {
 
         MarketingCampaignContextSnapshot snapshot = buildContextSnapshot(session, message);
         String prompt = buildPrompt(session, message, snapshot);
-        String reply = groqClient.generateReply(prompt);
+        String rawReply = groqClient.generateReply(prompt);
+        String reply = ensureUsableReply(rawReply, snapshot, message);
 
         session.addMessage("AI", reply);
         session.setLastContextSnapshot(snapshot.overview());
@@ -149,13 +151,17 @@ public class MarketingCampaignServiceImpl implements MarketingCampaignService {
     private MarketingCampaignContextSnapshot buildContextSnapshot(MarketingCampaignSession session,
             String userMessage) {
         DashboardResponse dashboard = dashboardService.getDashboardStats(null, null);
-        List<PromotionResponse> activePromotions = promotionService.getPromotionActive();
-        List<Review> recentReviews = reviewRepository.findTop10ByOrderByCreatedAtDesc();
-        List<Booking> recentBookings = bookingRepository.findTop10ByOrderByCreatedAtDesc();
-        List<Court> activeCourts = courtRepository.findByIsActiveTrueAndIsDeletedFalse();
+        if (dashboard == null) {
+            dashboard = DashboardResponse.builder().build();
+        }
+
+        List<PromotionResponse> activePromotions = safeList(promotionService.getPromotionActive());
+        List<Review> recentReviews = safeList(reviewRepository.findTop10ByOrderByCreatedAtDesc());
+        List<Booking> recentBookings = safeList(bookingRepository.findTop10ByOrderByCreatedAtDesc());
+        List<Court> activeCourts = safeList(courtRepository.findByIsActiveTrueAndIsDeletedFalse());
 
         String overview = String.format(Locale.US,
-                "Dashboard: users=%s, bookingToday=%s, revenue=%s, completionRate=%s%%. User request: %s",
+                "Tổng quan: users=%s, đặt sân hôm nay=%s, doanh thu=%s, tỷ lệ hoàn thành=%s%%. Yêu cầu người dùng: %s",
                 dashboard.getTotalUsers(),
                 dashboard.getTotalBookingToday(),
                 formatMoney(dashboard.getTotalRevenue()),
@@ -173,7 +179,7 @@ public class MarketingCampaignServiceImpl implements MarketingCampaignService {
                         .reversed())
                 .map(this::formatPromotion)
                 .findFirst()
-                .orElse("- ");
+                .orElse("-");
 
         String topCourt = dashboardService.getTopCourt(null, null);
 
@@ -196,33 +202,78 @@ public class MarketingCampaignServiceImpl implements MarketingCampaignService {
 
         return "Bạn là chuyên gia marketing cho hệ thống đặt sân tennis. " +
                 "Hãy tạo chiến dịch thực tế, bám sát dữ liệu thật, không tự bịa số liệu. " +
-                "Khi đủ thông tin, hãy trả lời theo cấu trúc: Insight, Muc tieu, Doi tuong, Thong diep, Kenh trien khai, Ngan sach, KPI, Timeline, Voucher goi y, Buoc tiep theo.\n"
+                "Khi đủ thông tin, hãy trả lời theo cấu trúc: Insight, Mục tiêu, Đối tượng, Thông điệp, Kênh triển khai, Ngân sách, KPI, Timeline, Voucher gợi ý, Bước tiếp theo.\n"
                 +
-                "Session title: " + session.getTitle() + "\n" +
-                "Objective: " + nullSafe(session.getObjective()) + "\n" +
-                "Conversation history: " + String.join("\n", recentMessages) + "\n" +
-                "Factual data: overview=" + snapshot.overview() + "; promotions="
+                "Tiêu đề phiên: " + session.getTitle() + "\n" +
+                "Mục tiêu: " + nullSafe(session.getObjective()) + "\n" +
+                "Lịch sử hội thoại: " + String.join("\n", recentMessages) + "\n" +
+                "Dữ liệu thực tế: overview=" + snapshot.overview() + "; promotions="
                 + String.join(" || ", snapshot.activePromotions()) +
                 "; reviews=" + String.join(" || ", snapshot.recentReviews()) +
                 "; bookings=" + String.join(" || ", snapshot.recentBookings()) +
                 "; courts=" + String.join(" || ", snapshot.activeCourts()) +
                 "; bestPromotion=" + snapshot.bestPromotion() +
                 "; topCourt=" + snapshot.topCourt() + "\n" +
-                "User message: " + userMessage;
+                "Tin nhắn người dùng: " + userMessage;
     }
 
     private List<String> buildHighlights(MarketingCampaignContextSnapshot snapshot) {
         List<String> highlights = new ArrayList<>();
-        highlights.add(snapshot.overview());
-        highlights.add("Top court: " + snapshot.topCourt());
-        highlights.add("Voucher goi y: " + snapshot.bestPromotion());
+        highlights.add("Tổng quan: " + nullSafe(snapshot.overview()));
+        highlights.add("Sân nổi bật: " + nullSafe(snapshot.topCourt()));
+        highlights.add("Ưu đãi gợi ý: " + nullSafe(snapshot.bestPromotion()));
         if (!snapshot.activePromotions().isEmpty()) {
-            highlights.add("Khuyen mai: " + snapshot.activePromotions().get(0));
+            highlights.add("Khuyến mãi: " + snapshot.activePromotions().get(0));
         }
         if (!snapshot.recentReviews().isEmpty()) {
-            highlights.add("Review nổi bật: " + snapshot.recentReviews().get(0));
+            highlights.add("Đánh giá nổi bật: " + snapshot.recentReviews().get(0));
         }
         return highlights;
+    }
+
+    private String ensureUsableReply(String rawReply, MarketingCampaignContextSnapshot snapshot, String userMessage) {
+        if (rawReply == null || rawReply.isBlank()) {
+            return buildLocalMarketingReply(snapshot, userMessage);
+        }
+
+        String normalized = normalizeForComparison(rawReply);
+        if (isSystemFallbackReply(normalized)) {
+            return buildLocalMarketingReply(snapshot, userMessage);
+        }
+
+        return rawReply.trim();
+    }
+
+    private boolean isSystemFallbackReply(String normalizedReply) {
+        return normalizedReply.contains("groq_api_key")
+                || normalizedReply.contains("api groq")
+                || normalizedReply.contains("chatbot ai dang tam tat")
+                || normalizedReply.contains("chatbot dang o che do local")
+                || normalizedReply.contains("dich vu ai")
+                || normalizedReply.contains("he thong ai")
+                || normalizedReply.contains("yeu cau chat hien tai khong hop le")
+                || normalizedReply.contains("gap loi khi xu ly phan hoi ai");
+    }
+
+    private String buildLocalMarketingReply(MarketingCampaignContextSnapshot snapshot, String userMessage) {
+        String topCourt = nullSafe(snapshot.topCourt());
+        String bestPromotion = nullSafe(snapshot.bestPromotion());
+        String focus = (userMessage == null || userMessage.isBlank()) ? "tăng booking và doanh thu" : userMessage.trim();
+        String primaryChannel = snapshot.recentReviews().isEmpty() ? "Facebook + Zalo OA" : "social + remarketing theo review";
+
+        return "Mục tiêu ưu tiên: " + focus + ". "
+                + "Đề xuất triển khai 7 ngày, tập trung vào sân " + topCourt + " và ưu đãi " + bestPromotion + ". "
+                + "Kênh gợi ý: " + primaryChannel + ", chia 3 giai đoạn (thu hút, chốt đơn, nhắc lại). "
+                + "KPI theo dõi: booking mới, tỷ lệ chuyển đổi voucher, doanh thu theo khung giờ cao điểm.";
+    }
+
+    private String normalizeForComparison(String text) {
+        if (text == null) {
+            return "";
+        }
+        return Normalizer.normalize(text, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "")
+                .toLowerCase(Locale.ROOT);
     }
 
     private String buildTitle(String message) {
@@ -246,8 +297,8 @@ public class MarketingCampaignServiceImpl implements MarketingCampaignService {
     }
 
     private String formatReview(Review review) {
-        String courtName = review.getCourt() == null ? "San" : review.getCourt().getName();
-        String comment = review.getComment() == null ? "Khong co binh luan" : review.getComment();
+        String courtName = review.getCourt() == null ? "Sân" : review.getCourt().getName();
+        String comment = review.getComment() == null ? "Không có bình luận" : review.getComment();
         if (comment.length() > 60) {
             comment = comment.substring(0, 57) + "...";
         }
@@ -274,5 +325,9 @@ public class MarketingCampaignServiceImpl implements MarketingCampaignService {
 
     private String nullSafe(String value) {
         return value == null || value.isBlank() ? "-" : value;
+    }
+
+    private <T> List<T> safeList(List<T> values) {
+        return values == null ? List.of() : values;
     }
 }

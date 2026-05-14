@@ -36,22 +36,18 @@ public class MarketingCampaignPdfService {
             PDFont boldFont = loadFont(document, true);
             PdfWriter writer = new PdfWriter(document, regularFont, boldFont);
             writer.startPage(session);
-                    writer.drawSection(session, "Tổng quan dữ liệu", List.of(
-                    snapshot.overview(),
-                    "Top court: " + nullSafe(snapshot.topCourt()),
-                    "Voucher goi y: " + nullSafe(snapshot.bestPromotion())
-            ));
-                    writer.drawSection(session, "Khuyến mãi đang áp dụng", snapshot.activePromotions());
-                    writer.drawSection(session, "Đánh giá nổi bật", snapshot.recentReviews());
-                    writer.drawSection(session, "Booking gần đây", snapshot.recentBookings());
-                    writer.drawSection(session, "Sân đang hoạt động", snapshot.activeCourts());
-                    writer.drawSection(session, "Nội dung chat chốt", extractTranscript(session.getMessages()));
+            writer.drawSection(session, "Tổng quan dữ liệu", buildOverviewLines(snapshot));
+            writer.drawSection(session, "Khuyến mãi đang áp dụng", safeLines(snapshot.activePromotions()));
+            writer.drawSection(session, "Đánh giá nổi bật", safeLines(snapshot.recentReviews()));
+            writer.drawSection(session, "Booking gần đây", safeLines(snapshot.recentBookings()));
+            writer.drawSection(session, "Sân đang hoạt động", safeLines(snapshot.activeCourts()));
+            writer.drawSection(session, "Nội dung chat", extractTranscript(session.getMessages()));
             writer.close();
             document.save(outputStream);
             return outputStream.toByteArray();
-        } catch (IOException ex) {
+        } catch (Exception ex) {
             log.error("Failed to generate marketing PDF", ex);
-            throw new IllegalStateException("Khong the tao PDF chien dich marketing");
+            throw new IllegalStateException("Không thể tạo PDF chiến dịch marketing");
         }
     }
 
@@ -88,34 +84,35 @@ public class MarketingCampaignPdfService {
             contentStream.setNonStrokingColor(new Color(201, 243, 29));
             contentStream.setFont(boldFont, 22);
             contentStream.newLineAtOffset(PAGE_MARGIN, y - 30);
-            showTextSafe(contentStream, "Marketing Campaign Report", boldFont);
+            showTextSafe(contentStream, "Báo cáo chiến dịch marketing", boldFont);
             contentStream.endText();
 
             contentStream.beginText();
             contentStream.setNonStrokingColor(Color.WHITE);
             contentStream.setFont(regularFont, 11);
             contentStream.newLineAtOffset(PAGE_MARGIN, y - 50);
-            showTextSafe(contentStream, "Session: " + nullSafe(session.getTitle()) + " | Status: " + session.getStatus(), regularFont);
+            showTextSafe(contentStream, "Phiên: " + nullSafe(session.getTitle()) + " | Trạng thái: " + session.getStatus(), regularFont);
             contentStream.endText();
 
             contentStream.beginText();
             contentStream.setNonStrokingColor(Color.WHITE);
             contentStream.setFont(regularFont, 10);
             contentStream.newLineAtOffset(PAGE_MARGIN, y - 66);
-            showTextSafe(contentStream, "Created: " + session.getCreatedAt().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")), regularFont);
+            showTextSafe(contentStream, "Tạo lúc: " + session.getCreatedAt().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")), regularFont);
             contentStream.endText();
 
             y -= 100;
         }
 
         private void drawSection(MarketingCampaignSession session, String title, List<String> lines) throws IOException {
-            float sectionHeight = estimateSectionHeight(title, lines);
+            List<String> effectiveLines = safeLines(lines);
+            float sectionHeight = estimateSectionHeight(title, effectiveLines);
             if (y < sectionHeight + MIN_CONTENT_Y) {
                 startPage(session);
             }
 
             drawSectionHeader(title);
-            for (String line : lines) {
+            for (String line : effectiveLines) {
                 for (String paragraph : splitParagraphs(line)) {
                     List<String> wrappedLines = wrapText(paragraph, regularFont, 10, page.getMediaBox().getWidth() - (PAGE_MARGIN * 2) - 24);
                     for (String wrappedLine : wrappedLines) {
@@ -163,7 +160,7 @@ public class MarketingCampaignPdfService {
 
         private float estimateSectionHeight(String title, List<String> lines) throws IOException {
             float estimated = 34;
-            for (String line : lines) {
+            for (String line : safeLines(lines)) {
                 estimated += (wrapText(line, regularFont, 10, page.getMediaBox().getWidth() - (PAGE_MARGIN * 2) - 24).size() * LINE_HEIGHT) + 4;
             }
             return estimated;
@@ -193,7 +190,7 @@ public class MarketingCampaignPdfService {
 
         for (String word : words) {
             String trial = currentLine.isEmpty() ? word : currentLine + " " + word;
-            float trialWidth = font.getStringWidth(trial) / 1000 * fontSize;
+            float trialWidth = measureTextWidth(trial, font, fontSize);
             if (trialWidth > width && !currentLine.isEmpty()) {
                 result.add(currentLine.toString());
                 currentLine = new StringBuilder(word);
@@ -263,12 +260,39 @@ public class MarketingCampaignPdfService {
         return value == null || value.isBlank() ? "-" : value;
     }
 
+    private List<String> buildOverviewLines(MarketingCampaignContextSnapshot snapshot) {
+        List<String> lines = new ArrayList<>();
+        lines.add("Tổng quan: " + nullSafe(snapshot.overview()));
+        lines.add("Sân nổi bật: " + nullSafe(snapshot.topCourt()));
+        lines.add("Ưu đãi gợi ý: " + nullSafe(snapshot.bestPromotion()));
+        return lines;
+    }
+
+    private List<String> safeLines(List<String> lines) {
+        if (lines == null || lines.isEmpty()) {
+            return List.of("-");
+        }
+        return lines;
+    }
+
+    private float measureTextWidth(String text, PDFont font, int fontSize) throws IOException {
+        try {
+            return font.getStringWidth(text) / 1000 * fontSize;
+        } catch (IOException | IllegalArgumentException ex) {
+            // If a glyph is not measurable, fall back to a coarse estimate instead of corrupting text.
+            return (text == null ? 0 : text.length()) * fontSize * 0.5f;
+        }
+    }
+
     private PDFont loadFont(PDDocument document, boolean bold) {
         List<String> candidates = bold
                 ? List.of(
-                "C:/Windows/Fonts/arialbd.ttf",
                 "C:/Windows/Fonts/segoeuib.ttf",
+                "C:/Windows/Fonts/calibrib.ttf",
                 "C:/Windows/Fonts/tahomabd.ttf",
+                "C:/Windows/Fonts/arialbd.ttf",
+                "/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf",
+                "/usr/share/fonts/ttf-dejavu/DejaVuSans-Bold.ttf",
                 "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
                 "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
                 "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf",
@@ -278,7 +302,10 @@ public class MarketingCampaignPdfService {
                 : List.of(
                 "C:/Windows/Fonts/arial.ttf",
                 "C:/Windows/Fonts/segoeui.ttf",
+                "C:/Windows/Fonts/calibri.ttf",
                 "C:/Windows/Fonts/tahoma.ttf",
+                "/usr/share/fonts/dejavu/DejaVuSans.ttf",
+                "/usr/share/fonts/ttf-dejavu/DejaVuSans.ttf",
                 "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
                 "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
                 "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
@@ -290,6 +317,7 @@ public class MarketingCampaignPdfService {
             File file = new File(candidate);
             if (file.exists()) {
                 try (FileInputStream inputStream = new FileInputStream(file)) {
+                    log.info("Loaded PDF font: {}", candidate);
                     return PDType0Font.load(document, inputStream);
                 } catch (IOException ex) {
                     log.warn("Failed to load font {}", candidate, ex);
@@ -297,15 +325,17 @@ public class MarketingCampaignPdfService {
             }
         }
 
+        log.warn("Falling back to Helvetica PDF font; Vietnamese text may render incorrectly");
         return bold ? PDType1Font.HELVETICA_BOLD : PDType1Font.HELVETICA;
     }
 
     private void showTextSafe(PDPageContentStream contentStream, String text, PDFont font) throws IOException {
-        String safeText = sanitizeForFont(text, font);
-        if (safeText.isBlank()) {
-            safeText = "-";
+        String safeText = (text == null || text.isBlank()) ? "-" : text;
+        try {
+            contentStream.showText(safeText);
+        } catch (IOException | IllegalArgumentException ex) {
+            contentStream.showText(sanitizeForFont(safeText, font));
         }
-        contentStream.showText(safeText);
     }
 
     private String sanitizeForFont(String text, PDFont font) {

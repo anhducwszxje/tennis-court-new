@@ -113,7 +113,7 @@ vnpay:
 
 groq:
   enabled: ${GROQ_ENABLED:true}
-  api-key: ${GROQ_API_KEY:your-groq-api-key}
+  api-key: ${GROQ_API_KEY:${GROG_API_KEY:your-groq-api-key}}
   model: ${GROQ_MODEL:llama-3.1-8b-instant}
   max-tokens: ${GROQ_MAX_TOKENS:1024}
 
