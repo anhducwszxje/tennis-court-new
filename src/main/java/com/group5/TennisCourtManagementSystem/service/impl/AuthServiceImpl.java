@@ -78,7 +78,12 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public void sendRegisterOtp(RegisterOtpRequest request) {
+        String username = request.getUsername().trim();
         String email = normalizeEmail(request.getEmail());
+
+        if (userRepository.existsByUsername(username)) {
+            throw new AppException(ErrorCode.USERNAME_EXISTED);
+        }
 
         if (userRepository.existsByEmail(email)) {
             throw new AppException(ErrorCode.EMAIL_EXISTED);
@@ -157,12 +162,13 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public AuthResponse login(LoginRequest request) {
         String credential = request.getUsername();
+        String loginFailedMessage = "Tài khoản hoặc mật khẩu chưa chính xác";
 
         User user = userRepository.findByUsernameOrEmail(credential, credential)
-                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+                .orElseThrow(() -> new AppException(ErrorCode.LOGIN_FAILED, loginFailedMessage));
 
         if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
-            throw new AppException(ErrorCode.UNAUTHENTICATED);
+            throw new AppException(ErrorCode.LOGIN_FAILED, loginFailedMessage);
         }
 
         log.info("đăng nhập thành công: {}", user.getUsername());
@@ -190,8 +196,10 @@ public class AuthServiceImpl implements AuthService {
             user = User.builder()
                     .username(generateUniqueUsername(email, normalizedProvider))
                     .password(passwordEncoder.encode(normalizedProvider + ":oauth2:" + providerId))
-                    .firstName(firstNonBlank(extractAttribute(attributes, "given_name"), extractAttribute(attributes, "first_name")))
-                    .lastName(firstNonBlank(extractAttribute(attributes, "family_name"), extractAttribute(attributes, "last_name")))
+                    .firstName(firstNonBlank(extractAttribute(attributes, "given_name"),
+                            extractAttribute(attributes, "first_name")))
+                    .lastName(firstNonBlank(extractAttribute(attributes, "family_name"),
+                            extractAttribute(attributes, "last_name")))
                     .email(email)
                     .provider(normalizedProvider)
                     .providerId(providerId)
@@ -207,10 +215,12 @@ public class AuthServiceImpl implements AuthService {
                 user.setEmail(email);
             }
             if (user.getFirstName() == null || user.getFirstName().isBlank()) {
-                user.setFirstName(firstNonBlank(extractAttribute(attributes, "given_name"), extractAttribute(attributes, "first_name")));
+                user.setFirstName(firstNonBlank(extractAttribute(attributes, "given_name"),
+                        extractAttribute(attributes, "first_name")));
             }
             if (user.getLastName() == null || user.getLastName().isBlank()) {
-                user.setLastName(firstNonBlank(extractAttribute(attributes, "family_name"), extractAttribute(attributes, "last_name")));
+                user.setLastName(firstNonBlank(extractAttribute(attributes, "family_name"),
+                        extractAttribute(attributes, "last_name")));
             }
             if (user.getRole() == null || user.getRole().isBlank()) {
                 user.setRole(DEFAULT_USER_ROLE);
@@ -402,28 +412,26 @@ public class AuthServiceImpl implements AuthService {
     public void forgotPassword(ForgotPasswordRequest request) {
         String email = normalizeEmail(request.getEmail());
 
-        Optional<User> optionalUser = userRepository.findByEmail(email);
-
-        // Không tiết lộ email có tồn tại hay không
-        if (optionalUser.isEmpty()) {
+        if (!userRepository.existsByEmail(email)) {
             log.info("Yêu cầu quên mật khẩu cho email không tồn tại: {}", email);
-            return;
+            throw new AppException(ErrorCode.USER_NOT_FOUND, "Email không tồn tại trong hệ thống");
         }
 
         LocalDateTime now = LocalDateTime.now();
 
         PasswordResetToken forgotOtp = passwordResetTokenRepository.findByEmail(email)
-            .orElse(PasswordResetToken.builder()
-                .email(email)
-                .token(generateTokenValue())
-                .build());
+                .orElse(PasswordResetToken.builder()
+                        .email(email)
+                        .token(generateTokenValue())
+                        .build());
 
         if (forgotOtp.getToken() == null || forgotOtp.getToken().isBlank()) {
             forgotOtp.setToken(generateTokenValue());
         }
         forgotOtp.setUsed(false);
 
-        LocalDateTime lastSentAt = normalizeCooldownTimestamp(forgotOtp.getLastSentAt(), now, email, "forgot password OTP");
+        LocalDateTime lastSentAt = normalizeCooldownTimestamp(forgotOtp.getLastSentAt(), now, email,
+                "forgot password OTP");
 
         if (lastSentAt != null) {
             LocalDateTime resendAllowedAt = lastSentAt.plusSeconds(forgotPasswordOtpResendCooldownSeconds);
@@ -457,7 +465,8 @@ public class AuthServiceImpl implements AuthService {
         String email = normalizeEmail(request.getEmail());
 
         PasswordResetToken forgotOtp = passwordResetTokenRepository.findByEmail(email)
-                .orElseThrow(() -> new AppException(ErrorCode.OTP_NOT_REQUESTED, "Bạn chưa yêu cầu OTP khôi phục mật khẩu"));
+                .orElseThrow(
+                        () -> new AppException(ErrorCode.OTP_NOT_REQUESTED, "Bạn chưa yêu cầu OTP khôi phục mật khẩu"));
 
         LocalDateTime now = LocalDateTime.now();
 
@@ -496,7 +505,8 @@ public class AuthServiceImpl implements AuthService {
         }
 
         PasswordResetToken forgotOtp = passwordResetTokenRepository.findByEmail(email)
-                .orElseThrow(() -> new AppException(ErrorCode.OTP_NOT_REQUESTED, "Bạn chưa yêu cầu OTP khôi phục mật khẩu"));
+                .orElseThrow(
+                        () -> new AppException(ErrorCode.OTP_NOT_REQUESTED, "Bạn chưa yêu cầu OTP khôi phục mật khẩu"));
 
         LocalDateTime now = LocalDateTime.now();
 
@@ -544,7 +554,8 @@ public class AuthServiceImpl implements AuthService {
                 + "Tennis Court Management System";
     }
 
-    private LocalDateTime normalizeCooldownTimestamp(LocalDateTime lastSentAt, LocalDateTime now, String email, String flowName) {
+    private LocalDateTime normalizeCooldownTimestamp(LocalDateTime lastSentAt, LocalDateTime now, String email,
+            String flowName) {
         if (lastSentAt == null) {
             return null;
         }

@@ -263,6 +263,13 @@ const AdminLayout = () => {
               >
                 {isDarkMode ? <BulbOutlined /> : <BulbFilled />}
               </button>
+              <button
+                className="admin-header-btn admin-header-logout"
+                title="Đăng xuất"
+                onClick={handleLogout}
+              >
+                <LogoutOutlined />
+              </button>
             </div>
           </div>
         </header>

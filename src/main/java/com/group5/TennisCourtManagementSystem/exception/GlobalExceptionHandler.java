@@ -37,6 +37,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handlingValidation(MethodArgumentNotValidException exception) {
         String enumKey = null;
         ErrorCode errorCode = ErrorCode.INVALID_KEY;
+        String validationMessage = null;
         Map<String, Object> attributes = null;
 
         try {
@@ -60,13 +61,21 @@ public class GlobalExceptionHandler {
 
         } catch (IllegalArgumentException e) {
             log.error("Invalid ErrorCode key: {}", enumKey);
+            errorCode = ErrorCode.INVALID_REQUEST;
+            validationMessage = enumKey;
         } catch (Exception e) {
             log.error("Error processing validation: {}", e.getMessage());
+            errorCode = ErrorCode.INVALID_REQUEST;
         }
 
-        String message = Objects.nonNull(attributes)
-                ? mapAttribute(errorCode.getMessage(), attributes)
-                : errorCode.getMessage();
+        String message;
+        if (validationMessage != null && !validationMessage.isBlank()) {
+            message = validationMessage;
+        } else if (Objects.nonNull(attributes)) {
+            message = mapAttribute(errorCode.getMessage(), attributes);
+        } else {
+            message = errorCode.getMessage();
+        }
 
         return ResponseEntity
                 .status(errorCode.getStatusCode())

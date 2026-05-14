@@ -49,6 +49,7 @@ const RegisterPage = () => {
       };
 
       await api.post('/auth/register/request-otp', {
+        username: registerPayload.username,
         email: registerPayload.email,
       });
 

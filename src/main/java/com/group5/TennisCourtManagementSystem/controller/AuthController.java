@@ -48,7 +48,7 @@ public class AuthController {
         authService.forgotPassword(request);
         return ApiResponse.<Void>builder()
                 .code(0)
-                .message("Nếu email tồn tại trong hệ thống, mã OTP đã được gửi")
+                .message("Mã OTP đã được gửi đến email của bạn")
                 .build();
     }
 
@@ -66,7 +66,7 @@ public class AuthController {
         authService.forgotPassword(request);
         return ApiResponse.<Void>builder()
                 .code(0)
-                .message("Mã OTP đã được gửi lại")
+                .message("Mã OTP đã được gửi lại đến email của bạn")
                 .build();
     }
 

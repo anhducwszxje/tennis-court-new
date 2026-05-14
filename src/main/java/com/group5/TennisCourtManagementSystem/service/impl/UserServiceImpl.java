@@ -124,6 +124,10 @@ public class UserServiceImpl implements UserService {
                 if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
                     throw new AppException(ErrorCode.INVALID_REQUEST, "Mật khẩu hiện tại không chính xác");
                 }
+
+                if (passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+                    throw new AppException(ErrorCode.INVALID_REQUEST, "Mật khẩu mới không được trùng với mật khẩu cũ");
+                }
             }
         }
 

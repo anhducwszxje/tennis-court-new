@@ -99,6 +99,7 @@ const VerifyRegisterOtpPage = () => {
       setResending(true);
 
       await api.post('/auth/register/request-otp', {
+        username: pendingRegister.username,
         email: pendingRegister.email,
       });
 

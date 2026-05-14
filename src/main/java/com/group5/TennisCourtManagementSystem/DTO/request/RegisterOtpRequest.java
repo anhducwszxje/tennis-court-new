@@ -2,6 +2,7 @@ package com.group5.TennisCourtManagementSystem.DTO.request;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
@@ -11,6 +12,10 @@ import lombok.experimental.FieldDefaults;
 @Builder
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class RegisterOtpRequest {
+    @NotBlank(message = "INVALID_USERNAME")
+    @Size(min = 4, message = "INVALID_USERNAME")
+    String username;
+
     @NotBlank(message = "EMAIL_INVALID")
     @Email(message = "EMAIL_INVALID")
     String email;

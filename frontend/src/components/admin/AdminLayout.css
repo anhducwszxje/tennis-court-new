@@ -417,6 +417,12 @@
   background: #1a1a1a;
 }
 
+.admin-header-logout:hover {
+  border-color: rgba(255, 77, 79, 0.5);
+  color: #ff4d4f;
+  background: rgba(255, 77, 79, 0.08);
+}
+
 .admin-header-btn .notification-dot {
   position: absolute;
   top: 7px;

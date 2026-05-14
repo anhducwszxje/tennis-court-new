@@ -1,6 +1,7 @@
 package com.group5.TennisCourtManagementSystem.DTO.request;
 
 import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.NotBlank;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
@@ -10,9 +11,11 @@ import lombok.experimental.FieldDefaults;
 @Builder
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class LoginRequest {
-    @Size(min = 4, message = "INVALID_USERNAME")
+    @NotBlank(message = "LOGIN_FAILED")
+    @Size(min = 4, message = "LOGIN_FAILED")
     String username;
 
-    @Size(min = 8, message = "INVALID_PASSWORD")
+    @NotBlank(message = "LOGIN_FAILED")
+    @Size(min = 8, message = "LOGIN_FAILED")
     String password;
 }

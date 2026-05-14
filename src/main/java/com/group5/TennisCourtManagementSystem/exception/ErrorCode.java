@@ -21,7 +21,7 @@ public enum ErrorCode {
     UNAUTHORIZED(1101, "Không có quyền truy cập", HttpStatus.FORBIDDEN),
     TOKEN_EXPIRED(1102, "Token đã hết hạn", HttpStatus.UNAUTHORIZED),
     TOKEN_INVALID(1103, "Token không hợp lệ", HttpStatus.UNAUTHORIZED),
-    LOGIN_FAILED(1104, "Đăng nhập thất bại", HttpStatus.UNAUTHORIZED),
+    LOGIN_FAILED(1104, "Tài khoản hoặc mật khẩu chưa chính xác", HttpStatus.UNAUTHORIZED),
 
     // lỗi user 1200-1299
     USER_NOT_FOUND(1200, "Người dùng không tồn tại", HttpStatus.NOT_FOUND),

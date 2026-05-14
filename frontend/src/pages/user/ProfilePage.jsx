@@ -59,6 +59,11 @@ const ProfilePage = () => {
       return;
     }
 
+    if (values.password?.trim() && values.currentPassword?.trim() === values.password?.trim()) {
+      message.warning('Mật khẩu mới không được trùng với mật khẩu cũ');
+      return;
+    }
+
     const payload = {
       firstName: values.firstName?.trim() || null,
       lastName: values.lastName?.trim() || null,

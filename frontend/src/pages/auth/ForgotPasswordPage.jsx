@@ -25,7 +25,7 @@ const ForgotPasswordPage = () => {
 
       savePendingForgotPasswordPayload({ email });
 
-      message.success('Nếu email tồn tại trong hệ thống, mã OTP đã được gửi.');
+      message.success('Mã OTP đã được gửi đến email của bạn.');
 
       navigate(ROUTES.FORGOT_PASSWORD_VERIFY_OTP, {
         state: { email },
