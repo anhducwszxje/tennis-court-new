@@ -1,0 +1,35 @@
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:mysql://mysql:3306/tennis_court?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&useUnicode=true&characterEncoding=UTF-8}
+    username: ${DB_USERNAME:tennis_user}
+    password: ${DB_PASSWORD}
+  rabbitmq:
+    host: ${RABBITMQ_HOST:rabbitmq}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD}
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            redirect-uri: ${GOOGLE_REDIRECT_URI:https://anhducwszxje.site/login/oauth2/code/google}
+
+app:
+  frontend:
+    base-url: ${APP_FRONTEND_BASE_URL:https://anhducwszxje.site}
+    reset-password-url: ${APP_FRONTEND_RESET_PASSWORD_URL:https://anhducwszxje.site/reset-password}
+  cors:
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:https://anhducwszxje.site,https://www.anhducwszxje.site}
+  oauth2:
+    success-redirect-uri: ${APP_OAUTH2_SUCCESS_REDIRECT_URI:https://anhducwszxje.site/}
+    failure-redirect-uri: ${APP_OAUTH2_FAILURE_REDIRECT_URI:https://anhducwszxje.site/login}
+
+jwt:
+  SIGNKEY: "${JWT_SIGNKEY}"
+
+vnpay:
+  return-url: ${VNPAY_RETURN_URL:https://anhducwszxje.site/api/payment/vnpay/return}
+  ipn-url: ${VNPAY_IPN_URL:https://anhducwszxje.site/api/payment/vnpay/ipn}
+
+ml:
+  service-url: ${ML_SERVICE_URL:http://ai-recommendation:5000/api/recommendations/courts}

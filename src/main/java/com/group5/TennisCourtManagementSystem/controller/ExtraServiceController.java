@@ -12,7 +12,6 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/extra-services")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "http://localhost:5173")
 public class ExtraServiceController {
 
     private final ExtraServiceService service;

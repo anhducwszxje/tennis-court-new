@@ -134,7 +134,7 @@ export const ROUTES = {
   SERVER_ERROR: '/500',
 };
 
-export const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8080';
+export const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || '';
 
 // ==================== USER ROLES ====================
 export const ROLES = {

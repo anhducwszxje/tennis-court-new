@@ -14,7 +14,9 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -35,6 +37,10 @@ import java.util.Map;
 public class PaymentController {
 
     VNPayServiceImpl vnPayService;
+
+    @Value("${app.frontend.base-url}")
+    @NonFinal
+    String frontendBaseUrl;
 
     /*
      * Tạo URL thanh toán VNPay
@@ -74,7 +80,7 @@ public class PaymentController {
 
         // User cancelled on VNPay screen -> send back to checkout page they came from.
         if ("24".equals(responseCode)) {
-            String checkoutUrl = UriComponentsBuilder.fromUriString("http://localhost:5173/payment/" + payment.getBooking().getId())
+            String checkoutUrl = UriComponentsBuilder.fromUriString(frontendBaseUrl + "/payment/" + payment.getBooking().getId())
                 .queryParam("paymentType", payment.getPaymentType().name())
                 .queryParam("courtId", payment.getBooking().getCourt().getId())
                 .queryParam("cancelled", "true")
@@ -89,7 +95,7 @@ public class PaymentController {
             ? "success"
             : "failed";
 
-        String redirectUrl = UriComponentsBuilder.fromUriString("http://localhost:5173/payment/result")
+        String redirectUrl = UriComponentsBuilder.fromUriString(frontendBaseUrl + "/payment/result")
             .queryParam("status", status)
             .queryParam("bookingId", payment.getBooking().getId())
             .queryParam("amount", payment.getAmount().longValue())

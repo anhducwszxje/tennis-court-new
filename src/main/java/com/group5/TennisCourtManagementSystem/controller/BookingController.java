@@ -33,7 +33,6 @@ import java.util.List;
 @RequestMapping("/api/bookings")
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
-@CrossOrigin(origins = "http://localhost:5173")
 public class BookingController {
     BookingService bookingService;
     PaymentRepository paymentRepository;

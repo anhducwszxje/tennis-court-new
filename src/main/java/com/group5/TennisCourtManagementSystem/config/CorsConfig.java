@@ -14,8 +14,7 @@ import java.util.List;
 @Configuration
 public class CorsConfig {
 
-    // port 5173 cho Vite, 3000 cho CRA
-    @Value("${app.cors.allowed-origins:http://localhost:5173,http://localhost:3000}")
+    @Value("${app.cors.allowed-origins}")
     private String allowedOrigins;
 
     @Bean

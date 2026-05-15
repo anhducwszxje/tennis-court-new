@@ -19,7 +19,7 @@ public class OAuth2FailureHandler implements AuthenticationFailureHandler {
 
     private static final Logger logger = LoggerFactory.getLogger(OAuth2FailureHandler.class);
 
-    @Value("${app.oauth2.failure-redirect-uri:http://localhost:5173/login}")
+    @Value("${app.oauth2.failure-redirect-uri}")
     private String failureRedirectUri;
 
     @Override
@@ -41,7 +41,7 @@ public class OAuth2FailureHandler implements AuthenticationFailureHandler {
         logger.error("OAuth2 login failed: {} - {}", normalizedErrorCode, normalizedErrorDescription, exception);
 
         UriComponentsBuilder redirectBuilder = UriComponentsBuilder
-            .fromUriString(failureRedirectUri == null ? "http://localhost:5173/login" : failureRedirectUri)
+            .fromUriString(failureRedirectUri)
             .queryParam("oauth2Error", normalizedErrorCode);
 
         if (!normalizedErrorDescription.isBlank()) {

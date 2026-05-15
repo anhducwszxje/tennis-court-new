@@ -17,7 +17,6 @@ import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/courts")
-@CrossOrigin(origins = "*")
 public class RecommendationController {
 
     @Autowired

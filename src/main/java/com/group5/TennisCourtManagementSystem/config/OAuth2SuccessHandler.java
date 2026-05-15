@@ -26,8 +26,11 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
 
     private final AuthService authService;
 
-    @Value("${app.oauth2.success-redirect-uri:http://localhost:5173/}")
+    @Value("${app.oauth2.success-redirect-uri}")
     private String successRedirectUri;
+
+    @Value("${app.oauth2.failure-redirect-uri}")
+    private String failureRedirectUri;
 
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request,
@@ -54,11 +57,19 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
             response.sendRedirect(redirectUrl);
         } catch (AppException ex) {
             log.error("OAuth login failed: {}", ex.getMessage());
-            response.sendRedirect("http://localhost:5173/login?oauth2Error=oauth_login_failed");
+            response.sendRedirect(buildFailureRedirectUrl());
         } catch (Exception ex) {
             log.error("Unexpected error during OAuth login", ex);
-            response.sendRedirect("http://localhost:5173/login?oauth2Error=oauth_login_failed");
+            response.sendRedirect(buildFailureRedirectUrl());
         }
+    }
+
+    private String buildFailureRedirectUrl() {
+        return UriComponentsBuilder.fromUriString(failureRedirectUri)
+                .queryParam("oauth2Error", "oauth_login_failed")
+                .build()
+                .encode()
+                .toUriString();
     }
 }
 
