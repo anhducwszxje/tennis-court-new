@@ -1,16 +1,7 @@
 SET NAMES utf8mb4;
 SET CHARACTER SET utf8mb4;
 
--- 1. Insert 5 Courts
-INSERT INTO courts (id, name, address, description, price_per_hour, surface_type, is_active, is_deleted) 
-VALUES 
-(1, 'Sân Sinh Viên', 'Số 1, Đại Cồ Việt, Hai Bà Trưng, Hà Nội', 'Sân chất lượng cao dành cho thi đấu nghiệp dư', 150000, 'HARD', 1, 0),
-(2, 'Sân Bách Khoa', 'Số 2, Trần Đại Nghĩa, Hai Bà Trưng, Hà Nội', 'Khu vực yên tĩnh, có mái che', 200000, 'CLAY', 1, 0),
-(3, 'Sân Mỹ Đình', 'Lê Đức Thọ, Nam Từ Liêm, Hà Nội', 'Sân tennis tiêu chuẩn VIP', 300000, 'GRASS', 1, 0),
-(4, 'Sân Thủy Lợi', 'Chùa Bộc, Đống Đa, Hà Nội', 'Sân mặt đất nện độc đáo', 180000, 'CLAY', 1, 0),
-(5, 'Sân Cầu Giấy', 'Dịch Vọng, Cầu Giấy, Hà Nội', 'Khuôn viên rộng rãi, thoáng mát, có bãi để xe', 250000, 'HARD', 1, 0);
-
--- 2. Insert 19 Additional Courts
+-- 1. Insert 19 Courts
 INSERT INTO courts (name, address, description, price_per_hour, surface_type, is_active, is_deleted) VALUES
 ('Sân Đại Lộ Xanh', '12 Phạm Hùng, Nam Từ Liêm, Hà Nội', 'Sân ngoài trời mặt cứng, phối màu xanh dương theo bố cục sân thi đấu tiêu chuẩn.', 240000, 'HARD', 1, 0),
 ('Sân Câu Lạc Bộ', '88 Nguyễn Hữu Cảnh, Bình Thạnh, TP. Hồ Chí Minh', 'Không gian sân mở, phù hợp đánh cặp buổi chiều.', 260000, 'HARD', 1, 0),
@@ -47,19 +38,10 @@ VALUES
 (9, 'Bảo trì hệ thống (Tạm khóa)', 'FREESLOT', 'PERCENTAGE', 100.0, 0, 'UNLIMITED', '2026-01-01', NULL, 1, 'INACTIVE'),
 (10, 'Khai trương cơ sở mới', 'GRANDOPEN', 'PERCENTAGE', 50.0, 0, 'LIMITED', '2026-04-01', '2026-04-30', 1, 'ACTIVE');
 
--- 6. Insert Images
+-- 4. Clear Images
 DELETE FROM images;
--- Use working unsplash placeholder URLs
-INSERT INTO images (id, url, media_type, entity_type, entity_id) 
-VALUES 
--- Court Images
-(1, 'https://res.cloudinary.com/sample-cloud/image/upload/v1712577601/tennis-court-management/courts/image_1.jpg', 'IMAGE', 'COURT', 1),
-(2, 'https://res.cloudinary.com/sample-cloud/image/upload/v1712577602/tennis-court-management/courts/image_2.jpg', 'IMAGE', 'COURT', 2),
-(3, 'https://res.cloudinary.com/sample-cloud/image/upload/v1712577603/tennis-court-management/courts/image_3.jpg', 'IMAGE', 'COURT', 3),
-(4, 'https://res.cloudinary.com/sample-cloud/image/upload/v1712577604/tennis-court-management/courts/image_4.jpg', 'IMAGE', 'COURT', 4),
-(5, 'https://res.cloudinary.com/sample-cloud/image/upload/v1712577605/tennis-court-management/courts/image_5.jpg', 'IMAGE', 'COURT', 5);
 
--- 7. Insert Images for Additional Courts
+-- 5. Insert Court Images
 INSERT INTO images (url, media_type, entity_type, entity_id)
 SELECT x.image_url, 'IMAGE', 'COURT', c.id
 FROM (
@@ -90,4 +72,3 @@ WHERE NOT EXISTS (
     WHERE i.url = x.image_url
       AND i.entity_type = 'COURT'
 );
-
