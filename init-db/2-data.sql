@@ -10,6 +10,28 @@ VALUES
 (4, 'Sân Thủy Lợi', 'Chùa Bộc, Đống Đa, Hà Nội', 'Sân mặt đất nện độc đáo', 180000, 'CLAY', 1, 0),
 (5, 'Sân Cầu Giấy', 'Dịch Vọng, Cầu Giấy, Hà Nội', 'Khuôn viên rộng rãi, thoáng mát, có bãi để xe', 250000, 'HARD', 1, 0);
 
+-- 2. Insert 19 Additional Courts
+INSERT INTO courts (name, address, description, price_per_hour, surface_type, is_active, is_deleted) VALUES
+('Sân Đại Lộ Xanh', '12 Phạm Hùng, Nam Từ Liêm, Hà Nội', 'Sân ngoài trời mặt cứng, phối màu xanh dương theo bố cục sân thi đấu tiêu chuẩn.', 240000, 'HARD', 1, 0),
+('Sân Câu Lạc Bộ', '88 Nguyễn Hữu Cảnh, Bình Thạnh, TP. Hồ Chí Minh', 'Không gian sân mở, phù hợp đánh cặp buổi chiều.', 260000, 'HARD', 1, 0),
+('Cụm Sân Cao Nguyên', '25 Hoàng Văn Thụ, Phường 4, Đà Lạt, Lâm Đồng', 'Cụm nhiều sân ngoài trời, thoáng và mát, phù hợp luyện tập theo nhóm.', 230000, 'SYNTHETIC', 1, 0),
+('Sân Tập Chuẩn', '17 Lê Quang Đạo, Mỹ Đình, Hà Nội', 'Bố trí vạch sân rõ, hợp cho lớp cơ bản và luyện giao bóng.', 200000, 'HARD', 1, 0),
+('Sân Ánh Đèn Đêm', '3 Lê Duẩn, Hải Châu, Đà Nẵng', 'Phong cách sân thi đấu sự kiện, đèn sáng tốt, phù hợp trận tối.', 320000, 'HARD', 1, 0),
+('Sân Chuẩn ITF', '6 Trần Phú, Nha Trang, Khánh Hòa', 'Tỷ lệ sân cân đối, phù hợp luyện bài di chuyển theo kích thước chuẩn.', 210000, 'HARD', 1, 0),
+('Sân Thi Đấu Chuẩn', '150 Lạch Tray, Ngô Quyền, Hải Phòng', 'Mặt sân ổn định, độ nảy đều, hợp thi đấu phong trào.', 255000, 'CLAY', 1, 0),
+('Sân Đa Năng Mới', '45 Nguyễn Văn Linh, Ninh Kiều, Cần Thơ', 'Sân cải tạo đa năng, phù hợp cả tennis giải trí và lớp căn bản.', 190000, 'SYNTHETIC', 1, 0),
+('Sân Phổ Thông', '22 Võ Văn Tần, Thanh Khê, Đà Nẵng', 'Sân dễ chơi, mức giá vừa phải, phù hợp khách đặt giờ lẻ.', 180000, 'CLAY', 1, 0),
+('Sân Palm Nắng', '9 Thùy Vân, Vũng Tàu, Bà Rịa - Vũng Tàu', 'Khung cảnh nhiều cây và nắng, hợp đánh sáng sớm hoặc chiều muộn.', 280000, 'GRASS', 1, 0),
+('Sân Ven Biển', '35 Trần Phú, Hồng Bàng, Hải Phòng', 'Sân công cộng gọn gàng, phù hợp nhóm bạn và CLB địa phương.', 175000, 'CLAY', 1, 0),
+('Cụm Sân Trung Tâm', '101 Nguyễn Trãi, Hà Đông, Hà Nội', 'Cụm nhiều sân liền kề, tiện tổ chức mini tournament.', 295000, 'HARD', 1, 0),
+('Sân Công Viên', '60 Điện Biên Phủ, Bình Thạnh, TP. Hồ Chí Minh', 'Sân cạnh công viên, thoáng gió, phù hợp khách chơi cuối tuần.', 220000, 'HARD', 1, 0),
+('Sân Phong Trào', '27 Nguyễn Văn Cừ, Ninh Kiều, Cần Thơ', 'Sân tiêu chuẩn phong trào, phù hợp đánh đơn và đánh đôi.', 205000, 'SYNTHETIC', 1, 0),
+('Sân Vật Liệu', '14 Bạch Đằng, Hải Châu, Đà Nẵng', 'Mặt sân chú trọng độ bám và thoát nước, phù hợp luyện cường độ cao.', 310000, 'SYNTHETIC', 1, 0),
+('Sân Bề Mặt Cứng', '75 Trường Chinh, Thanh Xuân, Hà Nội', 'Mặt sân đồng đều, bật nảy ổn định, thiên về lối đánh cuối sân.', 245000, 'HARD', 1, 0),
+('Sân Kỹ Thuật', '55 Phan Chu Trinh, Ninh Kiều, Cần Thơ', 'Sân có độ nảy dễ kiểm soát, phù hợp cả người mới và người chơi lâu năm.', 215000, 'CLAY', 1, 0),
+('Sân Chiến Thuật', '8 Nguyễn Du, Quận 1, TP. Hồ Chí Minh', 'Mặt sân cân bằng tốc độ và độ bám, phù hợp tập chiến thuật.', 235000, 'GRASS', 1, 0),
+('Sân Kiến Trúc Mở', '120 Võ Nguyên Giáp, Sơn Trà, Đà Nẵng', 'Thiết kế mở, phối màu hiện đại, phù hợp thi đấu giao hữu và chụp ảnh.', 300000, 'HARD', 1, 0);
+
 -- 3. Insert 10 Promotions
 -- valid_until = NULL là vô thời hạn
 INSERT INTO promotions (id, name, promotion_code, discount_type, discount_value, min_booking_value, promotion_type, start_date, end_date, auto_apply, status) 
@@ -25,36 +47,6 @@ VALUES
 (9, 'Bảo trì hệ thống (Tạm khóa)', 'FREESLOT', 'PERCENTAGE', 100.0, 0, 'UNLIMITED', '2026-01-01', NULL, 1, 'INACTIVE'),
 (10, 'Khai trương cơ sở mới', 'GRANDOPEN', 'PERCENTAGE', 50.0, 0, 'LIMITED', '2026-04-01', '2026-04-30', 1, 'ACTIVE');
 
--- 4. Insert 12 Bookings
-INSERT INTO bookings (id, user_id, court_id, start_time, end_time, total_price, status, note, created_at) 
-VALUES 
-(1, 1, 1, '2026-04-07 08:00:00', '2026-04-07 10:00:00', 300000, 'COMPLETED', 'Buổi tập sáng', '2026-04-05 08:00:00'),
-(2, 2, 2, '2026-04-07 15:00:00', '2026-04-07 17:00:00', 400000, 'COMPLETED', 'Trận đấu giao hữu', '2026-04-05 09:00:00'),
-(3, 3, 3, '2026-04-08 19:00:00', '2026-04-08 21:00:00', 600000, 'CONFIRMED', 'Chơi đêm dưới đèn', '2026-04-06 10:00:00'),
-(4, 5, 4, '2026-04-09 10:00:00', '2026-04-09 11:30:00', 270000, 'PENDING', 'Tập một mình', '2026-04-07 11:00:00'),
-(5, 1, 5, '2026-04-10 16:00:00', '2026-04-10 18:00:00', 500000, 'CONFIRMED', 'Team building', '2026-04-08 12:00:00'),
-(6, 2, 1, '2026-04-05 09:00:00', '2026-04-05 11:00:00', 300000, 'COMPLETED', 'Tập cuối tuần', '2026-04-02 14:00:00'),
-(7, 3, 2, '2026-04-06 14:00:00', '2026-04-06 15:00:00', 200000, 'COMPLETED', 'Đánh đơn', '2026-04-04 15:00:00'),
-(8, 5, 3, '2026-04-03 18:00:00', '2026-04-03 20:00:00', 600000, 'COMPLETED', 'Sân đẹp nhất', '2026-04-01 16:00:00'),
-(9, 1, 4, '2026-04-02 07:00:00', '2026-04-02 09:00:00', 360000, 'COMPLETED', 'Sáng sớm cho khỏe', '2026-04-01 07:00:00'),
-(10, 2, 5, '2026-04-01 19:00:00', '2026-04-01 21:00:00', 500000, 'COMPLETED', 'Danh doi cuoi ngay', '2026-03-30 18:00:00'),
-(11, 1, 1, '2026-04-11 08:00:00', '2026-04-11 09:00:00', 150000, 'COMPLETED', 'Bo sung cho review', '2026-04-09 08:00:00'),
-(12, 5, 5, '2026-04-11 17:00:00', '2026-04-11 19:00:00', 500000, 'COMPLETED', 'Bo sung cho review', '2026-04-09 17:00:00');
-
--- 5. Insert 10 Reviews
-INSERT INTO reviews (id, user_id, court_id, booking_id, rating, comment, created_at) 
-VALUES 
-(1, 1, 1, 1, 5, 'Sân rất tốt, giá cả phải chăng, nhân viên nhiệt tình hỗ trợ.', '2026-04-08 08:00:00'),
-(2, 2, 2, 2, 4, 'Mặt sân clay hơi trơn nhưng sạch sẽ. Có chỗ ngồi nghỉ mát mẻ.', '2026-04-08 09:00:00'),
-(3, 2, 1, 6, 5, 'Lần thứ 2 chơi ở đây, vẫn rất ổn. Mặt sân bền.', '2026-04-06 10:00:00'),
-(4, 3, 2, 7, 3, 'Hơi xa trung tâm một chút, nhưng chất lượng sân bù lại được.', '2026-04-07 11:00:00'),
-(5, 1, 4, 9, 5, 'Trải nghiệm đất nện tuyệt vời, sân Thủy Lợi duy nhất có loại này!', '2026-04-03 12:00:00'),
-(6, 5, 3, 8, 5, 'Sân Mỹ Đình đúng đẳng cấp VIP, đèn sáng trưng, rất hài lòng.', '2026-04-04 14:00:00'),
-(7, 2, 5, 10, 4, 'Sân Cầu Giấy rộng rãi, bãi gửi xe thoải mái, giá hơi cao.', '2026-04-02 15:00:00'),
-(8, 1, 1, 11, 2, 'Hôm nay trời mưa nên sân hơi trơn, hy vọng lần sau tốt hơn.', '2026-04-12 16:00:00'),
-(9, 3, 3, 3, 5, 'Tuyệt vời, sẽ còn quay lại nhiều lần.', '2026-04-10 17:00:00'),
-(10, 5, 5, 12, 4, 'Review này không có ảnh nhưng sân rất đẹp nhé mọi người.', '2026-04-12 18:00:00');
-
 -- 6. Insert Images
 DELETE FROM images;
 -- Use working unsplash placeholder URLs
@@ -65,13 +57,37 @@ VALUES
 (2, 'https://res.cloudinary.com/sample-cloud/image/upload/v1712577602/tennis-court-management/courts/image_2.jpg', 'IMAGE', 'COURT', 2),
 (3, 'https://res.cloudinary.com/sample-cloud/image/upload/v1712577603/tennis-court-management/courts/image_3.jpg', 'IMAGE', 'COURT', 3),
 (4, 'https://res.cloudinary.com/sample-cloud/image/upload/v1712577604/tennis-court-management/courts/image_4.jpg', 'IMAGE', 'COURT', 4),
-(5, 'https://res.cloudinary.com/sample-cloud/image/upload/v1712577605/tennis-court-management/courts/image_5.jpg', 'IMAGE', 'COURT', 5),
--- Review Images
-(6, 'https://res.cloudinary.com/sample-cloud/image/upload/v1712577611/tennis-court-management/reviews/review_1.jpg', 'IMAGE', 'REVIEW', 1),
-(7, 'https://res.cloudinary.com/sample-cloud/image/upload/v1712577612/tennis-court-management/reviews/review_2.jpg', 'IMAGE', 'REVIEW', 2),
-(8, 'https://res.cloudinary.com/sample-cloud/image/upload/v1712577613/tennis-court-management/reviews/review_3.jpg', 'IMAGE', 'REVIEW', 5),
-(9, 'https://res.cloudinary.com/sample-cloud/image/upload/v1712577614/tennis-court-management/reviews/review_4.jpg', 'IMAGE', 'REVIEW', 6),
-(10, 'https://res.cloudinary.com/sample-cloud/image/upload/v1712577615/tennis-court-management/reviews/review_5.jpg', 'IMAGE', 'REVIEW', 9);
+(5, 'https://res.cloudinary.com/sample-cloud/image/upload/v1712577605/tennis-court-management/courts/image_5.jpg', 'IMAGE', 'COURT', 5);
 
-
+-- 7. Insert Images for Additional Courts
+INSERT INTO images (url, media_type, entity_type, entity_id)
+SELECT x.image_url, 'IMAGE', 'COURT', c.id
+FROM (
+    SELECT 'Sân Đại Lộ Xanh' AS court_name, '12 Phạm Hùng, Nam Từ Liêm, Hà Nội' AS court_address, 'https://res.cloudinary.com/deskwhqvp/image/upload/v1779351793/tennis-court-management/1N9A7185-1024x683-2680490707_fegvih.jpg' AS image_url UNION ALL
+    SELECT 'Sân Câu Lạc Bộ', '88 Nguyễn Hữu Cảnh, Bình Thạnh, TP. Hồ Chí Minh', 'https://res.cloudinary.com/deskwhqvp/image/upload/v1779351797/tennis-court-management/aee1a92d-217e-4ace-9ae1-c41ef07137eb_vyzqdt.jpg' UNION ALL
+    SELECT 'Cụm Sân Cao Nguyên', '25 Hoàng Văn Thụ, Phường 4, Đà Lạt, Lâm Đồng', 'https://res.cloudinary.com/deskwhqvp/image/upload/v1779351802/tennis-court-management/Canmore-courts-scaled-3546100600_lzfjmc.jpg' UNION ALL
+    SELECT 'Sân Tập Chuẩn', '17 Lê Quang Đạo, Mỹ Đình, Hà Nội', 'https://res.cloudinary.com/deskwhqvp/image/upload/v1779351805/tennis-court-management/Document-3459952656_ynyk2p.jpg' UNION ALL
+    SELECT 'Sân Ánh Đèn Đêm', '3 Lê Duẩn, Hải Châu, Đà Nẵng', 'https://res.cloudinary.com/deskwhqvp/image/upload/v1779351807/tennis-court-management/Dubai-Tennis-2019-WTA-Highlights-Roger-Federer-1-1024x645_d8ra6i.jpg' UNION ALL
+    SELECT 'Sân Chuẩn ITF', '6 Trần Phú, Nha Trang, Khánh Hòa', 'https://res.cloudinary.com/deskwhqvp/image/upload/v1779351810/tennis-court-management/how-large-is-a-tennis-court-1657798701_l7siij.jpg' UNION ALL
+    SELECT 'Sân Thi Đấu Chuẩn', '150 Lạch Tray, Ngô Quyền, Hải Phòng', 'https://res.cloudinary.com/deskwhqvp/image/upload/v1779351814/tennis-court-management/master-systems-courts-tennis-court-1-991x605l-1473366796_cnlp9c.jpg' UNION ALL
+    SELECT 'Sân Đa Năng Mới', '45 Nguyễn Văn Linh, Ninh Kiều, Cần Thơ', 'https://res.cloudinary.com/deskwhqvp/image/upload/v1779351821/tennis-court-management/Noe-Pond-Chatham-NJ-Tennis-to-pickleball-court-conversion-DeShayes-Dream-Courts-scaled-1432245026_pvdhz5.jpg' UNION ALL
+    SELECT 'Sân Phổ Thông', '22 Võ Văn Tần, Thanh Khê, Đà Nẵng', 'https://res.cloudinary.com/deskwhqvp/image/upload/v1779351823/tennis-court-management/OIP-2691265226_xemza2.jpg' UNION ALL
+    SELECT 'Sân Palm Nắng', '9 Thùy Vân, Vũng Tàu, Bà Rịa - Vũng Tàu', 'https://res.cloudinary.com/deskwhqvp/image/upload/v1779351826/tennis-court-management/palm-springs-tennis-courts-single-02-3869721358_p6ucj4.jpg' UNION ALL
+    SELECT 'Sân Ven Biển', '35 Trần Phú, Hồng Bàng, Hải Phòng', 'https://res.cloudinary.com/deskwhqvp/image/upload/v1779351829/tennis-court-management/silivri-ibb-tenis-kortlari-1_kwalvz.jpg' UNION ALL
+    SELECT 'Cụm Sân Trung Tâm', '101 Nguyễn Trãi, Hà Đông, Hà Nội', 'https://res.cloudinary.com/deskwhqvp/image/upload/v1779351834/tennis-court-management/Tennis_Courts_Banner_hksnsn.jpg' UNION ALL
+    SELECT 'Sân Công Viên', '60 Điện Biên Phủ, Bình Thạnh, TP. Hồ Chí Minh', 'https://res.cloudinary.com/deskwhqvp/image/upload/v1779351839/tennis-court-management/tennis_courts_at_the_park-3601730785_hje5ka.jpg' UNION ALL
+    SELECT 'Sân Phong Trào', '27 Nguyễn Văn Cừ, Ninh Kiều, Cần Thơ', 'https://res.cloudinary.com/deskwhqvp/image/upload/v1779351843/tennis-court-management/tennis10_rwsjwa-1975900688_wa2fqb.jpg' UNION ALL
+    SELECT 'Sân Vật Liệu', '14 Bạch Đằng, Hải Châu, Đà Nẵng', 'https://res.cloudinary.com/deskwhqvp/image/upload/v1779351846/tennis-court-management/tennis-court-materials-2304788880_lkh8yy.jpg' UNION ALL
+    SELECT 'Sân Bề Mặt Cứng', '75 Trường Chinh, Thanh Xuân, Hà Nội', 'https://res.cloudinary.com/deskwhqvp/image/upload/v1779351848/tennis-court-management/Tennis-Court-Surfaces-323020363_seuzax.jpg' UNION ALL
+    SELECT 'Sân Kỹ Thuật', '55 Phan Chu Trinh, Ninh Kiều, Cần Thơ', 'https://res.cloudinary.com/deskwhqvp/image/upload/v1779351852/tennis-court-management/types-of-tennis-courts_h2vpki.webp' UNION ALL
+    SELECT 'Sân Chiến Thuật', '8 Nguyễn Du, Quận 1, TP. Hồ Chí Minh', 'https://res.cloudinary.com/deskwhqvp/image/upload/v1779351854/tennis-court-management/types-of-tennis-courts-in-depth-guide-for-every-surface-705x376-1522445087_rmd35j.jpg' UNION ALL
+    SELECT 'Sân Kiến Trúc Mở', '120 Võ Nguyên Giáp, Sơn Trà, Đà Nẵng', 'https://res.cloudinary.com/deskwhqvp/image/upload/v1779351856/tennis-court-management/victor-ortiz-GS-tennis-court-cuiaba-brazil-designboom-01-2044303036_hvgejo.jpg'
+) x
+JOIN courts c ON c.name = x.court_name AND c.address = x.court_address
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM images i
+    WHERE i.url = x.image_url
+      AND i.entity_type = 'COURT'
+);
 
