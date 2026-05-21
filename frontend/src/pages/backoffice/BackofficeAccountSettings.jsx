@@ -36,6 +36,7 @@ const BackofficeAccountSettings = () => {
                 firstName: user.firstName || '',
                 lastName: user.lastName || '',
                 phoneNumber: user.phoneNumber || '',
+                currentPassword: '',
                 password: '',
                 confirmPassword: '',
             });
@@ -58,10 +59,16 @@ const BackofficeAccountSettings = () => {
             return;
         }
 
+        if (values.password?.trim() && !values.currentPassword?.trim()) {
+            message.warning('Vui lòng nhập mật khẩu hiện tại');
+            return;
+        }
+
         const payload = {
             firstName: values.firstName?.trim() || null,
             lastName: values.lastName?.trim() || null,
             phoneNumber: values.phoneNumber?.trim() || null,
+            currentPassword: values.currentPassword?.trim() || null,
             password: values.password?.trim() || null,
         };
 
@@ -76,7 +83,7 @@ const BackofficeAccountSettings = () => {
                 phoneNumber: updated?.phoneNumber || '',
             });
             message.success('Cập nhật tài khoản thành công');
-            form.setFieldsValue({ password: '', confirmPassword: '' });
+            form.setFieldsValue({ password: '', confirmPassword: '', currentPassword: '' });
         } catch (error) {
             message.error(error?.message || 'Cập nhật tài khoản thất bại');
         } finally {
@@ -166,6 +173,16 @@ const BackofficeAccountSettings = () => {
                                     ]}
                                 >
                                     <Input prefix={<PhoneOutlined />} placeholder="VD: 0912345678" />
+                                </Form.Item>
+
+                                <Form.Item
+                                    label="Mật khẩu hiện tại"
+                                    name="currentPassword"
+                                >
+                                    <Input.Password
+                                        prefix={<LockOutlined />}
+                                        placeholder="Nhập mật khẩu hiện tại để xác thực"
+                                    />
                                 </Form.Item>
 
                                 <Row gutter={12}>
