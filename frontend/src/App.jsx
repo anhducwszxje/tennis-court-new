@@ -162,6 +162,8 @@ const OAuthCallbackHandler = () => {
 function App() {
   const location = useLocation();
   const { user } = useApp();
+  const oauthParams = new URLSearchParams(location.search);
+  const isOAuthRedirect = oauthParams.has('accessToken') && oauthParams.has('userId');
 
   const rawRoles = Array.isArray(user?.roles)
     ? user.roles
@@ -176,6 +178,17 @@ function App() {
   const isBackofficeRole = normalizedRoles.includes('ADMIN') || normalizedRoles.includes('STAFF');
   const isBackofficeRoute = location.pathname.startsWith('/admin') || location.pathname.startsWith('/staff');
   const showChatbotWidget = !isBackofficeRole && !isBackofficeRoute;
+
+  if (isOAuthRedirect) {
+    return (
+      <ErrorBoundary>
+        <Suspense fallback={<PageLoader />}>
+          <OAuthCallbackHandler />
+          <PageLoader />
+        </Suspense>
+      </ErrorBoundary>
+    );
+  }
 
   return (
     <ErrorBoundary>
