@@ -264,6 +264,10 @@ const MyHistoryBookingPage = () => {
     return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount || 0);
   };
 
+  // Logic kiểm tra xem booking trong chi tiết có thể hủy không
+  const isDetailUpcoming = detailBooking && new Date(detailBooking.startTime) > new Date() && getDisplayStatus(detailBooking) !== 'CANCELLED';
+  const canDetailCancelByTime = detailBooking && new Date(detailBooking.startTime) > new Date(Date.now() + 24 * 60 * 60 * 1000);
+
   if (loading) {
     return (
       <div className="history-page">
@@ -405,7 +409,6 @@ const MyHistoryBookingPage = () => {
                           <span className="booking-id">#{booking.id}</span>
                         </div>
                       </div>
-                      {/* {getBookingStatusBadge(booking)} */}
                     </div>
 
                     <div className="card-body">
@@ -426,48 +429,6 @@ const MyHistoryBookingPage = () => {
                         {getCheckoutBadge(booking)}
                       </div>
 
-                      {/* <div className="info-grid">
-                        <div className="info-item">
-                          <span className="info-label">Ngày</span>
-                          <span className="info-value">
-                            {new Date(booking.startTime).toLocaleDateString('vi-VN', {
-                              weekday: 'short',
-                              year: 'numeric',
-                              month: 'short',
-                              day: 'numeric',
-                            })}
-                          </span>
-                        </div>
-                        <div className="info-item">
-                          <span className="info-label">Giờ</span>
-                          <span className="info-value">
-                            {new Date(booking.startTime).toLocaleTimeString([], {
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
-                            {' - '}
-                            {new Date(booking.endTime).toLocaleTimeString([], {
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
-                          </span>
-                        </div>
-                        <div className="info-item">
-                          <span className="info-label">Thời lượng</span>
-                          <span className="info-value">
-                            {(
-                              (new Date(booking.endTime) - new Date(booking.startTime)) /
-                              (1000 * 60 * 60)
-                            ).toFixed(1)}{' '}
-                            giờ
-                          </span>
-                        </div>
-                        <div className="info-item">
-                          <span className="info-label">Người đặt</span>
-                          <span className="info-value">{booking.userName || '--'}</span>
-                        </div>
-                      </div> */}
-
                       {(booking.note || booking.notes) && (
                         <div className="booking-notes">
                           <span className="notes-icon">📝</span>
@@ -485,6 +446,7 @@ const MyHistoryBookingPage = () => {
                       </div>
 
                       <div className="card-actions">
+                        {/* Nút hủy dạng icon bên ngoài card */}
                         {isUpcoming && canCancelByTime && (
                           <button
                             className="btn-action btn-cancel"
@@ -652,12 +614,12 @@ const MyHistoryBookingPage = () => {
                   <span className="detail-value">
                     <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "4px" }}>
                       {detailBooking.services.map((svc, idx) => (
-                        <span key={idx} style={{ 
-                          background: "var(--infra-surface-container-high, rgba(128,128,128,0.1))", 
-                          color: "var(--infra-on-surface, inherit)", 
-                          border: "1px solid var(--infra-outline-variant, #ccc)", 
-                          padding: "4px 10px", 
-                          borderRadius: "4px", 
+                        <span key={idx} style={{
+                          background: "var(--infra-surface-container-high, rgba(128,128,128,0.1))",
+                          color: "var(--infra-on-surface, inherit)",
+                          border: "1px solid var(--infra-outline-variant, #ccc)",
+                          padding: "4px 10px",
+                          borderRadius: "4px",
                           fontSize: "13px",
                           fontWeight: 500
                         }}>
@@ -680,6 +642,27 @@ const MyHistoryBookingPage = () => {
                 <span className="detail-remaining-value">
                   {formatCurrency(paymentMetaByBookingId[detailBooking.id]?.remainingAmount ?? Number(detailBooking.totalPrice || 0) * 0.5)}
                 </span>
+              </div>
+            )}
+
+            {/* Thêm nút hủy ngay trong bảng chi tiết */}
+            {isDetailUpcoming && canDetailCancelByTime && (
+              <div style={{ marginTop: "20px", display: "flex", justifyContent: "flex-end" }}>
+                 <button
+                    className="btn-modal btn-cancel-confirm"
+                    onClick={() => handleCancelBooking(detailBooking)}
+                    style={{
+                      backgroundColor: "#ff4d4f",
+                      color: "white",
+                      border: "none",
+                      padding: "10px 20px",
+                      borderRadius: "6px",
+                      cursor: "pointer",
+                      fontWeight: "bold",
+                    }}
+                  >
+                    Hủy đặt sân
+                  </button>
               </div>
             )}
 
